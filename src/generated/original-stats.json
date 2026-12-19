@@ -1,0 +1,41 @@
+{
+  "source": "core/ts/routes/graphs/card-counts.ts + graph files",
+  "colors": {
+    "cardCounts.barColours": [
+      "schemeBlues[5][2], /* new */",
+      "schemeOranges[5][2], /* learn */",
+      "schemeReds[5][2], /* relearn */",
+      "schemeGreens[5][2], /* young */",
+      "schemeGreens[5][3], /* mature */",
+      "\"#FFDC41\", /* suspended */",
+      "\"grey\", /* buried */"
+    ],
+    "graphFiles": {
+      "CumulativeOverlay.svelte": [
+        "#000000",
+        "#ffffff"
+      ],
+      "TrueRetentionCombined.svelte": [
+        "#31a354",
+        "#64c476"
+      ],
+      "TrueRetentionSingle.svelte": [
+        "#3bc464",
+        "#c43b3b"
+      ],
+      "calendar.ts": [
+        "#333",
+        "#ddd"
+      ],
+      "card-counts.ts": [
+        "#FFDC41"
+      ]
+    }
+  },
+  "ours": {
+    "source": "src/features/stats/charts.tsx",
+    "hexColors": [],
+    "hasOfficialTs": true
+  },
+  "note": "d3 scheme colors (schemeBlues[5][2] etc.) are not hex literals; resolve via d3-scale-chromatic if exact values are needed."
+}

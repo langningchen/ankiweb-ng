@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anki Web NG — WASI/wasm 浏览器冒烟</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #1f2328; color: #e6edf3; }
+    h1 { font-size: 18px; }
+    pre { background: #0d1117; padding: 16px; border-radius: 8px; overflow: auto; line-height: 1.5; }
+    .ok { color: #3fb950; } .err { color: #f85149; }
+  </style>
+</head>
+<body>
+  <h1>Anki Web NG — WASI/wasm 浏览器冒烟（开发调试页）</h1>
+  <p>通过 Vite dev 访问 <code>/wasi-smoke.html</code>。本页直接使用 <code>src/core/index.ts</code> 的客户端：
+     Worker 中运行官方 Anki wasm 核心 + IndexedDB 持久化。结果会写入 <code>window.__result</code>。</p>
+  <pre id="log">running...</pre>
+  <script type="module">
+    import { AnkiClient } from '/src/core/index.ts';
+
+    const logEl = document.getElementById('log');
+    const lines = [];
+    const result = { ok: false, steps: [], error: null };
+    window.__result = result;
+    function log(msg) {
+      lines.push(msg);
+      logEl.textContent = lines.join('\n');
+    }
+    function step(name, value) {
+      result.steps.push({ name, value });
+      log('✓ ' + name + (value !== undefined ? ': ' + JSON.stringify(value) : ''));
+    }
+    function collectNames(node, out = []) {
+      if (!node || typeof node !== 'object') return out;
+      if (node.name) out.push(node.name);
+      for (const c of node.children || []) collectNames(c, out);
+      return out;
+    }
+    try {
+      const t0 = performance.now();
+      // Use a separate database so the smoke test never touches real user data.
+      // Default browser transport: SharedWorker shared by all same-origin windows.
+      // dbName is forwarded to init() so the smoke test never touches real user data.
+      const anki = new AnkiClient({ dbName: 'ankiweb-ng-smoke' });
+      window.__anki = anki;
+      const info = await anki.init({ preferredLangs: ['zh-CN'], timezone: 'CST-8' });
+      step('init', { version: info.version, wasmBytes: info.wasmBytes, ms: Math.round(performance.now() - t0) });
+
+      const profiles0 = await anki.listProfiles();
+      step('listProfiles (initial)', profiles0.map((p) => p.id));
+      const profile = await anki.openProfile('default');
+      step('openProfile', profile.id);
+      const files = await anki.listDir('/anki/profiles/default');
+      step('profile files', files.map((f) => f.name + (f.type === 'dir' ? '/' : ':' + f.size)));
+
+      const now = Math.floor(Date.now() / 1000);
+      const tree = await anki.rpc('DecksService', 'DeckTree', { now });
+      step('DeckTree', { deckId: tree.deckId, children: collectNames(tree) });
+      const current = await anki.rpc('DecksService', 'GetCurrentDeck', {});
+      step('GetCurrentDeck', { id: current.id, name: current.name });
+
+      // BackendError decoding
+      let errorShape = null;
+      try {
+        await anki.rpc('DecksService', 'GetDeck', { did: 999999999 });
+      } catch (err) {
+        errorShape = { name: err.name, code: err.code, kind: err.kind, service: err.service, method: err.method, message: String(err.message).slice(0, 80) };
+      }
+      step('BackendError', errorShape);
+
+      // Deck mutation via RPC
+      const template = await anki.rpc('DecksService', 'NewDeck', {});
+      template.name = '浏览器冒烟::测试牌组';
+      const added = await anki.rpc('DecksService', 'AddDeck', template);
+      step('AddDeck', { id: added.id });
+      const tree2 = await anki.rpc('DecksService', 'DeckTree', { now });
+      step('DeckTree after add', collectNames(tree2));
+
+      // Virtual filesystem transfer API
+      const payload = new TextEncoder().encode('browser-smoke-import-' + Date.now());
+      await anki.writeFile('/anki/imports/smoke.bin', payload);
+      await anki.writeFile('exports/smoke.txt', 'hello from browser');
+      const readBack = await anki.readFile('/anki/imports/smoke.bin');
+      step('FS transfer', { exists: await anki.fileExists('/anki/imports/smoke.bin'), bytes: readBack.length, text: new TextDecoder().decode(await anki.readFile('/anki/exports/smoke.txt')) });
+      const listing = await anki.listDir('/anki/imports');
+      step('listDir imports', listing.map((e) => e.name + ':' + e.size));
+      await anki.flush();
+      await anki.closeProfile();
+      step('closeProfile', anki.getState().profileId);
+      const rpcCount = 0;
+      anki.terminate();
+
+      // Profile lifecycle through the worker bridge: create -> open -> switch -> delete.
+      const ankiP = new AnkiClient({ dbName: 'ankiweb-ng-smoke' });
+      await ankiP.init({ preferredLangs: ['zh-CN'], timezone: 'CST-8' });
+      const createdProfile = await ankiP.createProfile('冒烟用户');
+      step('createProfile', { id: createdProfile.id, name: createdProfile.name });
+      const openedSecond = await ankiP.openProfile(createdProfile.id);
+      step('openProfile(second)', openedSecond.id);
+      const secondTree = await ankiP.rpc('DecksService', 'DeckTree', { now: Math.floor(Date.now() / 1000) });
+      step('DeckTree(second profile)', collectNames(secondTree));
+      const backToDefault = await ankiP.openProfile('default');
+      step('openProfile(back to default)', backToDefault.id);
+      await ankiP.deleteProfile(createdProfile.id);
+      step('deleteProfile', (await ankiP.listProfiles()).map((p) => p.id));
+      await ankiP.closeProfile();
+      ankiP.terminate();
+
+      // Second client + fresh worker: verify IndexedDB persistence end-to-end.
+      const anki2 = new AnkiClient({ dbName: 'ankiweb-ng-smoke' });
+      const info2 = await anki2.init({ preferredLangs: ['zh-CN'], timezone: 'CST-8' });
+      step('second client init', { version: info2.version });
+      const profiles2 = await anki2.listProfiles();
+      step('listProfiles (after reload)', profiles2.map((p) => p.id + ':' + p.name));
+      await anki2.openProfile('default');
+      const tree3 = await anki2.rpc('DecksService', 'DeckTree', { now: Math.floor(Date.now() / 1000) });
+      step('DeckTree after reload', collectNames(tree3));
+      const persistedText = new TextDecoder().decode(await anki2.readFile('/anki/exports/smoke.txt'));
+      step('FS after reload', { exports: persistedText, importsListing: (await anki2.listDir('/anki/imports')).map((e) => e.name) });
+
+      // Cleanup: remove test deck and smoke files so repeated runs stay clean.
+      const found = (function find(node) {
+        if (!node) return null;
+        if (node.name === '测试牌组') return node;
+        for (const c of node.children || []) { const r = find(c); if (r) return r; }
+        return null;
+      })(tree3);
+      if (found && found.deckId) await anki2.rpc('DecksService', 'RemoveDecks', { dids: [found.deckId] });
+      await anki2.removeFile('/anki/imports/smoke.bin');
+      await anki2.removeFile('/anki/exports/smoke.txt');
+      const diag = await anki2.getDiagnostics();
+      step('diagnostics', { unknownImports: diag.unknownImports, wasiLastError: diag.wasiLastError, dirtyWrites: diag.dirtyWrites, dirtyDeletes: diag.dirtyDeletes });
+      await anki2.closeProfile();
+      anki2.terminate();
+      result.ok = true;
+      result.elapsedMs = Math.round(performance.now() - t0);
+      result.rpcCount = rpcCount;
+      log('PASS in ' + result.elapsedMs + 'ms');
+    } catch (err) {
+      result.error = { message: err && err.message ? err.message : String(err), code: err && err.code, kind: err && err.kind, stack: err && err.stack };
+      log('FAIL: ' + result.error.message);
+      if (err && err.stack) log(err.stack);
+    } finally {
+      result.stepsCount = result.steps.length;
+      document.body.dataset.status = result.ok ? 'done-ok' : 'done-error';
+    }
+  </script>
+</body>
+</html>

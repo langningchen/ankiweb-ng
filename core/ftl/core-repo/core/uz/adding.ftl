@@ -1,0 +1,12 @@
+adding-add-shortcut-ctrlandenter = Qöşiş (klaviatura yorliği: ctrl+enter)
+adding-added = Qöşildi
+adding-discard-current-input = Joriy kiritma taşlab yuborilsinmi?
+adding-keep-editing = Tahrirlaşni davom etiş
+adding-edit = "{ $val }"ni tahrirlaş
+adding-history = Tarix
+adding-note-deleted = (Qayd öçirildi)
+adding-shortcut = Klaviatura yorliği: { $val }
+adding-the-first-field-is-empty = Birinçi maydon böş.
+adding-you-have-a-cloze-deletion-note = Qayd turi - "Böşliqni töldiriş", lekin heç qanday böşliq qöşmagansiz. Davom ettirilsinmi?
+adding-cloze-outside-cloze-notetype = Böşliqni töldiriş faqat böşliqni töldiriş turidagi qaydlarda işlatilişi mumkin.
+adding-cloze-outside-cloze-field = Böşliqni töldiriş faqat 'cloze:' filtri bor maydonlarda qöllanişi mumkin. Bu odatda birinçi maydon.

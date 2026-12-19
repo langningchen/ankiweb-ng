@@ -1,0 +1,236 @@
+/* Menu bar, dropdown menus and context menus (metrics measured against
+   Anki 26.11 reference screenshots: 20px menu bar, 21px items + 4px gap,
+   4px panel padding, blue rgba(37,99,235,.5) highlight pill). */
+
+.ui-menubar {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 3px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--fg);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.ui-menubar__entry {
+    display: flex;
+    align-items: center;
+    height: 100%;
+}
+
+.ui-menubar__item {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 5px;
+    margin: 0 3px;
+    font: inherit;
+    line-height: 17px;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    white-space: nowrap;
+    cursor: default;
+    transition: background-color var(--transition-fast) ease;
+}
+
+.ui-menubar__item:hover:not(:disabled) {
+    background: var(--menubar-item-hover-bg);
+}
+
+.ui-menubar__item.is-open {
+    background: var(--menubar-item-open-bg);
+}
+
+.ui-menubar__item:focus-visible {
+    outline: none;
+    background: var(--menubar-item-open-bg);
+}
+
+.ui-menubar__item:disabled {
+    color: var(--fg-disabled);
+}
+
+.ui-accel.is-underlined {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+}
+
+/* ---- Dropdown surface ---------------------------------------------------- */
+.ui-menu {
+    position: fixed;
+    z-index: var(--z-menu);
+    min-width: 190px;
+    max-width: 480px;
+    padding: 4px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--menu-item-fg);
+    background: var(--menu-bg);
+    border: 1px solid var(--menu-border);
+    border-radius: 5px;
+    box-shadow: var(--menu-shadow);
+    outline: none;
+    -webkit-user-select: none;
+    user-select: none;
+    animation: anki-menu-in 80ms ease-out;
+}
+
+.ui-menu--nested {
+    min-width: 180px;
+    animation-duration: 60ms;
+}
+
+.ui-menu--context {
+    z-index: var(--z-context);
+    min-width: 156px;
+}
+
+/* Very short viewports: menus scroll instead of leaving the screen. Panels
+   containing submenus are excluded so the nested panel (rendered inside the
+   row) is never clipped; their submenu flips/positions inside the viewport. */
+.ui-menu:not(.ui-menu--has-submenu):not(.ui-menu--nested) {
+    max-height: calc(100vh - 8px);
+    overflow-y: auto;
+}
+
+@keyframes anki-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-2px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ui-menu__row {
+    position: relative;
+    margin-bottom: 4px;
+}
+
+.ui-menu__row:last-child {
+    margin-bottom: 0;
+}
+
+.ui-menu__item {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 21px;
+    padding: 0 16px 0 13px;
+    margin: 0;
+    font: inherit;
+    line-height: 21px;
+    color: inherit;
+    text-align: left;
+    white-space: nowrap;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    outline: none;
+    cursor: default;
+}
+
+.ui-menu__item.is-active {
+    background: var(--highlight-bg);
+    color: var(--highlight-fg);
+}
+
+.ui-menu__item.is-disabled {
+    color: var(--menu-item-disabled);
+}
+
+.ui-menu__item.is-danger:not(.is-disabled) {
+    color: var(--danger);
+}
+
+.ui-menu__check {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 2px;
+    color: var(--fg);
+}
+
+.ui-menu__check:empty {
+    display: none;
+}
+
+/* Checkable menu items mirror Qt's checkbox column (reference
+ * browser-menu-cards/notes.png): both checked and unchecked items reserve a
+ * small square; a check mark is drawn inside when checked. Applies to every
+ * menu/context menu, including the browser header column chooser. */
+.ui-menu__row:has([role="menuitemcheckbox"]) .ui-menu__check {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    border: 1px solid var(--menu-check-border, var(--fg-subtle, #8a8a8a));
+    border-radius: 3px;
+    box-sizing: border-box;
+    color: var(--fg);
+}
+
+.ui-menu__row:has([role="menuitemcheckbox"]) .ui-menu__check svg {
+    width: 11px;
+    height: 11px;
+}
+
+.ui-menu__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 14px;
+    margin-right: 4px;
+    color: var(--fg-subtle);
+}
+
+.ui-menu__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ui-menu__shortcut {
+    flex: 0 0 auto;
+    margin-left: 26px;
+    font-size: 12px;
+    letter-spacing: 0.1px;
+    color: var(--menu-shortcut-fg);
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-menu__item.is-active .ui-menu__shortcut {
+    color: var(--highlight-fg);
+}
+
+.ui-menu__item.is-disabled .ui-menu__shortcut {
+    color: var(--fg-disabled);
+}
+
+.ui-menu__chevron {
+    flex: 0 0 auto;
+    margin-left: 12px;
+    color: var(--fg-subtle);
+}
+
+.ui-menu__separator {
+    height: 1px;
+    margin: 3px 0 4px;
+    background: var(--border-subtle);
+}

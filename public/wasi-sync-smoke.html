@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8" /><title>Anki Web NG — 同步 anki_net 浏览器冒烟</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;background:#1f2328;color:#e6edf3}pre{background:#0d1117;padding:16px;border-radius:8px;overflow:auto;line-height:1.5}</style></head>
+<body>
+  <h1>Anki Web NG — 同步（anki_net 同步 XHR + relay）浏览器冒烟</h1>
+  <p>查询参数：<code>endpoint</code>（relay URL，形如 http://127.0.0.1:PORT/t/&lt;base64url(target)&gt;/）、<code>user</code>、<code>pass</code>、<code>db</code>。</p>
+  <pre id="log">running...</pre>
+  <script type="module">
+    import { AnkiClient } from '/src/core/index.ts';
+    const params = new URLSearchParams(location.search);
+    const endpoint = params.get('endpoint');
+    const user = params.get('user') || 'test';
+    const pass = params.get('pass') || 'test';
+    const db = params.get('db') || 'ankiweb-ng-sync-smoke';
+    const logEl = document.getElementById('log');
+    const lines = [];
+    const result = { ok: false, steps: [], error: null };
+    window.__result = result;
+    function log(msg) { lines.push(msg); logEl.textContent = lines.join('\n'); }
+    function step(name, value) { result.steps.push({ name, value }); log('✓ ' + name + (value !== undefined ? ': ' + JSON.stringify(value) : '')); }
+    function collectNames(node, out = []) {
+      if (!node || typeof node !== 'object') return out;
+      if (node.name) out.push(node.name);
+      for (const c of node.children || []) collectNames(c, out);
+      return out;
+    }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      if (!endpoint) throw new Error('missing endpoint query parameter');
+      const anki = new AnkiClient();
+      window.__anki = anki;
+      const t0 = performance.now();
+      const info = await anki.init({ preferredLangs: ['zh-CN'], dbName: db });
+      step('init', { version: info.version, ms: Math.round(performance.now() - t0) });
+      const profile = await anki.openProfile('default');
+      step('openProfile', profile.id);
+
+      // Local data to upload.
+      const tpl = await anki.rpc('DecksService', 'NewDeck', {});
+      tpl.name = '同步测试牌组';
+      const added = await anki.rpc('DecksService', 'AddDeck', tpl);
+      step('local AddDeck', { id: added.id });
+
+      const login = await anki.rpc('SyncService', 'SyncLogin', { username: user, password: pass, endpoint });
+      step('SyncLogin', { hkey: login.hkey ? login.hkey.slice(0, 6) + '…' : null, endpoint: login.endpoint || null, ioTimeoutSecs: login.ioTimeoutSecs });
+      if (!login.hkey) throw new Error('SyncLogin returned no hkey');
+      const auth = { hkey: login.hkey, endpoint: login.endpoint || endpoint };
+      const status = await anki.rpc('SyncService', 'SyncStatus', auth);
+      step('SyncStatus', status);
+
+      let col = await anki.rpc('SyncService', 'SyncCollection', { auth, syncMedia: false });
+      step('SyncCollection #1', { required: col.required, hostNumber: col.hostNumber, serverMediaUsn: col.serverMediaUsn });
+      if (col.required === 'FULL_SYNC' || col.required === 'FULL_UPLOAD' || col.required === 'FULL_DOWNLOAD') {
+        const upload = col.required !== 'FULL_DOWNLOAD';
+        await anki.rpc('SyncService', 'FullUploadOrDownload', { auth, upload });
+        step('FullUploadOrDownload', { upload });
+        col = await anki.rpc('SyncService', 'SyncCollection', { auth, syncMedia: false });
+        step('SyncCollection #2', { required: col.required, hostNumber: col.hostNumber });
+      }
+
+      // Media sync plumbing through anki_net (best effort; failures are reported but not fatal).
+      try {
+        const media = await anki.rpc('SyncService', 'SyncMedia', auth);
+        step('SyncMedia', media);
+        let ms = { active: false };
+        for (let i = 0; i < 40; i++) {
+          ms = await anki.rpc('SyncService', 'MediaSyncStatus', {});
+          if (!ms.active) break;
+          await sleep(50);
+        }
+        step('MediaSyncStatus', ms);
+      } catch (err) {
+        step('media (best effort)', { error: String(err && err.message), kind: err && err.kind });
+      }
+
+      await anki.flush();
+      await anki.closeProfile();
+
+      // Fresh profile downloads the collection back from the server through the relay.
+      const restore = await anki.createProfile('恢复测试');
+      await anki.openProfile(restore.id);
+      const login2 = await anki.rpc('SyncService', 'SyncLogin', { username: user, password: pass, endpoint });
+      const auth2 = { hkey: login2.hkey, endpoint: login2.endpoint || endpoint };
+      const col2 = await anki.rpc('SyncService', 'SyncCollection', { auth: auth2, syncMedia: false });
+      step('restore SyncCollection', { required: col2.required, hostNumber: col2.hostNumber });
+      if (col2.required === 'FULL_SYNC' || col2.required === 'FULL_DOWNLOAD' || col2.required === 'FULL_UPLOAD') {
+        const upload2 = col2.required === 'FULL_UPLOAD';
+        await anki.rpc('SyncService', 'FullUploadOrDownload', { auth: auth2, upload: upload2 });
+        step('restore FullUploadOrDownload', { upload: upload2 });
+        // The core closes the collection during a full download; reopen from the persisted files.
+        await anki.closeProfile();
+        await anki.openProfile(restore.id);
+      }
+      const tree = await anki.rpc('DecksService', 'DeckTree', { now: Math.floor(Date.now() / 1000) });
+      const names = collectNames(tree);
+      step('restored DeckTree', names);
+      if (!names.includes('同步测试牌组')) throw new Error('uploaded deck missing after download: ' + JSON.stringify(names));
+      const diag = await anki.getDiagnostics();
+      step('diagnostics', { unknownImports: diag.unknownImports, wasiLastError: diag.wasiLastError, net: diag.net, lockKind: diag.lockKind });
+      await anki.closeProfile();
+      anki.terminate();
+      result.ok = true;
+      result.elapsedMs = Math.round(performance.now() - t0);
+      log('PASS in ' + result.elapsedMs + 'ms');
+    } catch (err) {
+      result.error = { name: err && err.name, code: err && err.code, kind: err && err.kind, message: String(err && err.message ? err.message : err), stack: err && err.stack };
+      log('FAIL: ' + result.error.message);
+    } finally {
+      document.body.dataset.status = result.ok ? 'done-ok' : 'done-error';
+    }
+  </script>
+</body>
+</html>

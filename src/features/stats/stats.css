@@ -1,0 +1,940 @@
+/*
+ * Statistics screen styles.
+ *
+ * Geometry and paint values mirror the official Anki 26.11 graphs page:
+ *   core/ts/routes/graphs/RangeBox.svelte      (sticky top range box)
+ *   core/ts/routes/graphs/GraphsPage.svelte    (grid: gap 1em, 100vw - 3em, 1em margins)
+ *   core/ts/lib/components/TitledContainer.svelte (card radius 10px, padding, shadow, h1 border)
+ *   core/ts/routes/graphs/InputBox.svelte      (centered controls, children 0.5em padding)
+ *   core/ts/routes/graphs/TableData.svelte     (centered label:value table, td padding 3px)
+ *   core/ts/routes/graphs/Graph.svelte         (tick styles, subtitle)
+ *   core/ts/routes/graphs/CardCounts.svelte    (pie 225px + border-spacing table)
+ *   core/ts/routes/graphs/TrueRetention*.svelte + _true-retention-base.scss
+ *   core/ts/routes/graphs/calendar.ts          (svg 600x120, monospace weekday labels)
+ *   core/ts/routes/graphs/Tooltip.svelte       (padding 15px, radius 5px, 15px font)
+ *   core/ts/lib/sass/base.scss / _root-vars.scss (body 15px, input/button primitives)
+ * Values measured against docs/reference/screenshots/11-stats.png (800x800).
+ */
+
+.stats-panel {
+    container-type: inline-size;
+    container-name: stats;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    overflow: hidden;
+}
+.stats-panel *,
+.stats-panel *::before,
+.stats-panel *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+ * RangeBox (sticky top bar): padding 0.5em, bottom border, spinner ◐
+ * ========================================================================== */
+.stats-topbar {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 0.5em;
+    background: var(--canvas);
+    color: var(--fg);
+    border-bottom: 1px solid var(--border);
+    z-index: 2;
+}
+.stats-topbar__spinner {
+    display: inline-block;
+    position: absolute;
+    left: 0.5em;
+    top: 0.5em;
+    font-size: 2em;
+    line-height: 1;
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+    animation: stats-spin 1s linear infinite;
+}
+.stats-topbar__spinner.is-loading {
+    opacity: 0.5;
+}
+@keyframes stats-spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+.stats-inputbox {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.stats-inputbox > * {
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+}
+.stats-inputlabel {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+}
+.stats-inputlabel input[type="radio"] {
+    margin-inline-end: 0.3em;
+    cursor: pointer;
+}
+.stats-inputlabel input[type="checkbox"] {
+    cursor: pointer;
+}
+.stats-search {
+    width: 212px;
+    height: 26px;
+    padding: 0 8px;
+    font: inherit;
+    color: var(--fg);
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    outline: none;
+}
+.stats-search:focus {
+    border-color: var(--border-focus);
+}
+
+/* ==========================================================================
+ * Scroll area + grid (range-box-pad 1.5em, gap 1em, width 100% - 3em, 1em margins)
+ * ========================================================================== */
+.stats-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-top: 1.5em;
+    background: var(--canvas);
+}
+.stats-grid {
+    display: grid;
+    gap: 1em;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: calc(100% - 3em);
+    margin-left: 1em;
+    margin-right: 1em;
+}
+/* Official GraphsPage.svelte breakpoints, evaluated against the stats screen
+   container (the graphs webview width in Anki): 3 columns by default,
+   2 at <=1400px, 1 at <=1200px, compact margins / 12px text at <=600px. */
+@container stats (max-width: 1400px) {
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+@container stats (max-width: 1200px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@container stats (max-width: 600px) {
+    .stats-grid {
+        width: calc(100% - 1rem);
+        margin-left: 0.5rem;
+        margin-right: 0.5rem;
+        font-size: 12px;
+    }
+}
+.stats-spacer {
+    height: 1.5em;
+}
+.stats-footnote {
+    width: calc(100% - 3em);
+    margin: 1em 1em 0 1em;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--fg-subtle);
+}
+@container stats (max-width: 600px) {
+    .stats-footnote {
+        width: calc(100% - 1rem);
+        margin-left: 0.5rem;
+        margin-right: 0.5rem;
+    }
+}
+.stats-loading {
+    width: calc(100% - 3em);
+    margin: 1em;
+    color: var(--fg-subtle);
+}
+.stats-error {
+    width: calc(100% - 3em);
+    margin: 1em;
+    padding: 16px 20px;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+}
+.stats-error__message {
+    margin-bottom: 8px;
+    color: var(--fg);
+    word-break: break-word;
+}
+.stats-error__retry {
+    appearance: none;
+    cursor: pointer;
+    padding: 2px 14px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--fg);
+    background: var(--button-bg);
+    border: 1px solid var(--border-subtle);
+    border-bottom-color: var(--shadow);
+    border-radius: 5px;
+}
+.stats-error__retry:hover {
+    background: linear-gradient(180deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+}
+
+/* ==========================================================================
+ * Graph cards — TitledContainer.svelte
+ * ========================================================================== */
+.stats-card {
+    position: relative;
+    width: 100%;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 16px 28px 12px 20px;
+    box-shadow:
+        0 3px 3px -2px rgba(20, 20, 20, 0.2),
+        0 3px 4px 0 rgba(20, 20, 20, 0.14),
+        0 1px 8px 0 rgba(20, 20, 20, 0.12);
+    page-break-inside: avoid;
+    break-inside: avoid;
+    color: var(--fg);
+}
+:root[data-theme="dark"] .stats-card {
+    box-shadow:
+        0 2px 4px -1px rgba(2, 2, 2, 0.4),
+        0 4px 5px 0 rgba(2, 2, 2, 0.3),
+        0 1px 10px 0 rgba(2, 2, 2, 0.24);
+}
+/* Bootstrap-responsive h1 at an 800px webview: 1.375rem + 1.5vw = 34px. */
+.stats-card__title {
+    margin: 0 0 0.5rem 0;
+    padding: 0 0 0.25em 0;
+    /* Bootstrap h1 in the Anki webview (root 16px): calc(1.375rem + 1.5vw),
+       capped at 2.5rem (40px) from 1200px up. Expressed in px because this
+       app's root font-size is 14px (the official sizes are 34px @800, 40px). */
+    font-size: calc(22px + 1.5cqw);
+    font-weight: 500;
+    line-height: 1.2;
+    color: inherit;
+    border-bottom: 1px solid var(--border);
+}
+@container stats (min-width: 1200px) {
+    .stats-card__title {
+        font-size: 40px;
+    }
+}
+.stats-card__subtitle {
+    text-align: center;
+    margin-bottom: 1em;
+    line-height: 1.5;
+}
+.stats-card__header {
+    position: relative;
+}
+.stats-card__help {
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: #555;
+    cursor: help;
+    line-height: 1;
+    padding: 2px 4px;
+    font-size: 15px;
+    user-select: none;
+}
+:root[data-theme="dark"] .stats-card__help {
+    color: var(--fg);
+}
+.stats-card__help--button {
+    appearance: none;
+    background: transparent;
+    border: none;
+    font: inherit;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+.stats-card__help:focus-visible {
+    outline: 1px solid var(--border-focus);
+}
+
+/* TableData.svelte */
+.stats-card__table {
+    display: flex;
+    justify-content: center;
+}
+.stats-card__table table {
+    border-collapse: collapse;
+}
+.stats-card__table td {
+    padding: 3px;
+}
+.stats-card__table .align-end {
+    text-align: end;
+}
+.stats-card__table .align-start {
+    text-align: start;
+}
+
+.stats-today {
+    text-align: center;
+    line-height: 1.5;
+}
+.stats-today__line {
+    min-height: 1.5em;
+}
+
+/* ==========================================================================
+ * SVG charts (Graph.svelte tick styling)
+ * ========================================================================== */
+.stats-chart {
+    position: relative;
+    width: 100%;
+}
+.stats-chart__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    color: var(--fg);
+    font-family: inherit;
+}
+.stats-chart__svg text {
+    font-family: inherit;
+}
+/* Graph.svelte: tick text 10px, 13px at <=800px, 16px at <=600px. */
+.stats-chart__axes {
+    font-size: 10px;
+}
+@container stats (max-width: 800px) {
+    .stats-chart__axes {
+        font-size: 13px;
+    }
+}
+@container stats (max-width: 600px) {
+    .stats-chart__axes {
+        font-size: 16px;
+    }
+}
+.stats-chart__bar-group {
+    outline: none;
+}
+.stats-chart__bar-group.is-clickable {
+    cursor: pointer;
+}
+.stats-chart__hover {
+    fill: none;
+    pointer-events: all;
+}
+.stats-chart__bar-group:hover .stats-chart__hover,
+.stats-chart__bar-group:focus-visible .stats-chart__hover {
+    fill: grey;
+    opacity: 0.2;
+}
+.stats-chart__bar-group:focus-visible .stats-chart__bar {
+    stroke: var(--border-focus);
+    stroke-width: 1;
+}
+.stats-chart__area {
+    fill: rgba(0, 0, 0, 0.03);
+    stroke: rgba(0, 0, 0, 0.08);
+    stroke-width: 1;
+    pointer-events: none;
+}
+:root[data-theme="dark"] .stats-chart__area {
+    fill: rgba(255, 255, 255, 0.08);
+    stroke: rgba(0, 0, 0, 0.18);
+}
+
+/* Tooltip.svelte (rendered in a portal on document.body) */
+.stats-tooltip {
+    position: fixed;
+    z-index: 10000;
+    white-space: nowrap;
+    padding: 15px;
+    border-radius: 5px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--fg);
+    background: var(--canvas-overlay);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    pointer-events: none;
+    transition: opacity var(--transition-slow, 0.15s);
+}
+.stats-tooltip table {
+    border-collapse: collapse;
+}
+.stats-tooltip td {
+    padding: 0;
+    vertical-align: baseline;
+}
+.stats-tooltip td + td {
+    padding-left: 1.5em;
+}
+
+/* ==========================================================================
+ * Card counts — CardCounts.svelte
+ * ========================================================================== */
+.stats-counts {
+    display: flex;
+    justify-content: center;
+    margin: 0 4cqw; /* 4vw of the Anki webview */
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+}
+.stats-counts__svg {
+    width: 225px;
+    flex: 0 0 auto;
+}
+.stats-counts__svg svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.stats-counts__table {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.stats-counts__table table {
+    border-spacing: 1em 0;
+    padding-left: 4cqw; /* 4vw of the Anki webview */
+}
+.stats-counts__table td {
+    white-space: nowrap;
+    padding: 0 min(4cqw, 40px); /* min(4vw, 40px) of the Anki webview */
+    vertical-align: middle;
+}
+.stats-counts__table td.right {
+    text-align: right;
+}
+/* At the 3-column breakpoint (>1400px) a single 1/3-width card is too narrow
+   for the 4vw gutters of CardCounts.svelte, so tighten them: the pie and table
+   wrap onto separate lines inside the card instead of overflowing it. */
+@container stats (min-width: 1401px) {
+    .stats-counts {
+        margin: 0 16px;
+    }
+    .stats-counts__table table {
+        padding-left: 0;
+    }
+    .stats-counts__table td {
+        padding: 0 12px;
+    }
+}
+.stats-counts__swatch {
+    user-select: none;
+}
+.stats-counts__link {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    box-shadow: none;
+    padding: 0 2px;
+    margin-bottom: 0;
+    font: inherit;
+    color: inherit;
+    border-radius: 5px;
+}
+.stats-counts__link:hover {
+    color: var(--fg-link);
+    text-decoration: underline;
+}
+.stats-counts__link:focus-visible {
+    outline: 1px solid var(--border-focus);
+}
+
+/* ==========================================================================
+ * True retention — _true-retention-base.scss + Combined/Single styles
+ * ========================================================================== */
+.stats-retention {
+    margin-top: 1rem;
+    overflow-x: auto;
+    display: flex;
+    align-items: center;
+}
+.stats-retention table {
+    border-collapse: collapse;
+    margin-left: auto;
+    margin-right: auto;
+}
+.stats-retention tr {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+.stats-retention td,
+.stats-retention th {
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+}
+.stats-retention .row-header {
+    color: var(--fg);
+}
+.stats-retention .young,
+.stats-retention .mature,
+.stats-retention .total,
+.stats-retention .count,
+.stats-retention .pass,
+.stats-retention .fail,
+.stats-retention .retention {
+    text-align: right;
+}
+.stats-retention .young {
+    color: #64c476;
+}
+.stats-retention .mature {
+    color: #31a354;
+}
+.stats-retention .total {
+    color: var(--fg);
+}
+.stats-retention .count {
+    color: var(--fg-subtle);
+}
+.stats-retention .pass {
+    color: #3bc464;
+}
+.stats-retention .fail {
+    color: #c43b3b;
+}
+.stats-retention .retention {
+    color: var(--fg);
+}
+
+/* ==========================================================================
+ * Calendar — CalendarGraph.svelte / calendar.ts
+ * ========================================================================== */
+.stats-inputbox > .stats-calendar__nav {
+    padding-left: 0;
+    padding-right: 0;
+}
+.stats-calendar__nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.stats-calendar__nav > span {
+    display: inline-flex;
+    align-items: center;
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+}
+.stats-calendar__button {
+    appearance: none;
+    cursor: pointer;
+    margin-bottom: 5px;
+    padding: 2px 10px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--fg);
+    background: var(--button-bg);
+    border: 1px solid var(--border-subtle);
+    border-bottom-color: var(--shadow);
+    border-radius: 5px;
+}
+.stats-calendar__button:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+}
+.stats-calendar__button:active:not(:disabled) {
+    background: var(--button-pressed-bg);
+}
+.stats-calendar__button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.stats-calendar__days rect.is-clickable {
+    cursor: pointer;
+}
+.stats-calendar__days rect:focus-visible {
+    outline: none;
+    stroke: var(--border-focus);
+    stroke-width: 1;
+}
+.stats-calendar__weekdays text:focus-visible {
+    outline: 1px solid var(--border-focus);
+}
+
+/* ==========================================================================
+ * Footer (Qt dialog button row): 36px high, deck chooser left, Save PDF/Close right
+ * ========================================================================== */
+.stats-notice {
+    flex: 0 0 auto;
+    padding: 4px 14px;
+    font-size: 13px;
+    color: var(--fg);
+    background: var(--canvas-elevated);
+    border-top: 1px solid var(--border-subtle);
+}
+.stats-footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 19px 0 14px;
+    background: var(--canvas);
+    color: var(--fg);
+    font-size: 13px;
+    line-height: 1;
+}
+.stats-footer__deck-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.stats-footer__deck-label {
+    font-size: 13px;
+    color: var(--fg);
+    white-space: nowrap;
+}
+.stats-footer__deck-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.stats-footer__deck-button {
+    appearance: none;
+    cursor: pointer;
+    height: 20px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--fg);
+    background: var(--button-bg);
+    border: 1px solid var(--border-subtle);
+    border-bottom-color: var(--border);
+    border-radius: 4px;
+    white-space: nowrap;
+}
+.stats-footer__deck-button:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+}
+.stats-footer__deck-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.stats-deck-menu {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 4px);
+    z-index: 20;
+    min-width: 160px;
+    max-width: 360px;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    background: var(--canvas-elevated);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.stats-deck-menu__item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 3px 10px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.stats-deck-menu__item:hover {
+    background: var(--accent-soft);
+}
+.stats-deck-menu__item.is-selected {
+    font-weight: 600;
+}
+.stats-footer__spacer {
+    flex: 1 1 auto;
+}
+.stats-footer__btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 24px;
+    min-width: 75px;
+    margin-left: 8px;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 13px;
+    line-height: 22px;
+    color: var(--fg);
+    background: var(--button-bg);
+    border: 1px solid var(--border-subtle);
+    border-bottom-color: var(--border);
+    border-radius: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.stats-footer__btn:hover {
+    background: linear-gradient(180deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+}
+.stats-footer__btn:active {
+    background: var(--button-pressed-bg);
+}
+.stats-footer__save {
+    padding-left: 24px;
+    padding-right: 24px;
+    border-color: #3b82f6;
+    border-bottom-color: #3b82f6;
+}
+.stats-footer__save:hover {
+    border-color: #3b82f6;
+}
+.stats-footer__btn:focus-visible,
+.stats-footer__deck-button:focus-visible,
+.stats-calendar__button:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 1px var(--border-focus);
+}
+
+/* ==========================================================================
+ * Help dialog (TrueRetention's ? badge — official HelpModal equivalent):
+ * centered modal card, max 95vw / 92vh with internal scrolling.
+ * ========================================================================== */
+.stats-help-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.32);
+}
+.stats-help-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, 95vw);
+    max-height: 92vh;
+    overflow: hidden;
+    background: var(--canvas-elevated);
+    color: var(--fg);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+}
+.stats-help-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px 8px;
+}
+.stats-help-dialog__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: inherit;
+}
+.stats-help-dialog__close {
+    appearance: none;
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fg-subtle);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+.stats-help-dialog__close:hover {
+    background: var(--canvas-dim);
+    color: var(--fg);
+}
+.stats-help-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 20px 12px;
+}
+.stats-help-dialog__text {
+    margin: 0 0 12px;
+    white-space: pre-line;
+}
+.stats-help-dialog__manual {
+    margin: 0;
+    color: var(--fg-subtle);
+    font-size: 13px;
+}
+.stats-help-dialog__manual a {
+    color: var(--fg-link);
+    text-decoration: none;
+}
+.stats-help-dialog__manual a:hover {
+    text-decoration: underline;
+}
+.stats-help-dialog__footer {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    padding: 10px 20px 16px;
+}
+.stats-help-dialog__ok {
+    appearance: none;
+    min-width: 72px;
+    height: 30px;
+    padding: 0 16px;
+    border: 1px solid var(--button-primary-bg);
+    border-radius: 5px;
+    background: var(--button-primary-bg);
+    color: #ffffff;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+.stats-help-dialog__ok:hover {
+    background: var(--button-primary-hover-start, var(--button-primary-bg));
+}
+.stats-help-dialog__ok:focus-visible,
+.stats-help-dialog__close:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+}
+
+/* ==========================================================================
+ * Print (保存为 PDF → browser print dialog): hide the screen chrome and print
+ * the full stats page on a white background, like the official printToPdf output.
+ * ========================================================================== */
+@media print {
+    :root,
+    :root[data-theme="dark"] {
+        --fg: #020202;
+        --fg-subtle: #737373;
+        --fg-link: #1d4ed8;
+        --canvas: #ffffff;
+        --canvas-elevated: #ffffff;
+        --canvas-overlay: #ffffff;
+        --canvas-inset: #ffffff;
+        --border: #c4c4c4;
+        --border-subtle: #e4e4e4;
+        --border-focus: #3b82f6;
+        color-scheme: light;
+    }
+    html,
+    body {
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+    body:has(.stats-panel) .screen-layer {
+        position: static !important;
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+    }
+    body:has(.stats-panel) .screen-nav {
+        display: none !important;
+    }
+    body:has(.stats-panel) .screen-stage {
+        position: static !important;
+        display: block !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: transparent !important;
+    }
+    body:has(.stats-panel) .screen-frame {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        display: block !important;
+    }
+    body:has(.stats-panel) .screen-frame > * {
+        height: auto !important;
+    }
+    .stats-panel {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #020202 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .stats-topbar,
+    .stats-footer,
+    .stats-notice,
+    .stats-spacer,
+    .stats-footnote,
+    .stats-help-backdrop {
+        display: none !important;
+    }
+    .stats-scroll {
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+        padding-top: 0 !important;
+        background: #ffffff !important;
+    }
+    .stats-grid {
+        display: block !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .stats-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin: 0 0 15px 0;
+        background: #ffffff !important;
+        color: #020202 !important;
+        box-shadow: none !important;
+        border: 1px solid #e4e4e4 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .stats-chart__svg {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+

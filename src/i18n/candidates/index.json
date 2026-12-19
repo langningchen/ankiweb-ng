@@ -1,0 +1,44 @@
+{
+  "editor": {
+    "total": 197,
+    "translated": 197,
+    "missing": 0,
+    "file": "src/i18n/candidates/editor.json"
+  },
+  "browse": {
+    "total": 467,
+    "translated": 467,
+    "missing": 0,
+    "file": "src/i18n/candidates/browse.json"
+  },
+  "study": {
+    "total": 93,
+    "translated": 93,
+    "missing": 0,
+    "file": "src/i18n/candidates/study.json"
+  },
+  "options": {
+    "total": 470,
+    "translated": 470,
+    "missing": 0,
+    "file": "src/i18n/candidates/options.json"
+  },
+  "stats": {
+    "total": 126,
+    "translated": 126,
+    "missing": 0,
+    "file": "src/i18n/candidates/stats.json"
+  },
+  "transfer": {
+    "total": 144,
+    "translated": 144,
+    "missing": 0,
+    "file": "src/i18n/candidates/transfer.json"
+  },
+  "sync": {
+    "total": 121,
+    "translated": 121,
+    "missing": 0,
+    "file": "src/i18n/candidates/sync.json"
+  }
+}

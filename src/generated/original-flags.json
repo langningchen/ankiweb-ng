@@ -1,0 +1,90 @@
+{
+  "source": "core/qt/aqt/flags.py + _vars.scss flag tokens + FTL actions-flag-*",
+  "flags": [
+    {
+      "index": 1,
+      "labelKey": "actions-flag-red",
+      "labelZh": "红色",
+      "labelEn": "Red",
+      "colorLight": "#ef4444",
+      "colorDark": "#f87171",
+      "colorLightRaw": "palette(red, 5)",
+      "colorDarkRaw": "palette(red, 4)",
+      "action": "actionRed_Flag",
+      "searchFlag": null
+    },
+    {
+      "index": 2,
+      "labelKey": "actions-flag-orange",
+      "labelZh": "橙色",
+      "labelEn": "Orange",
+      "colorLight": "#fb923c",
+      "colorDark": "#fdba74",
+      "colorLightRaw": "palette(orange, 4)",
+      "colorDarkRaw": "palette(orange, 3)",
+      "action": "actionOrange_Flag",
+      "searchFlag": null
+    },
+    {
+      "index": 3,
+      "labelKey": "actions-flag-green",
+      "labelZh": "绿色",
+      "labelEn": "Green",
+      "colorLight": "#4ade80",
+      "colorDark": "#86efac",
+      "colorLightRaw": "palette(green, 4)",
+      "colorDarkRaw": "palette(green, 3)",
+      "action": "actionGreen_Flag",
+      "searchFlag": null
+    },
+    {
+      "index": 4,
+      "labelKey": "actions-flag-blue",
+      "labelZh": "蓝色",
+      "labelEn": "Blue",
+      "colorLight": "#3b82f6",
+      "colorDark": "#60a5fa",
+      "colorLightRaw": "palette(blue, 5)",
+      "colorDarkRaw": "palette(blue, 4)",
+      "action": "actionBlue_Flag",
+      "searchFlag": null
+    },
+    {
+      "index": 5,
+      "labelKey": "actions-flag-pink",
+      "labelZh": "粉色",
+      "labelEn": "Pink",
+      "colorLight": "#e879f9",
+      "colorDark": "#f0abfc",
+      "colorLightRaw": "palette(fuchsia, 4)",
+      "colorDarkRaw": "palette(fuchsia, 3)",
+      "action": "actionPink_Flag",
+      "searchFlag": null
+    },
+    {
+      "index": 6,
+      "labelKey": "actions-flag-turquoise",
+      "labelZh": "青色",
+      "labelEn": "Turquoise",
+      "colorLight": "#2dd4bf",
+      "colorDark": "#5eead4",
+      "colorLightRaw": "palette(teal, 4)",
+      "colorDarkRaw": "palette(teal, 3)",
+      "action": "actionTurquoise_Flag",
+      "searchFlag": null
+    },
+    {
+      "index": 7,
+      "labelKey": "actions-flag-purple",
+      "labelZh": "紫色",
+      "labelEn": "Purple",
+      "colorLight": "#a855f7",
+      "colorDark": "#c084fc",
+      "colorLightRaw": "palette(purple, 5)",
+      "colorDarkRaw": "palette(purple, 4)",
+      "action": "actionPurple_Flag",
+      "searchFlag": null
+    }
+  ],
+  "note": "flags index 1-7 (red/orange/green/blue/pink/turquoise/purple); names can be overridden by collection config flagLabels"
+}

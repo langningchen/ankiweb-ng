@@ -1,0 +1,96 @@
+/* App-level overlays: toast and exit screen. */
+
+.app-toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    z-index: 6000;
+    max-width: 560px;
+    padding: 7px 16px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--toast-fg);
+    text-align: center;
+    background: var(--toast-bg);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    transform: translateX(-50%);
+    animation: anki-toast-in 140ms ease-out;
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.app-toast.is-success {
+    background: var(--toast-success-bg);
+}
+
+.app-toast.is-error {
+    background: var(--toast-error-bg);
+    max-width: 640px;
+}
+
+@keyframes anki-toast-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -6px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+/* Exit screen (文件 > 退出) */
+.exit-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 7000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--canvas);
+}
+
+.exit-screen__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    max-width: 460px;
+    padding: 34px 40px 30px;
+    text-align: center;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: var(--elevation-2);
+}
+
+.exit-screen__logo {
+    width: 190px;
+    height: auto;
+    margin-bottom: 4px;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.exit-screen__title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--fg);
+}
+
+.exit-screen__text {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--fg-subtle);
+}
+
+.exit-screen__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}

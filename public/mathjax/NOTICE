@@ -1,0 +1,4 @@
+MathJax 3.2.2 (CHTML combined build: tex-chtml-full.js + output/chtml + a11y + sre).
+Source: Anki 26.11 reference package app_packages/_aqt/data/web/js/vendor/mathjax
+(core/ts/mathjax configures it; upstream https://github.com/mathjax/MathJax).
+License: Apache License 2.0 (see LICENSE in this directory).

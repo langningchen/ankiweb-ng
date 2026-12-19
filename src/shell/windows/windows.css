@@ -1,0 +1,88 @@
+/* Separate Anki screens: 添加 / 浏览 / 统计 / 牌组选项.
+ *
+ * No OS window chrome is simulated. Each screen renders only the Anki client
+ * area and fills the available space:
+ *  - Independent browser window (?popup=1): the screen fills 100vw x 100vh;
+ *    there is no web back bar (the browser window itself is the window).
+ *  - In-page fallback / deep link: a slim 34px web-native back bar sits above
+ *    the screen, which fills the rest of the viewport.
+ * Content panels (Add/Browse/Stats/DeckOptions) are flex children of
+ * .screen-frame: flex:1 + min-width/min-height:0, so they adapt to any size.
+ */
+
+.screen-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--canvas);
+}
+
+/* Slim in-page back bar (hidden in independent popup windows). */
+.screen-nav {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 8px;
+    background: var(--canvas);
+    border-bottom: 1px solid var(--border-subtle);
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.screen-nav__back {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 11px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--fg);
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    cursor: pointer;
+}
+
+.screen-nav__back:hover {
+    background: var(--canvas-dim);
+}
+
+.screen-nav__back:focus-visible {
+    outline: 2px solid var(--focus-border);
+    outline-offset: 1px;
+}
+
+.screen-stage {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+
+.screen-frame {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--canvas);
+}
+
+.screen-frame > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+}

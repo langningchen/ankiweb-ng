@@ -1,0 +1,220 @@
+/* Base reset & shared Anki look for the desktop shell. */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: var(--fs-content);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    font-family: var(--font-ui);
+    font-size: var(--fs-content);
+    line-height: 1.45;
+    color: var(--fg);
+    background: var(--canvas);
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+#root {
+    overflow: hidden;
+    isolation: isolate;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--fg-link);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: default;
+}
+
+ul,
+ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+img,
+svg {
+    display: block;
+}
+
+::selection {
+    background: var(--highlight-bg);
+    color: var(--highlight-fg);
+}
+
+:focus {
+    outline: none;
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus-border);
+    outline-offset: 1px;
+}
+
+/* ---- Custom scrollbars (Anki style: 12px, rounded thumb) ---------------- */
+* {
+    scrollbar-color: var(--scrollbar-thumb) var(--canvas);
+}
+
+*::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background-color: var(--canvas);
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: content-box;
+    border: 2px solid transparent;
+}
+
+*::-webkit-scrollbar-thumb:active {
+    background: var(--scrollbar-thumb-active);
+    background-clip: content-box;
+    border: 2px solid transparent;
+}
+
+*::-webkit-scrollbar-corner {
+    background-color: var(--canvas);
+}
+
+*::-webkit-scrollbar-track {
+    border-radius: 5px;
+    background-color: transparent;
+}
+
+/* ---- Shared utilities ---------------------------------------------------- */
+.anki-unselectable {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.anki-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.anki-muted {
+    color: var(--fg-subtle);
+}
+
+.anki-kbd {
+    display: inline-block;
+    min-width: 16px;
+    padding: 0 4px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--kbd-fg);
+    background: var(--kbd-bg);
+    border: 1px solid var(--kbd-border);
+    border-bottom-color: var(--kbd-border-bottom);
+    border-radius: 3px;
+    box-shadow: var(--kbd-shadow);
+}
+
+/* Thin separator used in dialogs / status bars */
+.anki-vsep {
+    width: 1px;
+    align-self: stretch;
+    background: var(--border-subtle);
+    margin: 0 6px;
+}
+
+@keyframes anki-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes anki-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes anki-pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-2px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}

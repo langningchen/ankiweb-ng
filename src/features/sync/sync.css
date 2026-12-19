@@ -1,0 +1,759 @@
+/* Sync dialog (src/features/sync). Uses theme tokens; matches desktop Anki's
+   internal sync dialog content (see docs/audit/sync.md). */
+
+.sync-panel.ui-dialog {
+    --sync-error-bg: #fef3f2;
+    --sync-error-border: #f5c2c0;
+    --sync-error-fg: #b42318;
+    --sync-warn-bg: #fffaeb;
+    --sync-warn-border: #fedf89;
+    --sync-warn-fg: #93370d;
+    --sync-ok-fg: #067647;
+    --sync-server-bg: rgba(47, 115, 229, 0.08);
+    --sync-server-border: rgba(47, 115, 229, 0.28);
+    --sync-prompt-bg: var(--canvas);
+    --sync-prompt-border: var(--border-subtle);
+
+    background: var(--canvas);
+    color: var(--fg);
+    font-size: 12px;
+}
+
+:root[data-theme="dark"] .sync-panel.ui-dialog {
+    --sync-error-bg: rgba(240, 68, 56, 0.16);
+    --sync-error-border: rgba(240, 68, 56, 0.48);
+    --sync-error-fg: #fda29b;
+    --sync-warn-bg: rgba(247, 144, 9, 0.16);
+    --sync-warn-border: rgba(247, 144, 9, 0.45);
+    --sync-warn-fg: #fec84b;
+    --sync-ok-fg: #75e0a7;
+    --sync-server-bg: rgba(59, 130, 246, 0.16);
+    --sync-server-border: rgba(59, 130, 246, 0.42);
+    --sync-prompt-bg: var(--canvas);
+    --sync-prompt-border: var(--border-subtle);
+}
+
+.sync-panel .ui-window__body {
+    padding: 0;
+    overflow: auto;
+    background: var(--canvas);
+}
+
+.sync-panel .ui-window__footer {
+    padding: 6px 10px 11px;
+    background: var(--canvas);
+    gap: 8px;
+}
+
+.sync-panel .ui-input {
+    height: 22px;
+    padding: 1px 5px;
+    font-size: 12px;
+    line-height: 18px;
+    border-radius: 4px;
+    box-shadow: none;
+}
+
+.sync-panel .ui-input:focus {
+    box-shadow: none;
+}
+
+/* ---- Shared headings / labels ------------------------------------------- */
+.sync-h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 28px;
+    letter-spacing: 0;
+    color: var(--fg);
+}
+
+.sync-label {
+    font-size: 12px;
+    line-height: 22px;
+    color: var(--fg);
+    white-space: nowrap;
+}
+
+.sync-link {
+    color: var(--fg-link);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sync-link:hover {
+    color: var(--accent-hover);
+}
+
+/* ---- 需要账号 (login) — 250x203 ---------------------------------------- */
+.sync-panel--login .ui-window__body {
+    padding: 9px 10px 0;
+    overflow: visible;
+}
+
+.sync-panel--login .ui-window__footer {
+    padding: 7px 11px 11px 10px;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.sync-panel--login .ui-btn {
+    min-height: 22px;
+    height: 22px;
+    min-width: 76px;
+    padding: 1px 8px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    border-radius: 4px;
+    box-shadow: none;
+}
+
+.sync-panel--login .ui-btn.is-default,
+.sync-panel--login .ui-btn.is-default:hover:not(:disabled),
+.sync-panel--login .ui-btn.is-default:active:not(:disabled) {
+    box-shadow: none;
+    border-color: var(--border-focus);
+}
+
+.sync-login {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sync-login__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sync-sublink {
+    appearance: none;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    line-height: 14px;
+    color: var(--fg-subtle);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sync-sublink:hover {
+    color: var(--fg);
+    text-decoration: underline;
+}
+
+.sync-login__intro {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 15px;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+}
+
+.sync-login__form {
+    margin-top: 28px;
+}
+
+.sync-login__grid {
+    display: grid;
+    grid-template-columns: 99px minmax(0, 1fr);
+    align-items: center;
+    row-gap: 6px;
+    column-gap: 0;
+}
+
+.sync-login__grid .sync-label {
+    line-height: 22px;
+}
+
+.sync-panel--login .sync-error {
+    margin-top: 8px;
+    padding: 5px 7px;
+    gap: 6px;
+}
+
+.sync-panel--login .sync-error__text {
+    font-size: 11.5px;
+}
+
+.sync-panel--login .sync-error__detail {
+    font-size: 10.5px;
+}
+
+/* ---- 同步服务器 (secondary server settings view) ------------------------ */
+.sync-panel--servers .ui-window__body {
+    padding: 12px 14px 0;
+}
+
+.sync-panel--servers .ui-window__footer {
+    padding: 8px 14px 12px;
+}
+
+.sync-servers {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sync-servers__intro {
+    margin: 8px 0 12px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--fg);
+}
+
+.sync-servers__grid {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 8px;
+    row-gap: 10px;
+}
+
+.sync-servers__grid .sync-label {
+    line-height: 22px;
+}
+
+.sync-servers__control {
+    min-width: 0;
+}
+
+.sync-hint {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--fg-subtle);
+}
+
+.sync-hint--warning {
+    color: var(--sync-warn-fg);
+}
+
+/* ---- 连接方式（服务器转发 / 客户端直连，高级） --------------------------- */
+.sync-mode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--fg);
+}
+
+.sync-mode__label {
+    color: var(--fg);
+}
+
+.sync-mode__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sync-mode__option input {
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.sync-direct {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 10px;
+}
+
+.sync-direct__test {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.sync-direct__result {
+    max-width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--fg);
+    background: rgba(0, 0, 0, 0.04);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+:root[data-theme="dark"] .sync-direct__result {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.sync-direct__result[data-status="ok"] {
+    color: var(--sync-ok-fg);
+    background: rgba(6, 118, 71, 0.08);
+}
+
+:root[data-theme="dark"] .sync-direct__result[data-status="ok"] {
+    background: rgba(117, 224, 167, 0.12);
+}
+
+.sync-direct__result[data-status="http-error"],
+.sync-direct__result[data-status="network"],
+.sync-direct__result[data-status="mixed-content"],
+.sync-direct__result[data-status="timeout"],
+.sync-direct__result[data-status="invalid"] {
+    color: var(--sync-error-fg);
+    background: var(--sync-error-bg);
+}
+
+/* ---- 已登录同步面板 ------------------------------------------------------ */
+.sync-panel--signed-in .ui-window__body {
+    padding: 12px 14px 0;
+}
+
+.sync-panel--signed-in .ui-window__footer {
+    padding: 8px 14px 12px;
+}
+
+.sync-signed-in {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sync-signed-in .sync-h1 {
+    margin-bottom: 2px;
+}
+
+.sync-account {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sync-account__row {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+}
+
+.sync-account__label {
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--fg-subtle);
+}
+
+.sync-account__value {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.sync-account__value--muted {
+    color: var(--fg-subtle);
+}
+
+.sync-status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 18px;
+}
+
+.sync-status {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+}
+
+.sync-status.is-done {
+    color: var(--sync-ok-fg);
+}
+
+.sync-status.is-error {
+    color: var(--sync-error-fg);
+}
+
+.sync-status.is-cancelled {
+    color: var(--fg-subtle);
+}
+
+.sync-spinner {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: sync-spin 0.8s linear infinite;
+}
+
+@keyframes sync-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sync-spinner {
+        animation-duration: 2.4s;
+    }
+}
+
+.sync-progress {
+    min-width: 0;
+    margin-top: -4px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--fg-subtle);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.sync-progress:empty {
+    display: none;
+}
+
+/* ---- Error / warning / server message ------------------------------------ */
+.sync-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    color: var(--sync-error-fg);
+    background: var(--sync-error-bg);
+    border: 1px solid var(--sync-error-border);
+    border-radius: 5px;
+}
+
+.sync-error__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+    background: currentColor;
+    border-radius: 50%;
+}
+
+.sync-error__icon::before {
+    content: "!";
+    color: #ffffff;
+}
+
+.sync-error__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sync-error__text {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.sync-error__detail {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.45;
+    font-weight: 400;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    opacity: 0.85;
+}
+
+.sync-warning {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--sync-warn-fg);
+    background: var(--sync-warn-bg);
+    border: 1px solid var(--sync-warn-border);
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+}
+
+.sync-server-message {
+    padding: 6px 8px;
+    background: var(--sync-server-bg);
+    border: 1px solid var(--sync-server-border);
+    border-radius: 5px;
+}
+
+.sync-server-message__title {
+    margin-bottom: 2px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--fg);
+}
+
+.sync-server-message__body {
+    max-height: 120px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--fg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---- Full sync conflict prompt (sync-conflict-explanation2) -------------- */
+.sync-prompt {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--sync-prompt-bg);
+    border: 1px solid var(--sync-prompt-border);
+    border-radius: 5px;
+}
+
+.sync-prompt__text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--fg);
+}
+
+.sync-prompt__list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--fg);
+}
+
+.sync-prompt__list li + li {
+    margin-top: 3px;
+}
+
+.sync-prompt__list strong {
+    font-weight: 600;
+}
+
+.sync-prompt__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+/* ---- Global sync overlay dialogs (SyncOverlay) --------------------------- */
+.sync-panel--overlay .ui-window__body {
+    padding: 12px 14px 4px;
+}
+
+.sync-panel--overlay .ui-window__footer {
+    padding: 8px 14px 12px;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.sync-overlay {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.sync-overlay .sync-h1 {
+    margin-bottom: 0;
+}
+
+/* Rich text (server_message) — whitelist-rendered by RichTextView. */
+.sync-rich-text {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+}
+
+.sync-rich-text p {
+    margin: 0 0 6px;
+}
+
+.sync-rich-text p:last-child {
+    margin-bottom: 0;
+}
+
+.sync-rich-text ul,
+.sync-rich-text ol {
+    margin: 0 0 6px;
+    padding-left: 18px;
+}
+
+.sync-rich-text li + li {
+    margin-top: 2px;
+}
+
+.sync-rich-text a {
+    color: var(--fg-link);
+    text-decoration: underline;
+}
+
+.sync-rich-text b,
+.sync-rich-text strong {
+    font-weight: 600;
+}
+
+.sync-rich-text h1,
+.sync-rich-text h2,
+.sync-rich-text h3,
+.sync-rich-text h4 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.sync-rich-text code,
+.sync-rich-text pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+}
+
+.sync-rich-text pre {
+    margin: 0 0 6px;
+    white-space: pre-wrap;
+}
+
+.sync-server-message .sync-rich-text {
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+/* Media sync log dialog (desktop MediaSyncDialog). */
+.sync-media-log {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    background: var(--canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--fg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.sync-media-log__empty {
+    color: var(--fg-subtle);
+}
+
+/* ---- Main-window status area indicator (SyncStatusIndicator) ------------- */
+.sync-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 520px;
+}
+
+.sync-indicator .status-text__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 320px;
+}
+
+.sync-indicator__bar {
+    position: relative;
+    flex: 0 0 auto;
+    width: 56px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.sync-indicator__bar > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 38%;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: sync-indicator-indeterminate 1.1s ease-in-out infinite;
+}
+
+@keyframes sync-indicator-indeterminate {
+    0% {
+        left: -38%;
+    }
+    100% {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sync-indicator__bar > span {
+        animation-duration: 2.4s;
+    }
+}
+
+.sync-indicator__abort {
+    appearance: none;
+    flex: 0 0 auto;
+    height: 18px;
+    margin: 0;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--dialog-bg);
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    line-height: 14px;
+    cursor: pointer;
+}
+
+.sync-indicator__abort:hover:not(:disabled) {
+    border-color: var(--border-focus);
+}
+
+.sync-indicator__abort:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.sync-indicator__abort:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* The reference idle main window hides the sync text (shell.css); keep the
+   "同步完成。" completion notice visible after a finished sync. */
+.deck-browser__bottom .status-text[data-testid="sync-status"][data-phase="done"] {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.main-bottom-bar .status-text[data-testid="sync-status"][data-phase="done"] {
+    visibility: visible;
+    pointer-events: auto;
+}

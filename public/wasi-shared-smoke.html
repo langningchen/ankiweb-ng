@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8" /><title>Anki Web NG — SharedWorker 多窗口共享核心测试页</title></head>
+<body style="font-family: system-ui, sans-serif; margin: 24px; background: #1f2328; color: #e6edf3;">
+  <h1>Anki Web NG — SharedWorker 多窗口共享核心测试页</h1>
+  <p>用 Playwright 同时打开多个同源页面（同一 db 参数），验证所有窗口共享同一个 Anki 核心：同一个 profile 可直接挂接、数据互相可见、关闭窗口不影响其它窗口、切换 profile 的窗口保护。</p>
+  <pre id="log">loading...</pre>
+  <script type="module">
+    import { AnkiClient } from '/src/core/index.ts';
+    const params = new URLSearchParams(location.search);
+    const dbName = params.get('db') || 'ankiweb-ng-shared';
+    const dedicated = params.get('dedicated') === '1';
+    const anki = new AnkiClient(dedicated ? { useSharedWorker: false } : {});
+    window.anki = anki;
+    window.events = [];
+    window.rpcEvents = [];
+    window.__ready = false;
+    window.__initError = null;
+    anki.subscribe((ev) => {
+      if (ev.type === 'profile' || ev.type === 'lock') window.events.push(ev);
+      if (ev.type === 'rpc') window.rpcEvents.push({ service: ev.service, method: ev.method, ok: ev.ok });
+    });
+    window.__op = async (name, ...args) => {
+      try {
+        const result = await anki[name](...args);
+        return { ok: true, result: result === undefined ? null : result };
+      } catch (err) {
+        return { ok: false, error: { name: err && err.name, code: err && err.code, message: err && err.message, profileId: err && err.profileId, canTakeOver: err && err.canTakeOver } };
+      }
+    };
+    window.__state = () => anki.getState();
+    window.__diag = () => anki.getDiagnostics();
+    window.__transport = () => anki.getTransport();
+    window.__log = (line) => { document.getElementById('log').textContent = line; };
+    try {
+      await anki.init({ preferredLangs: ['zh-CN'], dbName });
+      window.__ready = true;
+      window.__log('ready db=' + dbName + ' transport=' + anki.getTransport());
+    } catch (err) {
+      window.__initError = { name: err && err.name, code: err && err.code, message: String(err && err.message ? err.message : err) };
+      window.__log('init failed: ' + window.__initError.message);
+    }
+  </script>
+</body>
+</html>

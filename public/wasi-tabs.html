@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8" /><title>Anki Web NG — 多标签页互斥测试页</title></head>
+<body style="font-family: system-ui, sans-serif; margin: 24px; background: #1f2328; color: #e6edf3;">
+  <h1>Anki Web NG — 多标签页互斥测试页</h1>
+  <p>用 Playwright 同时打开两个页面（同一 db 参数），验证 Web Locks + BroadcastChannel 的 profile 互斥与接管。</p>
+  <pre id="log">loading...</pre>
+  <script type="module">
+    import { AnkiClient } from '/src/core/index.ts';
+    const params = new URLSearchParams(location.search);
+    const dbName = params.get('db') || 'ankiweb-ng-multitab';
+    // Force the dedicated-worker fallback so this page exercises the Web Locks /
+    // BroadcastChannel profile-lock path (the default browser transport is the SharedWorker).
+    const anki = new AnkiClient({ useSharedWorker: false });
+    window.anki = anki;
+    window.lockEvents = [];
+    window.profileEvents = [];
+    window.rpcErrors = [];
+    window.__ready = false;
+    window.__initError = null;
+    anki.subscribe((ev) => {
+      if (ev.type === 'lock') window.lockEvents.push(ev);
+      if (ev.type === 'profile') window.profileEvents.push({ action: ev.action, profileId: ev.profileId || (ev.profile && ev.profile.id) });
+      if (ev.type === 'rpc' && !ev.ok) window.rpcErrors.push(ev);
+    });
+    window.__op = async (name, ...args) => {
+      try {
+        const result = await anki[name](...args);
+        return { ok: true, result: result === undefined ? null : result };
+      } catch (err) {
+        return { ok: false, error: { name: err && err.name, code: err && err.code, message: err && err.message, profileId: err && err.profileId, canTakeOver: err && err.canTakeOver } };
+      }
+    };
+    window.__state = () => anki.getState();
+    window.__diag = () => anki.getDiagnostics();
+    window.__log = (line) => { document.getElementById('log').textContent = line; };
+    try {
+      await anki.init({ preferredLangs: ['zh-CN'], dbName });
+      window.__ready = true;
+      window.__log('ready db=' + dbName);
+    } catch (err) {
+      window.__initError = { name: err && err.name, code: err && err.code, message: String(err && err.message ? err.message : err) };
+      window.__log('init failed: ' + window.__initError.message);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+{
+  "source": "core/qt/aqt/import_export/exporting.py + forms/exporting.ui + FTL",
+  "exporterOrder": [
+    "ColpkgExporter",
+    "ApkgExporter",
+    "NoteCsvExporter",
+    "CardCsvExporter"
+  ],
+  "exporterFlags": {
+    "ColpkgExporter": [
+      "media"
+    ],
+    "ApkgExporter": [
+      "scheduling",
+      "deck_configs",
+      "media"
+    ],
+    "NoteCsvExporter": [
+      "html",
+      "tags",
+      "deck",
+      "notetype",
+      "guid"
+    ],
+    "CardCsvExporter": [
+      "html"
+    ]
+  },
+  "defaults": {
+    "includeHTML": true,
+    "fileMenuDefaultFormat": "ColpkgExporter (index 1)",
+    "deckMenuDefaultFormat": "ApkgExporter (index 0)"
+  },
+  "uiControls": [
+    {
+      "class": "QLabel",
+      "name": "label",
+      "textKey": "exporting_export_format",
+      "textZh": "<b>导出格式</b>",
+      "textEn": "<b>Export format</b>:",
+      "checked": null
+    },
+    {
+      "class": "QComboBox",
+      "name": "format",
+      "textKey": null,
+      "textZh": "",
+      "textEn": "",
+      "checked": null
+    },
+    {
+      "class": "QLabel",
+      "name": "label_2",
+      "textKey": "exporting_include",
+      "textZh": "<b>包含</b>:",
+      "textEn": "<b>Include</b>:",
+      "checked": null
+    },
+    {
+      "class": "QComboBox",
+      "name": "deck",
+      "textKey": null,
+      "textZh": "",
+      "textEn": "",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeSched",
+      "textKey": "exporting_include_scheduling_information",
+      "textZh": "包含学习进度信息",
+      "textEn": "Include scheduling information",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "include_deck_configs",
+      "textKey": "exporting_include_deck_configs",
+      "textZh": "包含牌组预设配置",
+      "textEn": "Include deck presets",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeMedia",
+      "textKey": "exporting_include_media",
+      "textZh": "包含媒体文件",
+      "textEn": "Include media",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeHTML",
+      "textKey": "exporting_include_html_and_media_references",
+      "textZh": "包括 HTML 和引用的媒体",
+      "textEn": "Include HTML and media references",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeTags",
+      "textKey": "exporting_include_tags",
+      "textZh": "包含标签",
+      "textEn": "Include tags",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeDeck",
+      "textKey": "exporting_include_deck",
+      "textZh": "包含牌组名称",
+      "textEn": "Include deck name",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeNotetype",
+      "textKey": "exporting_include_notetype",
+      "textZh": "包含模板名称",
+      "textEn": "Include note type name",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "includeGuid",
+      "textKey": "exporting_include_guid",
+      "textZh": "包含唯一标识符",
+      "textEn": "Include unique identifier",
+      "checked": null
+    },
+    {
+      "class": "QCheckBox",
+      "name": "legacy_support",
+      "textKey": "exporting_support_older_anki_versions",
+      "textZh": "支持较旧的 Anki 版本（较慢/导出文件较大）",
+      "textEn": "Support older Anki versions (slower/larger files)",
+      "checked": null
+    }
+  ],
+  "ftl": {
+    "exportFormat": {
+      "zh": "<b>导出格式</b>",
+      "en": "<b>Export format</b>:"
+    },
+    "include": {
+      "zh": "<b>包含</b>:",
+      "en": "<b>Include</b>:"
+    },
+    "formats": {
+      "exporting-anki-deck-package": {
+        "zh": "Anki 牌组包",
+        "en": "Anki Deck Package"
+      },
+      "exporting-anki-collection-package": {
+        "zh": "Anki 集合文件",
+        "en": "Anki Collection Package"
+      },
+      "exporting-notes-in-plain-text": {
+        "zh": "纯文本格式的笔记",
+        "en": "Notes in Plain Text"
+      },
+      "exporting-cards-in-plain-text": {
+        "zh": "纯文本格式的卡片",
+        "en": "Cards in Plain Text"
+      },
+      "exporting-anki-20-deck": {
+        "zh": "Anki 2.0 牌组",
+        "en": "Anki 2.0 Deck"
+      }
+    },
+    "options": {
+      "exporting-include-media": {
+        "zh": "包含媒体文件",
+        "en": "Include media"
+      },
+      "exporting-support-older-anki-versions": {
+        "zh": "支持较旧的 Anki 版本（较慢/导出文件较大）",
+        "en": "Support older Anki versions (slower/larger files)"
+      },
+      "exporting-include-scheduling-information": {
+        "zh": "包含学习进度信息",
+        "en": "Include scheduling information"
+      },
+      "exporting-include-deck-configs": {
+        "zh": "包含牌组预设配置",
+        "en": "Include deck presets"
+      },
+      "exporting-include-html-and-media-references": {
+        "zh": "包括 HTML 和引用的媒体",
+        "en": "Include HTML and media references"
+      },
+      "exporting-include-tags": {
+        "zh": "包含标签",
+        "en": "Include tags"
+      },
+      "exporting-include-deck": {
+        "zh": "包含牌组名称",
+        "en": "Include deck name"
+      },
+      "exporting-include-notetype": {
+        "zh": "包含模板名称",
+        "en": "Include note type name"
+      },
+      "exporting-include-guid": {
+        "zh": "包含唯一标识符",
+        "en": "Include unique identifier"
+      }
+    }
+  }
+}

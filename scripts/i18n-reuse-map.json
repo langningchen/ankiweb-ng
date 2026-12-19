@@ -1,0 +1,851 @@
+{
+  "version": 1,
+  "comment": "key (zh-CN source string) -> official FTL id + derivation mode; maintained by scripts/gen-i18n-reuse.mjs",
+  "entries": {
+    "{0} 个月": {
+      "id": "scheduling-time-span-months",
+      "mode": "exact"
+    },
+    "{0} 分内": {
+      "id": "statistics-in-time-span-minutes",
+      "mode": "exact"
+    },
+    "{0} 分钟/天": {
+      "id": "statistics-minutes-per-day",
+      "mode": "exact"
+    },
+    "{0} 副本": {
+      "id": "notetypes-copy",
+      "mode": "exact"
+    },
+    "{0} 天": {
+      "id": "scheduling-time-span-days",
+      "mode": "exact"
+    },
+    "{0} 天内": {
+      "id": "statistics-in-time-span-days",
+      "mode": "exact"
+    },
+    "{0} 天前": {
+      "id": "statistics-days-ago-single",
+      "mode": "exact"
+    },
+    "{0} 小时": {
+      "id": "scheduling-time-span-hours",
+      "mode": "exact"
+    },
+    "{0} 年": {
+      "id": "scheduling-time-span-years",
+      "mode": "exact"
+    },
+    "{0} 张/天": {
+      "id": "statistics-cards-per-day",
+      "mode": "exact"
+    },
+    "{0} 张卡片": {
+      "id": "card-templates-card-count",
+      "mode": "exact"
+    },
+    "{0} 条笔记": {
+      "id": "browsing-note-count",
+      "mode": "exact"
+    },
+    "{0} 次复习": {
+      "id": "statistics-reviews",
+      "mode": "exact"
+    },
+    "{0} 次复习/天": {
+      "id": "statistics-reviews-per-day",
+      "mode": "exact"
+    },
+    "{0} 的卡片模板": {
+      "id": "card-templates-card-types-for",
+      "mode": "exact"
+    },
+    "{0} 的字段": {
+      "id": "fields-fields-for",
+      "mode": "exact"
+    },
+    "{0} 秒内": {
+      "id": "statistics-in-time-span-seconds",
+      "mode": "exact"
+    },
+    "{n} 个月内": {
+      "id": "statistics-in-time-span-months",
+      "mode": "exact"
+    },
+    "{n} 分内": {
+      "id": "statistics-in-time-span-minutes",
+      "mode": "exact"
+    },
+    "{n} 天内": {
+      "id": "statistics-in-time-span-days",
+      "mode": "exact"
+    },
+    "{n} 小时内": {
+      "id": "statistics-in-time-span-hours",
+      "mode": "exact"
+    },
+    "{n} 年内": {
+      "id": "statistics-in-time-span-years",
+      "mode": "exact"
+    },
+    "{n} 秒内": {
+      "id": "statistics-in-time-span-seconds",
+      "mode": "exact"
+    },
+    "URL 协议…": {
+      "id": "preferences-url-schemes",
+      "mode": "adapt",
+      "suffix": "…"
+    },
+    "上个月": {
+      "id": "statistics-true-retention-month",
+      "mode": "exact"
+    },
+    "上周": {
+      "id": "statistics-true-retention-week",
+      "mode": "exact"
+    },
+    "今天": {
+      "id": "statistics-today-title",
+      "mode": "exact"
+    },
+    "今天将有 {0} 张学习中的卡片到期。": {
+      "id": "scheduling-learn-remaining",
+      "mode": "exact"
+    },
+    "今天尚未学习任何卡片。": {
+      "id": "statistics-today-no-cards",
+      "mode": "exact"
+    },
+    "今天没有学习熟练卡片。": {
+      "id": "statistics-today-no-mature-cards",
+      "mode": "exact"
+    },
+    "从选中的笔记中删除": {
+      "id": "browsing-remove-from-selected-notes",
+      "mode": "exact"
+    },
+    "保存为 PDF": {
+      "id": "statistics-save-pdf",
+      "mode": "exact"
+    },
+    "保存当前搜索条件…": {
+      "id": "browsing-sidebar-save-current-search",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "全部时间": {
+      "id": "statistics-true-retention-all-time",
+      "mode": "exact"
+    },
+    "关闭": {
+      "id": "actions-close",
+      "mode": "exact"
+    },
+    "最大间隔": {
+      "id": "scheduling-maximum-interval",
+      "mode": "exact"
+    },
+    "最新添加优先": {
+      "id": "decks-latest-added-first",
+      "mode": "exact"
+    },
+    "最旧查看优先": {
+      "id": "decks-oldest-seen-first",
+      "mode": "exact"
+    },
+    "最旧看过优先": {
+      "id": "decks-oldest-seen-first",
+      "mode": "exact"
+    },
+    "最近 1 个月": {
+      "id": "statistics-true-retention-month",
+      "mode": "exact"
+    },
+    "分开统计暂停/搁置的卡片": {
+      "id": "statistics-counts-separate-suspended-buried-cards",
+      "mode": "exact"
+    },
+    "分钟": {
+      "id": "decks-minutes",
+      "mode": "exact"
+    },
+    "创建副本…": {
+      "id": "actions-create-copy",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "创建筛选牌组...": {
+      "id": "qt-misc-create-filtered-deck",
+      "mode": "exact"
+    },
+    "删除牌组…": {
+      "id": "decks-delete-deck",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "加载中…": {
+      "id": "qt-misc-loading",
+      "mode": "adapt",
+      "suffix": "…"
+    },
+    "包含学习进度": {
+      "id": "exporting-include-scheduling-information",
+      "mode": "exact"
+    },
+    "卡片": {
+      "id": "browsing-cards",
+      "mode": "exact"
+    },
+    "卡片 {0}": {
+      "id": "card-templates-card",
+      "mode": "exact"
+    },
+    "卡片 ID": {
+      "id": "card-stats-card-id",
+      "mode": "exact"
+    },
+    "卡片...": {
+      "id": "browsing-cards",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "卡片上限：": {
+      "id": "decks-limit-to",
+      "mode": "adapt",
+      "suffix": ":"
+    },
+    "卡片数量": {
+      "id": "statistics-counts-title",
+      "mode": "exact"
+    },
+    "卡片简易度": {
+      "id": "statistics-card-ease-title",
+      "mode": "exact"
+    },
+    "卡片简易度越低，其出现频率越高。": {
+      "id": "statistics-card-ease-subtitle",
+      "mode": "exact"
+    },
+    "卡片记忆可提取性": {
+      "id": "statistics-card-retrievability-title",
+      "mode": "exact"
+    },
+    "卡片记忆稳定期": {
+      "id": "statistics-card-stability-title",
+      "mode": "exact"
+    },
+    "卡片难度": {
+      "id": "statistics-card-difficulty-title",
+      "mode": "exact"
+    },
+    "卡片难度越高，记忆稳定期提升越慢。": {
+      "id": "statistics-card-difficulty-subtitle2",
+      "mode": "exact"
+    },
+    "取消": {
+      "id": "actions-cancel",
+      "mode": "exact"
+    },
+    "同步": {
+      "id": "qt-misc-sync",
+      "mode": "exact"
+    },
+    "回答按钮": {
+      "id": "statistics-answer-buttons-title",
+      "mode": "exact"
+    },
+    "困难": {
+      "id": "studying-hard",
+      "mode": "exact"
+    },
+    "增加今日新卡上限": {
+      "id": "custom-study-increase-todays-new-card-limit",
+      "mode": "exact"
+    },
+    "增加今日新卡片上限": {
+      "id": "custom-study-increase-todays-new-card-limit",
+      "mode": "exact"
+    },
+    "处理中…": {
+      "id": "actions-processing",
+      "mode": "exact"
+    },
+    "备份创建失败：{0}": {
+      "id": "profiles-backup-creation-failed",
+      "mode": "exact"
+    },
+    "复习": {
+      "id": "scheduling-review",
+      "mode": "exact"
+    },
+    "复习卡片再次出现前的间隔。": {
+      "id": "statistics-intervals-subtitle",
+      "mode": "exact"
+    },
+    "复习间隔": {
+      "id": "statistics-intervals-title",
+      "mode": "exact"
+    },
+    "复制": {
+      "id": "editing-image-occlusion-duplicate",
+      "mode": "exact"
+    },
+    "天": {
+      "id": "scheduling-days",
+      "mode": "exact"
+    },
+    "失误次数": {
+      "id": "card-stats-lapse-count",
+      "mode": "exact"
+    },
+    "失败": {
+      "id": "statistics-true-retention-fail",
+      "mode": "exact"
+    },
+    "字段...": {
+      "id": "editing-fields",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "字段…": {
+      "id": "editing-fields",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "字段映射": {
+      "id": "importing-field-mapping",
+      "mode": "exact"
+    },
+    "学习": {
+      "id": "card-stats-review-log-type-learn",
+      "mode": "exact"
+    },
+    "学习：{0}；复习：{1}；重新学习：{2}；已筛选：{3}": {
+      "id": "statistics-today-type-counts",
+      "mode": "exact"
+    },
+    "学习中": {
+      "id": "scheduling-learning",
+      "mode": "exact"
+    },
+    "学习中：": {
+      "id": "scheduling-learning",
+      "mode": "adapt",
+      "suffix": ":"
+    },
+    "学习天数": {
+      "id": "statistics-days-studied",
+      "mode": "exact"
+    },
+    "密码": {
+      "id": "sync-password-label",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "将来到期的复习的数目": {
+      "id": "statistics-future-due-subtitle",
+      "mode": "exact"
+    },
+    "已复制到剪贴板。": {
+      "id": "about-copied-to-clipboard",
+      "mode": "adapt",
+      "suffix": "."
+    },
+    "已恢复{0}": {
+      "id": "undo-action-redone",
+      "mode": "exact"
+    },
+    "已搁置": {
+      "id": "statistics-counts-buried-cards",
+      "mode": "exact"
+    },
+    "已搁置。": {
+      "id": "statistics-counts-buried-cards",
+      "mode": "adapt",
+      "suffix": "."
+    },
+    "已撤销{0}": {
+      "id": "undo-action-undone",
+      "mode": "exact"
+    },
+    "已暂停": {
+      "id": "statistics-counts-suspended-cards",
+      "mode": "exact"
+    },
+    "已更改 {0} 张新卡片的位置。": {
+      "id": "browsing-changed-new-position",
+      "mode": "exact"
+    },
+    "已熟练": {
+      "id": "statistics-counts-mature-cards",
+      "mode": "exact"
+    },
+    "已筛选": {
+      "id": "statistics-counts-filtered-cards",
+      "mode": "exact"
+    },
+    "已经回答的问题的数量。": {
+      "id": "statistics-reviews-count-subtitle",
+      "mode": "exact"
+    },
+    "已评分 {0} 张卡片。": {
+      "id": "scheduling-graded-cards-done",
+      "mode": "exact"
+    },
+    "平均": {
+      "id": "statistics-average",
+      "mode": "exact"
+    },
+    "平均值（包含未学习天数）": {
+      "id": "statistics-average-over-period",
+      "mode": "exact"
+    },
+    "平均值（只计实际学习天数）": {
+      "id": "statistics-average-for-days-studied",
+      "mode": "exact"
+    },
+    "平均回答用时": {
+      "id": "statistics-average-answer-time-label",
+      "mode": "exact"
+    },
+    "平均记忆可提取性": {
+      "id": "statistics-average-retrievability",
+      "mode": "exact"
+    },
+    "当前牌组": {
+      "id": "browsing-current-deck",
+      "mode": "exact"
+    },
+    "当前状态": {
+      "id": "importing-status",
+      "mode": "exact"
+    },
+    "当天逐小时的复习成功率。": {
+      "id": "statistics-hours-subtitle",
+      "mode": "exact"
+    },
+    "当日复习": {
+      "id": "scheduling-reviews",
+      "mode": "exact"
+    },
+    "快捷键：{0}": {
+      "id": "adding-shortcut",
+      "mode": "exact"
+    },
+    "快捷键：{val}": {
+      "id": "adding-shortcut",
+      "mode": "exact"
+    },
+    "总数": {
+      "id": "statistics-true-retention-count",
+      "mode": "exact"
+    },
+    "总计": {
+      "id": "statistics-counts-total-cards",
+      "mode": "exact"
+    },
+    "恢复{0}": {
+      "id": "undo-redo-action",
+      "mode": "exact"
+    },
+    "恭喜！今天的学习任务已完成。": {
+      "id": "scheduling-congratulations-finished",
+      "mode": "exact"
+    },
+    "您能够成功回忆卡片内容的概率。": {
+      "id": "statistics-retrievability-subtitle",
+      "mode": "exact"
+    },
+    "所有": {
+      "id": "statistics-true-retention-all",
+      "mode": "exact"
+    },
+    "按下每个按钮的次数。": {
+      "id": "statistics-answer-buttons-subtitle",
+      "mode": "exact"
+    },
+    "搜索": {
+      "id": "actions-search",
+      "mode": "exact"
+    },
+    "搜索条件：": {
+      "id": "actions-search",
+      "mode": "adapt",
+      "suffix": ":"
+    },
+    "撤销{0}": {
+      "id": "undo-undo-action",
+      "mode": "exact"
+    },
+    "新位置（1...{0}）：": {
+      "id": "fields-new-position-1",
+      "mode": "exact"
+    },
+    "新卡片 #{0}": {
+      "id": "statistics-due-for-new-card",
+      "mode": "exact"
+    },
+    "新增": {
+      "id": "statistics-added-title",
+      "mode": "exact"
+    },
+    "新增的卡片数量。": {
+      "id": "statistics-added-subtitle",
+      "mode": "exact"
+    },
+    "旗标 {0}": {
+      "id": "actions-flag-number",
+      "mode": "exact"
+    },
+    "无数据": {
+      "id": "statistics-no-data",
+      "mode": "exact"
+    },
+    "日程表": {
+      "id": "statistics-calendar-title",
+      "mode": "exact"
+    },
+    "旧笔记模板：": {
+      "id": "browsing-current-note-type",
+      "mode": "exact"
+    },
+    "明天到期": {
+      "id": "statistics-due-tomorrow",
+      "mode": "exact"
+    },
+    "昨天": {
+      "id": "statistics-true-retention-yesterday",
+      "mode": "exact"
+    },
+    "更改文字颜色": {
+      "id": "editing-text-color",
+      "mode": "exact"
+    },
+    "更新笔记": {
+      "id": "importing-update-notes",
+      "mode": "exact"
+    },
+    "更新笔记模板": {
+      "id": "importing-update-notetypes",
+      "mode": "exact"
+    },
+    "期望保留率": {
+      "id": "deck-config-desired-retention",
+      "mode": "exact"
+    },
+    "未学习": {
+      "id": "actions-new",
+      "mode": "exact"
+    },
+    "标签：": {
+      "id": "browsing-sidebar-tags",
+      "mode": "adapt",
+      "suffix": ":"
+    },
+    "检查媒体": {
+      "id": "media-check-check-media-action",
+      "mode": "exact"
+    },
+    "欠熟练": {
+      "id": "statistics-counts-young-cards",
+      "mode": "exact"
+    },
+    "正在加载": {
+      "id": "qt-misc-loading",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "正在同步…": {
+      "id": "sync-syncing",
+      "mode": "adapt",
+      "suffix": "…"
+    },
+    "每日工作量": {
+      "id": "statistics-daily-load",
+      "mode": "exact"
+    },
+    "毕业间隔": {
+      "id": "scheduling-graduating-interval",
+      "mode": "exact"
+    },
+    "没有可恢复的操作。": {
+      "id": "actions-nothing-to-redo",
+      "mode": "adapt",
+      "suffix": "."
+    },
+    "没有可撤销的操作。": {
+      "id": "actions-nothing-to-undo",
+      "mode": "adapt",
+      "suffix": "."
+    },
+    "添加到选中的笔记": {
+      "id": "browsing-add-to-selected-notes",
+      "mode": "exact"
+    },
+    "添加标记": {
+      "id": "studying-mark-note",
+      "mode": "exact"
+    },
+    "添加顺序": {
+      "id": "decks-order-added",
+      "mode": "exact"
+    },
+    "清除搜索": {
+      "id": "browsing-empty-clear-search",
+      "mode": "exact"
+    },
+    "熟练卡片正确率：{0}/{1}（{2}%）": {
+      "id": "statistics-today-correct-mature",
+      "mode": "exact"
+    },
+    "状态": {
+      "id": "card-stats-review-log-type",
+      "mode": "exact"
+    },
+    "用时": {
+      "id": "statistics-reviews-time-checkbox",
+      "mode": "exact"
+    },
+    "相对逾期程度": {
+      "id": "decks-relative-overdueness",
+      "mode": "exact"
+    },
+    "秒": {
+      "id": "scheduling-seconds",
+      "mode": "exact"
+    },
+    "积压": {
+      "id": "statistics-backlog-checkbox",
+      "mode": "exact"
+    },
+    "立即评分…": {
+      "id": "actions-grade-now",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "笔记 ID": {
+      "id": "card-stats-note-id",
+      "mode": "exact"
+    },
+    "笔记模板": {
+      "id": "browsing-sidebar-notetypes",
+      "mode": "exact"
+    },
+    "简单": {
+      "id": "studying-easy",
+      "mode": "exact"
+    },
+    "简单间隔": {
+      "id": "scheduling-easy-interval",
+      "mode": "exact"
+    },
+    "简易度中位数": {
+      "id": "statistics-median-ease",
+      "mode": "exact"
+    },
+    "系统默认": {
+      "id": "deck-config-default-name",
+      "mode": "exact"
+    },
+    "编辑「{0}」": {
+      "id": "adding-edit",
+      "mode": "adapt",
+      "suffix": "",
+      "quotes": "curly"
+    },
+    "编辑当前笔记": {
+      "id": "editing-edit-current",
+      "mode": "exact"
+    },
+    "缺失媒体文件": {
+      "id": "media-check-missing-media-tag",
+      "mode": "exact"
+    },
+    "良好": {
+      "id": "studying-good",
+      "mode": "exact"
+    },
+    "若使用 FSRS，您的实际记忆保留率预计会接近目标保留率。请注意单日数据存在波动，建议查看月度数据。": {
+      "id": "statistics-true-retention-tooltip",
+      "mode": "exact"
+    },
+    "要保留的每周备份数量": {
+      "id": "preferences-weekly-backups",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "要保留的每日备份数量": {
+      "id": "preferences-daily-backups",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "要保留的每月备份数量": {
+      "id": "preferences-monthly-backups",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "记忆保留率": {
+      "id": "statistics-true-retention-retention",
+      "mode": "exact"
+    },
+    "记忆可提取性下降至 90% 的时间间隔。": {
+      "id": "statistics-card-stability-subtitle",
+      "mode": "exact"
+    },
+    "记忆可提取性递减": {
+      "id": "deck-config-sort-order-retrievability-descending",
+      "mode": "exact"
+    },
+    "记忆可提取性递增": {
+      "id": "deck-config-sort-order-retrievability-ascending",
+      "mode": "exact"
+    },
+    "记忆稳定期": {
+      "id": "card-stats-fsrs-stability",
+      "mode": "exact"
+    },
+    "记忆稳定期中位数": {
+      "id": "statistics-median-stability",
+      "mode": "exact"
+    },
+    "记忆难点（leech）": {
+      "id": "browsing-search-quick-leeches",
+      "mode": "exact"
+    },
+    "记忆难点处理": {
+      "id": "scheduling-leech-action",
+      "mode": "exact"
+    },
+    "记忆难点阈值": {
+      "id": "scheduling-leech-threshold",
+      "mode": "exact"
+    },
+    "设置到期日…": {
+      "id": "actions-set-due-date",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "请选择…": {
+      "id": "actions-choose",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "调整卡片模板顺序": {
+      "id": "card-templates-reposition-card-type",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "输入无效。": {
+      "id": "errors-invalid-input-empty",
+      "mode": "exact"
+    },
+    "近一年": {
+      "id": "statistics-true-retention-year",
+      "mode": "exact"
+    },
+    "这将删除您的现有集合，并用您正在导入的文件中的数据替换它。您确定吗？": {
+      "id": "importing-this-will-delete-your-existing-collection",
+      "mode": "exact"
+    },
+    "选择牌组学习...": {
+      "id": "qt-misc-study-deck",
+      "mode": "exact"
+    },
+    "选项：": {
+      "id": "actions-options",
+      "mode": "adapt",
+      "suffix": ":"
+    },
+    "逐小时分析": {
+      "id": "statistics-hours-title",
+      "mode": "exact"
+    },
+    "通过": {
+      "id": "statistics-true-retention-pass",
+      "mode": "exact"
+    },
+    "遗忘次数": {
+      "id": "card-stats-lapse-count",
+      "mode": "exact"
+    },
+    "重命名卡片模板": {
+      "id": "card-templates-rename-card-type",
+      "mode": "adapt",
+      "suffix": ""
+    },
+    "重命名标签…": {
+      "id": "actions-rename-tag",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "重命名牌组…": {
+      "id": "actions-rename-deck",
+      "mode": "adapt",
+      "suffix": "..."
+    },
+    "重学": {
+      "id": "statistics-counts-relearning-cards",
+      "mode": "exact"
+    },
+    "重学中": {
+      "id": "statistics-counts-relearning-cards",
+      "mode": "exact"
+    },
+    "重新学习": {
+      "id": "card-stats-review-log-type-relearn",
+      "mode": "exact"
+    },
+    "重来": {
+      "id": "studying-again",
+      "mode": "exact"
+    },
+    "间隔": {
+      "id": "browsing-interval",
+      "mode": "exact"
+    },
+    "间隔中位数": {
+      "id": "statistics-median-interval",
+      "mode": "exact"
+    },
+    "间隔大于等于 1 天的卡片的通过率": {
+      "id": "statistics-true-retention-subtitle",
+      "mode": "exact"
+    },
+    "间隔递减": {
+      "id": "decks-decreasing-intervals",
+      "mode": "exact"
+    },
+    "间隔递增": {
+      "id": "decks-increasing-intervals",
+      "mode": "exact"
+    },
+    "随机": {
+      "id": "deck-config-new-insertion-order-random",
+      "mode": "exact"
+    },
+    "难度中位数": {
+      "id": "statistics-median-difficulty",
+      "mode": "exact"
+    },
+    "预估习得总数": {
+      "id": "statistics-estimated-total-knowledge",
+      "mode": "exact"
+    },
+    "预测": {
+      "id": "statistics-future-due-title",
+      "mode": "exact"
+    },
+    "预览…": {
+      "id": "actions-preview",
+      "mode": "adapt",
+      "suffix": "…"
+    },
+    "预览新卡": {
+      "id": "custom-study-preview-new-cards",
+      "mode": "exact"
+    }
+  }
+}

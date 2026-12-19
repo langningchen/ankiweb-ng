@@ -1,0 +1,857 @@
+/**
+ * Unit tests for the browser JS plugin runtime.
+ *
+ * Run: node --experimental-strip-types --test src/features/plugins/__tests__/plugins.test.ts
+ *
+ * Uses Vite's SSR module loader (same pattern as the sync controller tests) so
+ * "@/" aliases, the ?raw example imports and the i18n dictionary resolve. The
+ * default module loader falls back from blob: to data: URLs in Node, so plugin
+ * modules are really imported and executed; localStorage/window/document are
+ * minimal in-memory mocks.
+ */
+import { after, before, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+
+class MemoryStorage {
+    private map = new Map<string, string>();
+    failWrites = false;
+    get length(): number {
+        return this.map.size;
+    }
+    clear(): void {
+        this.map.clear();
+    }
+    getItem(key: string): string | null {
+        return this.map.has(key) ? (this.map.get(key) as string) : null;
+    }
+    key(index: number): string | null {
+        return Array.from(this.map.keys())[index] ?? null;
+    }
+    removeItem(key: string): void {
+        this.map.delete(key);
+    }
+    setItem(key: string, value: string): void {
+        if (this.failWrites) throw new Error("QuotaExceededError");
+        this.map.set(key, String(value));
+    }
+}
+
+interface FakeElement {
+    tagName: string;
+    attributes: Record<string, string>;
+    style: Record<string, string> & { cssText?: string };
+    textContent: string;
+    className: string;
+    children: FakeElement[];
+    parentNode: FakeElement | null;
+    setAttribute(name: string, value: string): void;
+    getAttribute(name: string): string | null;
+    appendChild(child: FakeElement): FakeElement;
+    removeChild(child: FakeElement): void;
+    remove(): void;
+}
+
+function makeElement(tag: string): FakeElement {
+    const el: FakeElement = {
+        tagName: tag.toUpperCase(),
+        attributes: {},
+        style: {},
+        textContent: "",
+        className: "",
+        children: [],
+        parentNode: null,
+        setAttribute(name: string, value: string) {
+            el.attributes[name] = String(value);
+        },
+        getAttribute(name: string) {
+            return el.attributes[name] ?? null;
+        },
+        appendChild(child: FakeElement) {
+            child.parentNode = el;
+            el.children.push(child);
+            return child;
+        },
+        removeChild(child: FakeElement) {
+            const index = el.children.indexOf(child);
+            if (index >= 0) el.children.splice(index, 1);
+            child.parentNode = null;
+        },
+        remove() {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        },
+    };
+    return el;
+}
+
+function makeDocument(): { head: FakeElement; body: FakeElement; createElement(tag: string): FakeElement } {
+    return {
+        head: makeElement("head"),
+        body: makeElement("body"),
+        createElement: (tag: string) => makeElement(tag),
+    };
+}
+
+let runtime: any;
+let storage: MemoryStorage;
+let win: Record<string, any>;
+let doc: ReturnType<typeof makeDocument>;
+let coreRpcCalls: any[][];
+let openedDialogs: any[][];
+let navigated: any[][];
+let openedWindows: any[][];
+let refreshed: number;
+let notified: any[][];
+let v = 0;
+
+function resetGlobals(): void {
+    v++;
+    storage = new MemoryStorage();
+    (globalThis as any).localStorage = storage;
+    coreRpcCalls = [];
+    openedDialogs = [];
+    navigated = [];
+    openedWindows = [];
+    refreshed = 0;
+    notified = [];
+    win = {
+        location: { href: "http://127.0.0.1:4173/" },
+        __ankiUi: {
+            openDialog: (kind: string, params: unknown) => openedDialogs.push([kind, params]),
+            navigate: (kind: string, params: unknown) => navigated.push([kind, params]),
+            refresh: () => {
+                refreshed++;
+            },
+            notify: (text: string, tone: string) => notified.push([text, tone]),
+        },
+    };
+    (globalThis as any).window = win;
+    doc = makeDocument();
+    (globalThis as any).document = doc;
+    (globalThis as any).__pluginCalls = [];
+    (globalThis as any).__pluginEvents = [];
+    (globalThis as any).__setupCount = 0;
+    (globalThis as any).__disposeCount = 0;
+    (globalThis as any).__disposeCalls = 0;
+}
+
+before(async () => {
+    resetGlobals();
+    const server = await createServer({
+        root: ROOT,
+        configFile: false,
+        logLevel: "silent",
+        server: { middlewareMode: true, hmr: false },
+        appType: "custom",
+        resolve: { alias: { "@": path.join(ROOT, "src") } },
+    });
+    (globalThis as any).__viteServer = server;
+    runtime = await server.ssrLoadModule("/src/features/plugins/runtime.ts");
+});
+
+after(async () => {
+    const server = (globalThis as any).__viteServer;
+    if (server) await server.close();
+});
+
+beforeEach(async () => {
+    if (runtime) await runtime.__resetPluginRuntimeForTests();
+    resetGlobals();
+    if (runtime) await runtime.__resetPluginRuntimeForTests();
+});
+
+function installCoreStub(): Record<string, any> {
+    const core: Record<string, any> = {
+        marker: `core-${v}`,
+        rpc: async (...args: any[]) => {
+            coreRpcCalls.push(args);
+            return { echoed: args };
+        },
+        getState: () => ({ profileId: "p1", initialized: true }),
+    };
+    win.__anki = core;
+    return core;
+}
+
+function makePluginSource(name: string, setupBody: string, manifest?: Record<string, unknown>): string {
+    const manifestJson = JSON.stringify(manifest ?? { name, version: "1.0.0", author: "Tester", description: "Test plugin" });
+    return `
+        export const manifest = ${manifestJson};
+        export default async function setup(api) {
+            globalThis.__pluginCalls.push({ name: ${JSON.stringify(name)}, api });
+            ${setupBody}
+        }
+    `;
+}
+
+async function eventually(check: () => void, timeoutMs = 1000): Promise<void> {
+    const start = Date.now();
+    let lastError: unknown = null;
+    while (Date.now() - start < timeoutMs) {
+        try {
+            check();
+            return;
+        } catch (err) {
+            lastError = err;
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+    }
+    throw lastError;
+}
+
+/* ==========================================================================
+ * Install / load / API
+ * ========================================================================== */
+
+test("installPluginSource persists the record, loads it and exposes the full API", async () => {
+    const core = installCoreStub();
+
+    const source = makePluginSource(
+        "API Plugin",
+        `
+            globalThis.__disposeCalls = 0;
+            api.notify("hello from plugin", "success");
+            api.openDialog("addons", { from: "plugin" });
+            api.openWindow("browse", { query: "tag:x" });
+            api.refresh();
+            api.addGlobalStyle(".from-plugin { color: red; }");
+            api.addCardStyle(".card { border: 1px solid red; }");
+            api.addCardScript("globalThis.__cardScript = 1;");
+            const off = api.on("custom:event", (payload) => {
+                globalThis.__pluginEvents.push(payload);
+            });
+            const offSecond = api.on("second:event", (payload) => {
+                globalThis.__pluginEvents.push(payload);
+            });
+            return () => {
+                globalThis.__disposeCalls++;
+                off();
+                offSecond();
+            };
+        `,
+        { name: "API Plugin", version: "2.3.4", author: "Author X", description: "Exercises every API method" },
+    );
+
+    const record = await runtime.installPluginSource(source, { filename: "api-plugin.js" });
+
+    assert.equal(record.name, "API Plugin");
+    assert.equal(record.version, "2.3.4");
+    assert.equal(record.author, "Author X");
+    assert.equal(record.description, "Exercises every API method");
+    assert.equal(record.enabled, true);
+    assert.equal(record.code, source);
+    assert.match(record.id, /^plugin-/);
+    assert.equal(typeof record.installedAt, "number");
+
+    // Persisted in localStorage under the expected key as an array.
+    const persisted = JSON.parse(storage.getItem(runtime.PLUGINS_STORAGE_KEY) as string);
+    assert.equal(Array.isArray(persisted), true);
+    assert.equal(persisted.length, 1);
+    assert.deepEqual(persisted[0], record);
+    assert.deepEqual(runtime.getPlugins(), [record]);
+    assert.equal(runtime.isPluginLoaded(record.id), true);
+    assert.equal(runtime.getPluginError(record.id), null);
+
+    assert.equal((globalThis as any).__pluginCalls.length, 1);
+    const call = (globalThis as any).__pluginCalls[0];
+    assert.equal(call.name, "API Plugin");
+    const api = call.api;
+
+    assert.equal(api.version, runtime.PLUGIN_API_VERSION);
+    assert.equal(api.pluginId, record.id);
+    assert.deepEqual(api.manifest, {
+        name: "API Plugin",
+        version: "2.3.4",
+        author: "Author X",
+        description: "Exercises every API method",
+    });
+    assert.equal(api.anki, core);
+    assert.deepEqual(api.getState(), { profileId: "p1", initialized: true });
+    assert.equal(api.getProfileId(), "p1");
+
+    // Host delegation.
+    assert.deepEqual(notified, [["hello from plugin", "success"]]);
+    assert.deepEqual(openedDialogs, [["addons", { from: "plugin" }]]);
+    assert.deepEqual(navigated, [["browse", { query: "tag:x" }]]);
+    assert.equal(refreshed, 1);
+    await api.rpc("DecksService", "DeckTree", { now: 123 });
+    assert.deepEqual(coreRpcCalls, [["DecksService", "DeckTree", { now: 123 }]]);
+
+    // openWindow prefers __ankiUi.openWindow when the host provides it.
+    win.__ankiUi.openWindow = (kind: string, params: unknown) => openedWindows.push([kind, params]);
+    api.openWindow("stats", { deckId: 5 });
+    assert.deepEqual(openedWindows, [["stats", { deckId: 5 }]]);
+
+    // Card injection registry + global style DOM.
+    assert.match(runtime.getPluginCardCss(), /.card \{ border: 1px solid red; \}/);
+    assert.deepEqual(runtime.getPluginCardScripts(), ["globalThis.__cardScript = 1;"]);
+    const styles = doc.head.children.filter((el) => el.tagName === "STYLE");
+    assert.equal(styles.length, 1);
+    assert.equal(styles[0].attributes["data-anki-plugin"], record.id);
+    assert.equal(styles[0].textContent, ".from-plugin { color: red; }");
+
+    // Events: global host bridge + api.emit.
+    assert.equal(typeof win.ankiWebPlugins?.emit, "function");
+    win.ankiWebPlugins.emit("custom:event", { n: 1 });
+    api.emit("second:event", { n: 2 });
+    assert.deepEqual((globalThis as any).__pluginEvents, [{ n: 1 }, { n: 2 }]);
+
+    // Disable: dispose runs, styles/listeners/card injections are removed, storage updated.
+    await runtime.setPluginEnabled(record.id, false);
+    assert.equal((globalThis as any).__disposeCalls, 1);
+    assert.equal(runtime.isPluginLoaded(record.id), false);
+    assert.equal(doc.head.children.length, 0);
+    assert.equal(runtime.getPluginCardCss(), "");
+    assert.deepEqual(runtime.getPluginCardScripts(), []);
+    win.ankiWebPlugins?.emit("custom:event", { n: 3 });
+    assert.deepEqual((globalThis as any).__pluginEvents, [{ n: 1 }, { n: 2 }]);
+    assert.equal(runtime.getPlugins()[0].enabled, false);
+
+    // Re-enable loads a fresh instance.
+    const enabled = await runtime.setPluginEnabled(record.id, true);
+    assert.equal(enabled.enabled, true);
+    assert.equal(runtime.isPluginLoaded(record.id), true);
+    assert.equal((globalThis as any).__pluginCalls.length, 2);
+    assert.equal(runtime.getPluginCardCss().includes(".card"), true);
+    // Disabling cleared the previous disposer/listener set, so the new instance's
+    // listeners are registered once (api.emit reaches them exactly once).
+    win.ankiWebPlugins?.emit("custom:event", { n: 4 });
+    assert.deepEqual((globalThis as any).__pluginEvents, [{ n: 1 }, { n: 2 }, { n: 4 }]);
+});
+
+test("named setup export and manifest fallbacks use the filename", async () => {
+    const record = await runtime.installPluginSource(
+        `export function setup(api) {
+            globalThis.__namedManifest = api.manifest;
+            globalThis.__pluginCalls.push({ name: "named", api });
+        }`,
+        { filename: "fallback-name.mjs" },
+    );
+    assert.equal(record.name, "fallback-name");
+    assert.equal(record.version, "0.0.0");
+    assert.equal(record.author, "");
+    assert.equal(record.description, "");
+    assert.deepEqual((globalThis as any).__namedManifest, {
+        name: "fallback-name",
+        version: "0.0.0",
+        author: "",
+        description: "",
+    });
+    assert.equal((globalThis as any).__pluginCalls.length, 1);
+
+    // Default export object with { setup, manifest } is also accepted.
+    const obj = await runtime.installPluginSource(
+        `export default {
+            manifest: { name: "Object Form", version: "0.2.0" },
+            setup(api) { globalThis.__objectForm = api.manifest.name; },
+        }`,
+        { filename: "object-form.js" },
+    );
+    assert.equal(obj.name, "Object Form");
+    assert.equal(obj.version, "0.2.0");
+    assert.equal((globalThis as any).__objectForm, "Object Form");
+});
+
+test("deletePlugin disposes and removes; missing ids are rejected", async () => {
+    const record = await runtime.installPluginSource(
+        makePluginSource("Deletable", `return () => { globalThis.__disposeCalls++; };`),
+        { filename: "deletable.js" },
+    );
+    await runtime.deletePlugin(record.id);
+    assert.deepEqual(runtime.getPlugins(), []);
+    assert.equal(runtime.isPluginLoaded(record.id), false);
+    assert.equal((globalThis as any).__disposeCalls, 1);
+    assert.equal(storage.getItem(runtime.PLUGINS_STORAGE_KEY), "[]");
+
+    await assert.rejects(() => runtime.deletePlugin(record.id), (err: any) => err.code === "not_found");
+    await assert.rejects(() => runtime.setPluginEnabled(record.id, true), (err: any) => err.code === "not_found");
+    await assert.rejects(() => runtime.reloadPlugin(record.id), (err: any) => err.code === "not_found");
+});
+
+/* ==========================================================================
+ * Initialization, isolation and persistence
+ * ========================================================================== */
+
+test("initPlugins is idempotent and only runs enabled plugins", async () => {
+    await runtime.installPluginSource(
+        makePluginSource("Enabled One", `return () => { globalThis.__disposeCount++; };`),
+        { filename: "enabled.js" },
+    );
+    const disabled = await runtime.installPluginSource(
+        makePluginSource("Disabled One", `globalThis.__setupCount++; globalThis.__pluginCalls.push({ name: "disabled" });`),
+        { filename: "disabled.js" },
+    );
+    await runtime.setPluginEnabled(disabled.id, false);
+
+    const callsBefore = (globalThis as any).__pluginCalls.length;
+    const setupBefore = (globalThis as any).__setupCount;
+    await runtime.__resetPluginRuntimeForTests();
+    assert.equal(typeof win.ankiWebPlugins, "undefined");
+    assert.equal(runtime.isPluginLoaded(disabled.id), false);
+
+    // Simulate a page load: initPlugins loads the enabled plugin, skips the disabled one.
+    const first = runtime.initPlugins();
+    const second = runtime.initPlugins();
+    assert.equal(first, second);
+    await first;
+    assert.equal(runtime.isPluginsInitialized(), true);
+    assert.equal(typeof win.ankiWebPlugins?.emit, "function");
+    assert.equal(runtime.isPluginLoaded(disabled.id), false);
+    assert.equal((globalThis as any).__setupCount, setupBefore);
+    // Only the enabled plugin runs again on the simulated page load.
+    assert.equal((globalThis as any).__pluginCalls.length, callsBefore + 1);
+    assert.equal(runtime.getPlugins().filter((p: any) => p.enabled).length, 1);
+    assert.equal(runtime.isPluginLoaded(runtime.getPlugins().find((p: any) => p.enabled).id), true);
+
+    // Calling it again after completion is still a no-op.
+    await runtime.initPlugins();
+    assert.equal((globalThis as any).__setupCount, setupBefore);
+});
+
+test("initPlugins isolates failing plugins and records errors for the dialog", async () => {
+    const goodSource = makePluginSource(
+        "Good",
+        `api.addCardStyle(".good { color: green; }"); globalThis.__goodLoaded = true;`,
+        { name: "Good", version: "1.0.0" },
+    );
+    const badSetupSource = makePluginSource("Bad Setup", `throw new Error("setup boom");`, { name: "Bad Setup", version: "1.0.0" });
+    const syntaxSource = `export default function setup( {`;
+    const missingSetupSource = `export const manifest = { name: "No Setup" };`;
+    const disabledSource = makePluginSource("Disabled", `throw new Error("must not run");`, { name: "Disabled", version: "1.0.0" });
+
+    const seed = [
+        { id: "p-good", name: "Good", version: "1.0.0", author: "", description: "", code: goodSource, enabled: true, installedAt: 1 },
+        { id: "p-bad-setup", name: "Bad Setup", version: "1.0.0", author: "", description: "", code: badSetupSource, enabled: true, installedAt: 2 },
+        { id: "p-syntax", name: "Syntax", version: "1.0.0", author: "", description: "", code: syntaxSource, enabled: true, installedAt: 3 },
+        { id: "p-no-setup", name: "No Setup", version: "1.0.0", author: "", description: "", code: missingSetupSource, enabled: true, installedAt: 4 },
+        { id: "p-disabled", name: "Disabled", version: "1.0.0", author: "", description: "", code: disabledSource, enabled: false, installedAt: 5 },
+    ];
+    storage.setItem(runtime.PLUGINS_STORAGE_KEY, JSON.stringify(seed));
+
+    const origError = console.error;
+    console.error = () => {};
+    try {
+        await runtime.initPlugins();
+    } finally {
+        console.error = origError;
+    }
+
+    assert.equal(runtime.isPluginLoaded("p-good"), true);
+    assert.equal((globalThis as any).__goodLoaded, true);
+    assert.equal(runtime.isPluginLoaded("p-bad-setup"), false);
+    assert.equal(runtime.isPluginLoaded("p-syntax"), false);
+    assert.equal(runtime.isPluginLoaded("p-no-setup"), false);
+    assert.equal(runtime.isPluginLoaded("p-disabled"), false);
+
+    assert.match(runtime.getPluginError("p-bad-setup"), /setup boom/);
+    assert.match(runtime.getPluginError("p-bad-setup"), /setup 执行失败/);
+    assert.match(runtime.getPluginError("p-syntax"), /无法加载/);
+    assert.match(runtime.getPluginError("p-no-setup"), /必须导出/);
+    assert.equal(runtime.getPluginError("p-good"), null);
+    assert.equal(runtime.getPluginError("p-disabled"), null);
+
+    const errors = runtime.getPluginErrors();
+    assert.equal(errors.length, 3);
+    assert.deepEqual(
+        errors.map((e: any) => e.pluginId).sort(),
+        ["p-bad-setup", "p-no-setup", "p-syntax"],
+    );
+    assert.equal(errors.find((e: any) => e.pluginId === "p-bad-setup").name, "Bad Setup");
+
+    // The good plugin's card style survived the failures of the others.
+    assert.match(runtime.getPluginCardCss(), /\.good/);
+});
+
+test("reloadPlugin disposes and re-runs setup; enable after failure surfaces the error", async () => {
+    const record = await runtime.installPluginSource(
+        `export default async function setup(api) {
+            globalThis.__setupCount++;
+            api.addCardStyle(".reload-style { color: blue; }");
+            return () => { globalThis.__disposeCount++; };
+        }`,
+        { filename: "reload.js" },
+    );
+    assert.equal((globalThis as any).__setupCount, 1);
+    await runtime.reloadPlugin(record.id);
+    assert.equal((globalThis as any).__setupCount, 2);
+    assert.equal((globalThis as any).__disposeCount, 1);
+    assert.equal(runtime.getPluginCardCss().split(".reload-style").length - 1, 1);
+    assert.equal(runtime.isPluginLoaded(record.id), true);
+
+    // Failing on enable: record stays enabled, error is recorded, disable clears it.
+    const flaky = await runtime.installPluginSource(
+        `export default async function setup(api) {
+            globalThis.__flakyRuns = (globalThis.__flakyRuns || 0) + 1;
+            if (globalThis.__flakyThrow) throw new Error("flaky failure");
+            return () => { globalThis.__flakyDisposed = (globalThis.__flakyDisposed || 0) + 1; };
+        }`,
+        { filename: "flaky.js" },
+    );
+    await runtime.setPluginEnabled(flaky.id, false);
+    (globalThis as any).__flakyThrow = true;
+    const enabled = await runtime.setPluginEnabled(flaky.id, true);
+    assert.equal(enabled.enabled, true);
+    assert.equal(runtime.isPluginLoaded(flaky.id), false);
+    assert.match(runtime.getPluginError(flaky.id), /flaky failure/);
+    await runtime.setPluginEnabled(flaky.id, false);
+    assert.equal(runtime.getPluginError(flaky.id), null);
+    (globalThis as any).__flakyThrow = false;
+    await runtime.setPluginEnabled(flaky.id, true);
+    assert.equal(runtime.getPluginError(flaky.id), null);
+    assert.equal(runtime.isPluginLoaded(flaky.id), true);
+});
+
+/* ==========================================================================
+ * Validation and installation sources
+ * ========================================================================== */
+
+test("install rejects empty, oversized, syntactically broken and malformed plugins without storing them", async () => {
+    await assert.rejects(
+        () => runtime.installPluginSource("   \n  "),
+        (err: any) => err.name === "PluginError" && err.code === "empty" && /不能为空/.test(err.message),
+    );
+
+    const tooLarge = "x".repeat(runtime.MAX_PLUGIN_BYTES + 1);
+    await assert.rejects(
+        () => runtime.installPluginSource(tooLarge),
+        (err: any) => err.code === "too_large" && /512 KB/.test(err.message),
+    );
+
+    await assert.rejects(
+        () => runtime.installPluginSource("export default function setup( {"),
+        (err: any) => err.code === "syntax" && /无法加载/.test(err.message),
+    );
+    await assert.rejects(
+        () => runtime.installPluginSource("throw new Error('top-level boom'); export default function setup() {}"),
+        (err: any) => err.code === "syntax" && /顶层|top-level boom|无法加载/.test(err.message),
+    );
+    await assert.rejects(
+        () => runtime.installPluginSource("export const manifest = { name: 'x' };"),
+        (err: any) => err.code === "invalid" && /必须导出/.test(err.message),
+    );
+    await assert.rejects(
+        () => runtime.installPluginSource("export const manifest = 42; export default function setup() {}"),
+        (err: any) => err.code === "invalid" && /manifest 必须是对象/.test(err.message),
+    );
+
+    assert.deepEqual(runtime.getPlugins(), []);
+    assert.equal(storage.getItem(runtime.PLUGINS_STORAGE_KEY), null);
+
+    // Exactly at the size limit is accepted (padded with a JS comment).
+    const base = `export default function setup() {}`;
+    const pad = runtime.MAX_PLUGIN_BYTES - base.length - 5;
+    const exact = `${base}\n/*${"x".repeat(pad)}*/`;
+    assert.equal(new TextEncoder().encode(exact).length, runtime.MAX_PLUGIN_BYTES);
+    const record = await runtime.installPluginSource(exact, { filename: "exact-limit.js" });
+    assert.equal(record.name, "exact-limit");
+    await runtime.deletePlugin(record.id);
+    assert.deepEqual(runtime.getPlugins(), []);
+});
+
+test("install rejects desktop Anki add-ons (.ankiaddon/.zip/.py and Python/PyQt markers)", async () => {
+    const desktopCases: Array<{ code: string; filename?: string; marker: RegExp }> = [
+        { code: "import aqt\nexport default function setup() {}", filename: "desktop.js", marker: /桌面版/ },
+        { code: "from aqt import mw\nexport default function setup() {}", filename: "desktop.js", marker: /桌面版/ },
+        { code: "// written for python\nexport default function setup() {}", filename: "desktop.js", marker: /桌面版/ },
+        { code: "import PyQt6\nexport default function setup() {}", filename: "desktop.js", marker: /桌面版/ },
+        { code: "export default function setup() {}", filename: "addon.ankiaddon", marker: /桌面版/ },
+        { code: "export default function setup() {}", filename: "addon.zip", marker: /桌面版/ },
+        { code: "export default function setup() {}", filename: "addon.py", marker: /桌面版/ },
+    ];
+    for (const testCase of desktopCases) {
+        await assert.rejects(
+            () => runtime.installPluginSource(testCase.code, { filename: testCase.filename }),
+            (err: any) => {
+                assert.equal(err.code, "desktop_plugin");
+                assert.match(err.message, testCase.marker);
+                assert.match(err.message, /docs\/PLUGINS\.md/);
+                return true;
+            },
+        );
+    }
+    // Nothing slipped into storage.
+    assert.deepEqual(runtime.getPlugins(), []);
+    // Loading a desktop file also refuses before reading.
+    await assert.rejects(
+        () => runtime.installPluginFromFile({ name: "my-addon.ankiaddon", text: async () => "export default function setup() {}" }),
+        (err: any) => err.code === "desktop_plugin",
+    );
+    await assert.rejects(
+        () => runtime.installPluginFromFile({ name: "my-addon.py", text: async () => "print('hi')" }),
+        (err: any) => err.code === "desktop_plugin",
+    );
+});
+
+test("installPluginFromFile accepts .js/.mjs, falls back to the filename and rejects other extensions", async () => {
+    const manifestSource = makePluginSource("From File", `api.addCardStyle(".file-style {}");`);
+    const fromFile = await runtime.installPluginFromFile({
+        name: "picked-file.js",
+        text: async () => manifestSource,
+    });
+    assert.equal(fromFile.name, "From File");
+    assert.equal(runtime.isPluginLoaded(fromFile.id), true);
+    assert.match(runtime.getPluginCardCss(), /\.file-style/);
+
+    const noManifest = await runtime.installPluginFromFile({
+        name: "my-local.mjs",
+        text: async () => `export default function setup() { globalThis.__mjsLoaded = true; }`,
+    });
+    assert.equal(noManifest.name, "my-local");
+    assert.equal(noManifest.version, "0.0.0");
+    assert.equal((globalThis as any).__mjsLoaded, true);
+
+    await assert.rejects(
+        () => runtime.installPluginFromFile({ name: "notes.txt", text: async () => "export default function setup() {}" }),
+        (err: any) => err.code === "unsupported" && /仅支持单文件/.test(err.message),
+    );
+    await assert.rejects(
+        () => runtime.installPluginFromFile({ name: "bad.js", text: async () => "export default function setup( {" }),
+        (err: any) => err.code === "syntax",
+    );
+    await assert.rejects(
+        () => runtime.installPluginFromFile({ name: "unreadable.js", text: async () => Promise.reject(new Error("read failed")) }),
+        (err: any) => err.code === "unsupported" && /read failed/.test(err.message),
+    );
+    assert.equal(runtime.getPlugins().length, 2);
+});
+
+test("installPluginFromUrl fetches scripts and reports CORS/HTTP/HTML failures clearly", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchCalls: any[] = [];
+    let mode: "ok" | "cors" | "404" | "html" = "ok";
+    let servedCode = makePluginSource("From URL", `globalThis.__fromUrl = api.manifest.name;`);
+    globalThis.fetch = (async (input: any, init: any) => {
+        fetchCalls.push([String(input), init]);
+        if (mode === "cors") throw new TypeError("Failed to fetch");
+        if (mode === "404") return { ok: false, status: 404, text: async () => "not found" } as any;
+        if (mode === "html") return { ok: true, status: 200, text: async () => "<!doctype html><html><body>login</body></html>" } as any;
+        return { ok: true, status: 200, text: async () => servedCode } as any;
+    }) as typeof fetch;
+
+    try {
+        // 1) Successful install; name comes from the manifest.
+        const record = await runtime.installPluginFromUrl("https://plugins.example.test/remote-plugin.js?raw=1");
+        assert.equal(record.name, "From URL");
+        assert.equal(record.version, "1.0.0");
+        assert.equal((globalThis as any).__fromUrl, "From URL");
+        assert.equal(runtime.isPluginLoaded(record.id), true);
+        assert.equal(fetchCalls.length, 1);
+        assert.equal(fetchCalls[0][0], "https://plugins.example.test/remote-plugin.js?raw=1");
+        assert.equal(fetchCalls[0][1].method, "GET");
+
+        // 2) Manifestless remote plugin falls back to the URL filename.
+        servedCode = `export default function setup() { globalThis.__urlFallback = true; }`;
+        const fallback = await runtime.installPluginFromUrl("https://plugins.example.test/path/remote-fallback.mjs");
+        assert.equal(fallback.name, "remote-fallback");
+        assert.equal((globalThis as any).__urlFallback, true);
+
+        // 3) CORS / network failure explains the likely cause.
+        mode = "cors";
+        const callsBefore = fetchCalls.length;
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("https://plugins.example.test/cors.js"),
+            (err: any) => err.code === "network" && /CORS/.test(err.message) && /Failed to fetch/.test(err.message),
+        );
+        assert.equal(fetchCalls.length, callsBefore + 1);
+
+        // 4) HTTP error.
+        mode = "404";
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("https://plugins.example.test/missing.js"),
+            (err: any) => err.code === "network" && /HTTP 404/.test(err.message),
+        );
+
+        // 5) HTML page instead of JS.
+        mode = "html";
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("https://plugins.example.test/redirected.js"),
+            (err: any) => err.code === "unsupported" && /网页/.test(err.message),
+        );
+
+        // 6) Input validation (no fetch performed).
+        const callsBeforeValidation = fetchCalls.length;
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("   "),
+            (err: any) => err.code === "empty" && /请输入插件地址/.test(err.message),
+        );
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("http://[bad"),
+            (err: any) => err.code === "invalid" && /地址无效/.test(err.message),
+        );
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("file:///tmp/plugin.js"),
+            (err: any) => err.code === "unsupported" && /http\/https/.test(err.message),
+        );
+        await assert.rejects(
+            () => runtime.installPluginFromUrl("https://plugins.example.test/desktop.ankiaddon"),
+            (err: any) => err.code === "desktop_plugin",
+        );
+        assert.equal(fetchCalls.length, callsBeforeValidation);
+        assert.equal(runtime.getPlugins().length, 2);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test("installSample installs both example plugins, loads them and skips duplicates", async () => {
+    const installed = await runtime.installSample();
+    assert.equal(installed.length, 2);
+    assert.deepEqual(
+        installed.map((p: any) => p.name).sort(),
+        ["示例：Hello", "示例：卡片边框"].sort(),
+    );
+    assert.equal(runtime.getPlugins().length, 2);
+    assert.equal(runtime.getPlugins().every((p: any) => p.enabled && runtime.isPluginLoaded(p.id)), true);
+
+    // hello.js: notify + global style + main:ready listener.
+    assert.deepEqual(notified, [["Hello from 示例：Hello！", "success"]]);
+    const helloStyle = doc.head.children.find((el) => el.tagName === "STYLE");
+    assert.ok(helloStyle);
+    assert.equal(helloStyle?.attributes["data-anki-plugin"], installed.find((p: any) => p.name === "示例：Hello").id);
+    assert.match(helloStyle?.textContent ?? "", /anki-plugin-hello-banner/);
+
+    // card-frame.js: card CSS registry only (no card scripts).
+    assert.match(runtime.getPluginCardCss(), /border: 2px solid #306bec/);
+    assert.deepEqual(runtime.getPluginCardScripts(), []);
+
+    // Host emits main:ready through the bridge → hello's listener notifies.
+    win.ankiWebPlugins.emit("main:ready", { view: "decks" });
+    assert.deepEqual(notified[1], ["插件已就绪：Hello 正在运行。", "info"]);
+
+    // Disabling card-frame removes its CSS but keeps hello's style and listeners.
+    const cardFrame = installed.find((p: any) => p.name === "示例：卡片边框");
+    await runtime.setPluginEnabled(cardFrame.id, false);
+    assert.equal(runtime.getPluginCardCss(), "");
+    assert.ok(doc.head.children.some((el) => el.tagName === "STYLE"));
+    win.ankiWebPlugins.emit("main:ready", {});
+    assert.equal(notified.length, 3);
+
+    // Installing samples again adds nothing and does not re-run setup.
+    const again = await runtime.installSample();
+    assert.equal(again.length, 2);
+    assert.equal(runtime.getPlugins().length, 2);
+    assert.equal(notified.length, 3);
+});
+
+/* ==========================================================================
+ * rpc readiness, events, storage resilience
+ * ========================================================================== */
+
+test("rpc waits briefly for window.__anki, resolves when it appears and rejects in demo mode", async () => {
+    // Demo mode: no __anki; rpc rejects after the configured wait.
+    runtime.__setPluginRpcReadyTimeoutForTests(20);
+    await runtime.installPluginSource(
+        `export default async function setup(api) {
+            globalThis.__demoAnki = api.anki;
+            globalThis.__demoProfile = api.getProfileId();
+            try {
+                await api.rpc("DecksService", "DeckTree", {});
+                globalThis.__demoRpcError = null;
+            } catch (err) {
+                globalThis.__demoRpcError = err.message;
+            }
+        }`,
+        { filename: "demo-rpc.js" },
+    );
+    assert.equal((globalThis as any).__demoAnki, null);
+    assert.equal((globalThis as any).__demoProfile, null);
+    assert.match((globalThis as any).__demoRpcError, /核心尚未就绪/);
+    assert.match((globalThis as any).__demoRpcError, /rpc/);
+
+    // Core becomes ready shortly after setup starts: rpc waits and then succeeds.
+    runtime.__setPluginRpcReadyTimeoutForTests(1000);
+    const coreCalls: any[] = [];
+    setTimeout(() => {
+        win.__anki = {
+            rpc: async (...args: any[]) => {
+                coreCalls.push(args);
+                return { deck: "ok" };
+            },
+            getState: () => ({ profileId: "p-late" }),
+        };
+    }, 40);
+    await runtime.installPluginSource(
+        `export default async function setup(api) {
+            globalThis.__lateModuleResult = await api.rpc("DecksService", "DeckTree", { now: 1 });
+            globalThis.__lateProfile = api.getProfileId();
+            globalThis.__lateAnkiReady = api.anki !== null;
+        }`,
+        { filename: "late-rpc.js" },
+    );
+    assert.deepEqual((globalThis as any).__lateModuleResult, { deck: "ok" });
+    assert.deepEqual(coreCalls, [["DecksService", "DeckTree", { now: 1 }]]);
+    assert.equal((globalThis as any).__lateProfile, "p-late");
+    assert.equal((globalThis as any).__lateAnkiReady, true);
+});
+
+test("event bus isolates throwing handlers and supports unsubscribe", () => {
+    const received: unknown[] = [];
+    const origError = console.error;
+    const errors: unknown[] = [];
+    console.error = (...args: unknown[]) => errors.push(args);
+    try {
+        const offBad = runtime.onPluginEvent("test:event", () => {
+            throw new Error("handler boom");
+        });
+        const offGood = runtime.onPluginEvent("test:event", (payload: unknown) => received.push(payload));
+        runtime.emitPluginEvent("test:event", { a: 1 });
+        assert.deepEqual(received, [{ a: 1 }]);
+        assert.equal(errors.length, 1);
+
+        offGood();
+        runtime.emitPluginEvent("test:event", { a: 2 });
+        assert.deepEqual(received, [{ a: 1 }]);
+
+        offBad();
+        runtime.emitPluginEvent("test:other", { a: 3 });
+        assert.deepEqual(received, [{ a: 1 }]);
+    } finally {
+        console.error = origError;
+    }
+});
+
+test("storage corruption is ignored and write failures surface as storage errors", async () => {
+    storage.setItem(runtime.PLUGINS_STORAGE_KEY, "{not valid json");
+    assert.deepEqual(runtime.getPlugins(), []);
+    await runtime.initPlugins();
+
+    storage.setItem(runtime.PLUGINS_STORAGE_KEY, JSON.stringify([{ id: 1 }, { code: "x" }, null, "junk"]));
+    assert.deepEqual(runtime.getPlugins(), []);
+
+    storage.setItem(runtime.PLUGINS_STORAGE_KEY, JSON.stringify([{ id: "p1", code: "export default function setup() {}", name: "Kept" }]));
+    const sanitized = runtime.getPlugins();
+    assert.equal(sanitized.length, 1);
+    assert.equal(sanitized[0].name, "Kept");
+    assert.equal(sanitized[0].version, "0.0.0");
+    assert.equal(sanitized[0].enabled, true);
+    assert.equal(sanitized[0].installedAt, 0);
+
+    storage.clear();
+    storage.failWrites = true;
+    await assert.rejects(
+        () => runtime.installPluginSource(makePluginSource("No Storage", ""), { filename: "ns.js" }),
+        (err: any) => err.code === "storage" && /QuotaExceededError/.test(err.message),
+    );
+    assert.equal(runtime.getPlugins().length, 0);
+    assert.equal(runtime.isPluginLoaded(runtime.getPlugins()[0]?.id), false);
+    storage.failWrites = false;
+});
+
+test("notify falls back to an in-page toast when the host has no notify hook", async () => {
+    delete win.__ankiUi.notify;
+    await runtime.installPluginSource(
+        `export default function setup(api) {
+            api.notify("fallback toast", "error");
+        }`,
+        { filename: "toast.js" },
+    );
+    const toast = doc.body.children.find((el) => el.className === "anki-plugin-toast");
+    assert.ok(toast, "expected a fallback toast element");
+    assert.equal(toast?.textContent, "fallback toast");
+    assert.equal(toast?.attributes["data-anki-plugin-toast"], "error");
+    assert.equal(toast?.attributes.role, "alert");
+});

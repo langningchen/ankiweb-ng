@@ -1,0 +1,62 @@
+/* ==========================================================================
+ * Distractions preferences ("专心" in Preferences → Appearance)
+ * Driven by <html data-anki-*="1|0"> attributes set in distractions.ts.
+ * ========================================================================== */
+
+/* 1. Hide top bar during review: menu bar + centred navigation pill. */
+html[data-anki-hide-top-bar="1"] .main-window[data-view="review"] .main-window__menubar,
+html[data-anki-hide-top-bar="1"] .main-window[data-view="review"] .top-toolbar {
+    display: none !important;
+}
+
+/* 2. Hide bottom bar during review (edit / more / counts / show-answer / ratings).
+ *    Keyboard shortcuts (space, 1-4, e, m, ...) keep working because the
+ *    keydown dispatcher lives on window, not on the bar. */
+html[data-anki-hide-bottom-bar="1"] .main-window[data-view="review"] .study-review__bar,
+html[data-anki-hide-bottom-bar="1"] .main-window[data-view="review"] .review__bottom {
+    display: none !important;
+}
+
+/* 3. Reduce motion: collapse animations/transitions (0.001ms keeps transitionend firing). */
+html[data-anki-reduce-motion="1"] *,
+html[data-anki-reduce-motion="1"] *::before,
+html[data-anki-reduce-motion="1"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* 4. Minimalist mode: flatten the top pill, shrink radii and drop shadows. */
+html[data-anki-minimalist="1"] .top-toolbar__bar {
+    background: transparent;
+    border-bottom-color: transparent;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+html[data-anki-minimalist="1"] .top-toolbar__link:hover {
+    background: var(--canvas-dim);
+    border-color: transparent;
+}
+
+html[data-anki-minimalist="1"] .ui-window,
+html[data-anki-minimalist="1"] .ui-dialog,
+html[data-anki-minimalist="1"] .ui-btn,
+html[data-anki-minimalist="1"] .ui-input,
+html[data-anki-minimalist="1"] .ui-select__control,
+html[data-anki-minimalist="1"] .ui-tab,
+html[data-anki-minimalist="1"] .ui-groupbox,
+html[data-anki-minimalist="1"] .ui-menu,
+html[data-anki-minimalist="1"] .ui-tooltip,
+html[data-anki-minimalist="1"] .deck-table,
+html[data-anki-minimalist="1"] .study-bar-btn,
+html[data-anki-minimalist="1"] .study-overview__desc,
+html[data-anki-minimalist="1"] .opts-group,
+html[data-anki-minimalist="1"] .opts-preset,
+html[data-anki-minimalist="1"] .opts-profile,
+html[data-anki-minimalist="1"] .opts-notice,
+html[data-anki-minimalist="1"] .prefs-group {
+    border-radius: 2px !important;
+    box-shadow: none !important;
+}

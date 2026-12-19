@@ -1,0 +1,445 @@
+/* ==========================================================================
+   Anki Web NG — design tokens
+   Palette values follow Anki's official web variables
+   (core/ts/lib/sass/_color-palette.scss / _vars.scss). Official color tokens are
+   verified against src/generated/original-tokens.json; Windows 11 caption chrome
+   tokens (--win-*) were removed together with the window simulation.
+   ========================================================================== */
+
+:root {
+    color-scheme: light;
+
+    /* ---- Typography ---------------------------------------------------- */
+    --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+        "Noto Sans CJK SC", "Noto Sans SC", "Droid Sans Fallback", "Helvetica Neue", Arial, sans-serif;
+    --font-content: var(--font-ui);
+    --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", "DejaVu Sans Mono", Menlo, monospace;
+
+    --fs-xs: 10px;
+    --fs-sm: 11px;
+    --fs-ui: 12px;
+    --fs-md: 13px;
+    --fs-content: 14px;
+    --fs-lg: 15px;
+    --fs-title: 19px;
+
+    /* ---- Anki semantic palette (light) --------------------------------- */
+    --fg: #020202;
+    --fg-subtle: #737373;
+    --fg-disabled: #858585;
+    --fg-faint: #afafaf;
+    --fg-link: #1d4ed8;
+    --fg-on-accent: #ffffff;
+
+    --canvas: #f5f5f5;
+    --canvas-elevated: #ffffff;
+    --canvas-inset: #ffffff;
+    --canvas-overlay: #fcfcfc;
+    --canvas-code: #ffffff;
+    --canvas-glass: rgba(255, 255, 255, 0.4);
+    --canvas-dim: rgba(0, 0, 0, 0.045);
+
+    --border: #c4c4c4;
+    --border-subtle: #e4e4e4;
+    --border-strong: #858585;
+    --border-focus: #3b82f6;
+
+    --accent: #2f73e5;
+    --accent-hover: #2563eb;
+    --accent-active: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --accent-softer: rgba(37, 99, 235, 0.07);
+
+    --button-bg: #fcfcfc;
+    --button-gradient-start: #ffffff;
+    --button-gradient-end: #fcfcfc;
+    --button-hover-border: #999999;
+    --button-border-bottom: #b3b3b3;
+    --button-pressed-bg: #ececec;
+    --button-primary-bg: #306bec;
+    --button-primary-hover-start: #3b82f6;
+    --button-primary-hover-end: #306bec;
+    --button-primary-disabled: #93c5fd;
+
+    --shadow: #c4c4c4;
+    --shadow-color: #141414;
+    --elevation-1: 0 2px 1px -1px rgba(20, 20, 20, 0.12), 0 1px 1px 0 rgba(20, 20, 20, 0.06),
+        0 1px 3px 0 rgba(20, 20, 20, 0.04);
+    --elevation-2: 0 3px 1px -2px rgba(20, 20, 20, 0.2), 0 2px 2px 0 rgba(20, 20, 20, 0.14),
+        0 1px 5px 0 rgba(20, 20, 20, 0.12);
+
+    --highlight-bg: rgba(37, 99, 235, 0.5);
+    --highlight-fg: #000000;
+    --selected-bg: rgba(214, 214, 214, 0.5);
+
+    --state-new: #3b82f6;
+    --state-learn: #dc2626;
+    --state-review: #16a34a;
+    --state-buried: #f59e0b;
+
+    --focus-ring: 0 0 0 2px rgba(59, 130, 246, 0.35);
+    --focus-border: #2f73e5;
+
+
+    /* ---- Popup menus ---------------------------------------------------- */
+    --menu-bg: #fcfcfc;
+    --menu-border: #d0d0d0;
+    --menu-separator: #e4e4e4;
+    --menu-item-hover: rgba(37, 99, 235, 0.5);
+    --menu-item-hover-border: transparent;
+    --menu-item-fg: #020202;
+    --menu-item-disabled: #9a9a9a;
+    --menu-shortcut-fg: #1a1a1a;
+    --menu-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.1);
+    --menu-radius: 5px;
+
+    /* ---- Dialogs & child windows ---------------------------------------- */
+    --dialog-bg: #f0f0f0;
+    --dialog-content-bg: #f0f0f0;
+    --dialog-border: #9d9d9d;
+    --dialog-inner-border: #ffffff;
+    --dialog-shadow: 0 1px 3px rgba(0, 0, 0, 0.16), 0 12px 34px rgba(0, 0, 0, 0.26);
+    --overlay-bg: rgba(20, 20, 20, 0.16);
+    --groupbox-bg: #f7f7f7;
+    --tooltip-bg: #ffffe1;
+    --tooltip-border: #767676;
+    --tooltip-fg: #1a1a1a;
+
+    /* ---- Status bar ----------------------------------------------------- */
+    --statusbar-bg: #f0f0f0;
+    --statusbar-fg: #3a3a3a;
+    --statusbar-border: #dcdcdc;
+
+    /* ---- Metrics -------------------------------------------------------- */
+    --radius-xs: 3px;
+    --radius: 5px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-pill: 15px;
+
+    --control-height: 24px;
+    --control-height-sm: 20px;
+    --caption-height: 32px;
+    --menubar-height: 26px;
+    --toolbar-height: 40px;
+    --bottombar-height: 46px;
+    --statusbar-height: 24px;
+
+    --transition: 180ms;
+    --transition-fast: 90ms;
+
+    --z-content: 1;
+    --z-window: 100;
+    --z-window-active: 120;
+    --z-modal: 1000;
+    --z-menu: 3000;
+    --z-tooltip: 5000;
+    --z-context: 4000;
+
+    /* ---- Extended component tokens (used by the dark-theme audit) ------ */
+    --scrollbar-thumb: #c4c4c4;
+    --scrollbar-thumb-hover: #a8a8a8;
+    --scrollbar-thumb-active: #8f8f8f;
+
+    --kbd-fg: #333333;
+    --kbd-bg: #fafafa;
+    --kbd-border: #c9c9c9;
+    --kbd-border-bottom: #b0b0b0;
+    --kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+
+    --control-bg: #ffffff;
+    --control-border: #b9b9b9;
+    --control-border-hover: #9e9e9e;
+    --control-border-strong: #8f8f8f;
+    --control-disabled-bg: #f4f4f4;
+    --control-disabled-border: #dcdcdc;
+    --control-disabled-border-bottom: #c9c9c9;
+    --control-readonly-bg: #f2f2f2;
+    --control-check-disabled-bg: #eeeeee;
+    --control-check-disabled-border: #c9c9c9;
+    --control-check-disabled-checked-bg: #b8c4d9;
+    --control-check-disabled-checked-border: #a9b6cc;
+    --control-inset-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.03);
+    --control-check-inset-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.05);
+
+    --button-border: #c9c9c9;
+    --button-hover-border-bottom: #9e9e9e;
+    --button-primary-border: #2b6ad6;
+    --button-primary-border-bottom: #1f58b8;
+    --button-primary-focus-border: #1d4ed8;
+
+    --danger: #b42318;
+    --danger-strong: #d0342c;
+    --danger-border: #e2b5b0;
+    --danger-border-bottom: #cf958f;
+    --danger-bg: #fffafa;
+    --danger-gradient-start: #fff5f4;
+    --danger-gradient-end: #fdecea;
+    --danger-hover-border: #d99a93;
+    --danger-pressed-bg: #f9dedb;
+    --danger-ring: rgba(208, 52, 44, 0.35);
+    --input-invalid-border: #dc2626;
+
+    --table-header-fg: #3a3a3a;
+    --table-header-bg: #f7f7f7;
+    --table-row-border: #efefef;
+    --table-sort-hover-bg: #eeeeee;
+    --row-hover-bg: #f3f8fe;
+    --row-selected-bg: #cfe2fb;
+    --row-selected-hover-bg: #c2d9f9;
+    --list-hover-bg: #eef3fb;
+    --list-selected-bg: #a9c3f2;
+    --list-selected-fg: var(--fg);
+
+    --menubar-item-hover-bg: #e7e7e7;
+    --menubar-item-open-bg: #ffffff;
+
+    --panel-bg-subtle: #f0f0f0;
+    --panel-bg: #f7f7f7;
+    --panel-border: #e0e0e0;
+    --panel-hover-bg: #e9e9e9;
+    --panel-hover-border: #d4d4d4;
+    --panel-selected-bg: #dbe9fb;
+    --panel-selected-border: #b9cff2;
+    --panel-fg-strong: #2b2b2b;
+    --panel-separator: #d9d9d9;
+    --panel-alt-bg: #eaeaea;
+    --prefs-nav-bg: #e9e9e9;
+    --prefs-nav-hover-bg: rgba(255, 255, 255, 0.55);
+    --toolbar-border: #a6a6a6;
+    --button-border-bottom-strong: #adadad;
+    --control-border-soft: #c4c4c4;
+    --toolbar-btn-gradient-start: #ffffff;
+    --toolbar-btn-gradient-end: #f4f4f4;
+    --toolbar-btn-hover-border: #b0b0b0;
+    --tool-glyph-accent: #1f6fd6;
+    --link-soft-fg: #1d4ed8;
+    --link-soft-bg: #e8f1fd;
+    --link-soft-border: #2f73e5;
+    --highlight-mark-bg: #ffe58a;
+
+    --toast-bg: #2d2d2d;
+    --toast-fg: #ffffff;
+    --toast-success-bg: #1f7a3d;
+    --toast-error-bg: #b42318;
+
+    /* ---- Official _vars.scss additions (light) ------------------------- */
+    --flag-1: #ef4444;
+    --flag-2: #fb923c;
+    --flag-3: #4ade80;
+    --flag-4: #3b82f6;
+    --flag-5: #e879f9;
+    --flag-6: #2dd4bf;
+    --flag-7: #a855f7;
+    --state-suspended: #facc15;
+    --state-marked: #6366f1;
+    --accent-card: #60a5fa;
+    --accent-note: #22c55e;
+    --accent-danger: #ef4444;
+    --selected-fg: #000000;
+    --scrollbar-bg: #d6d6d6;
+    --scrollbar-bg-hover: #c4c4c4;
+    --scrollbar-bg-active: #afafaf;
+    --shadow-inset: #454545;
+    --shadow-subtle: #737373;
+    --button-disabled: rgba(214, 214, 214, 0.5);
+    --button-primary-gradient-start: #3b82f6;
+    --button-primary-gradient-end: #306bec;
+    /* Official shadow.focus (#6366f1, theme-independent focus shadow color). */
+    --shadow-focus: #6366f1;
+}
+
+/* Dark theme: reserved. Follows Anki's dark palette so the shell can be
+   switched by setting <html data-theme="dark">. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --fg: #fcfcfc;
+    --fg-subtle: #858585;
+    --fg-disabled: #737373;
+    --fg-faint: #545454;
+    --fg-link: #bfdbfe;
+    --fg-on-accent: #ffffff;
+
+    --canvas: #2c2c2c;
+    --canvas-elevated: #363636;
+    --canvas-inset: #2c2c2c;
+    --canvas-overlay: #2c2c2c;
+    --canvas-code: #252525;
+    --canvas-glass: rgba(54, 54, 54, 0.4);
+    --canvas-dim: rgba(255, 255, 255, 0.06);
+
+    --border: #202020;
+    --border-subtle: #252525;
+    --border-strong: #020202;
+    --border-focus: #3b82f6;
+
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-active: #2563eb;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --accent-softer: rgba(59, 130, 246, 0.1);
+
+    --button-bg: #404040;
+    --button-gradient-start: #4a4a4a;
+    --button-gradient-end: #404040;
+    --button-hover-border: #141414;
+    --button-border-bottom: #202020;
+    --button-pressed-bg: #333333;
+    --button-primary-bg: #2652cf;
+    --button-primary-hover-start: #3b82f6;
+    --button-primary-hover-end: #2f6fdd;
+    --button-primary-disabled: #4484ed;
+
+    --shadow: #141414;
+    --shadow-color: #020202;
+    --elevation-1: 0 2px 1px -1px rgba(2, 2, 2, 0.3), 0 1px 1px 0 rgba(2, 2, 2, 0.18),
+        0 1px 3px 0 rgba(2, 2, 2, 0.14);
+    --elevation-2: 0 3px 1px -2px rgba(2, 2, 2, 0.4), 0 2px 2px 0 rgba(2, 2, 2, 0.28),
+        0 1px 5px 0 rgba(2, 2, 2, 0.22);
+
+    --highlight-bg: rgba(147, 197, 253, 0.5);
+    --highlight-fg: #ffffff;
+    --selected-bg: rgba(147, 197, 253, 0.5);
+
+    --state-new: #93c5fd;
+    --state-learn: #f87171;
+    --state-review: #22c55e;
+
+
+    --menu-bg: #2c2c2c;
+    --menu-border: #4a4a4a;
+    --menu-separator: #3d3d3d;
+    --menu-item-hover: rgba(59, 130, 246, 0.32);
+    --menu-item-hover-border: rgba(59, 130, 246, 0.4);
+    --menu-item-fg: #f0f0f0;
+    --menu-item-disabled: #737373;
+    --menu-shortcut-fg: #b0b0b0;
+    --menu-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.5);
+
+    --dialog-bg: #2c2c2c;
+    --dialog-content-bg: #2c2c2c;
+    --dialog-border: #141414;
+    --dialog-inner-border: #3d3d3d;
+    --dialog-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 14px 38px rgba(0, 0, 0, 0.6);
+    --overlay-bg: rgba(0, 0, 0, 0.45);
+    --groupbox-bg: #333333;
+    --tooltip-bg: #363636;
+    --tooltip-border: #737373;
+    --tooltip-fg: #fcfcfc;
+
+    --statusbar-bg: #252525;
+    --statusbar-fg: #d6d6d6;
+    --statusbar-border: #1a1a1a;
+
+    --state-buried: #92400e;
+
+    --scrollbar-thumb: #4a4a4a;
+    --scrollbar-thumb-hover: #5c5c5c;
+    --scrollbar-thumb-active: #6e6e6e;
+
+    --kbd-fg: #d6d6d6;
+    --kbd-bg: #3a3a3a;
+    --kbd-border: #555555;
+    --kbd-border-bottom: #202020;
+    --kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+
+    --control-bg: #333333;
+    --control-border: #555555;
+    --control-border-hover: #757575;
+    --control-border-strong: #737373;
+    --control-disabled-bg: #2e2e2e;
+    --control-disabled-border: #3a3a3a;
+    --control-disabled-border-bottom: #333333;
+    --control-readonly-bg: #2e2e2e;
+    --control-check-disabled-bg: #2e2e2e;
+    --control-check-disabled-border: #3a3a3a;
+    --control-check-disabled-checked-bg: #3d4a5e;
+    --control-check-disabled-checked-border: #4a586e;
+    --control-inset-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
+    --control-check-inset-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+
+    --button-border: #4a4a4a;
+    --button-hover-border-bottom: #5c5c5c;
+    --button-primary-border: #4b7fe0;
+    --button-primary-border-bottom: #244c94;
+    --button-primary-focus-border: #60a5fa;
+
+    --danger: #f87171;
+    --danger-strong: #ef4444;
+    --danger-border: #7c3a36;
+    --danger-border-bottom: #6b302c;
+    --danger-bg: #3a2525;
+    --danger-gradient-start: #4a2c2c;
+    --danger-gradient-end: #402626;
+    --danger-hover-border: #9b4a44;
+    --danger-pressed-bg: #4d2e2e;
+    --danger-ring: rgba(248, 113, 113, 0.4);
+    --input-invalid-border: #f87171;
+
+    --table-header-fg: #d6d6d6;
+    --table-header-bg: #333333;
+    --table-row-border: #3a3a3a;
+    --table-sort-hover-bg: #3a3a3a;
+    --row-hover-bg: rgba(59, 130, 246, 0.12);
+    --row-selected-bg: rgba(59, 130, 246, 0.3);
+    --row-selected-hover-bg: rgba(59, 130, 246, 0.42);
+    --list-hover-bg: rgba(59, 130, 246, 0.12);
+    --list-selected-bg: rgba(59, 130, 246, 0.35);
+    --list-selected-fg: #fcfcfc;
+
+    --menubar-item-hover-bg: #333333;
+    --menubar-item-open-bg: #2c2c2c;
+
+    --panel-bg-subtle: #2c2c2c;
+    --panel-bg: #333333;
+    --panel-border: #3a3a3a;
+    --panel-hover-bg: #3d3d3d;
+    --panel-hover-border: #4a4a4a;
+    --panel-selected-bg: rgba(59, 130, 246, 0.25);
+    --panel-selected-border: rgba(59, 130, 246, 0.5);
+    --panel-fg-strong: #e4e4e4;
+    --panel-separator: #4a4a4a;
+    --panel-alt-bg: #333333;
+    --prefs-nav-bg: #252525;
+    --prefs-nav-hover-bg: rgba(255, 255, 255, 0.08);
+    --toolbar-border: #1f1f1f;
+    --button-border-bottom-strong: #202020;
+    --control-border-soft: #4a4a4a;
+    --toolbar-btn-gradient-start: #454545;
+    --toolbar-btn-gradient-end: #3d3d3d;
+    --toolbar-btn-hover-border: #5c5c5c;
+    --tool-glyph-accent: #60a5fa;
+    --link-soft-fg: #93c5fd;
+    --link-soft-bg: rgba(59, 130, 246, 0.18);
+    --link-soft-border: #3b82f6;
+    --highlight-mark-bg: #6b5414;
+
+    --toast-bg: #3d3d3d;
+    --toast-fg: #ffffff;
+    --toast-success-bg: #1f7a3d;
+    --toast-error-bg: #b42318;
+
+    /* ---- Official _vars.scss additions (dark) -------------------------- */
+    --flag-1: #f87171;
+    --flag-2: #fdba74;
+    --flag-3: #86efac;
+    --flag-4: #60a5fa;
+    --flag-5: #f0abfc;
+    --flag-6: #5eead4;
+    --flag-7: #c084fc;
+    --state-suspended: #fef9c3;
+    --state-marked: #a855f7;
+    --accent-card: #93c5fd;
+    --accent-note: #4ade80;
+    --accent-danger: #f87171;
+    --selected-fg: #ffffff;
+    --scrollbar-bg: #454545;
+    --scrollbar-bg-hover: #545454;
+    --scrollbar-bg-active: #636363;
+    --shadow-inset: #202020;
+    --shadow-subtle: #363636;
+    --button-disabled: rgba(69, 69, 69, 0.5);
+    --button-primary-gradient-start: #2f67e1;
+    --button-primary-gradient-end: #2652cf;
+}

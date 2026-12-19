@@ -1,0 +1,22 @@
+# 仅用于测试的上游同步服务器 fixture（不是产品后端！）。
+# 产品后端只有转发服务器 server/relay.mjs；此 crate 复用官方核心 SimpleServer 作为测试上游。
+[package]
+name = "test-upstream-sync-server"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+description = "TEST-ONLY upstream sync server fixture for relay end-to-end tests"
+
+[workspace]
+
+[[bin]]
+name = "test-upstream-sync-server"
+path = "src/main.rs"
+
+[dependencies]
+anki = { path = "../../../core/rslib" }
+envy = "0.4.2"
+tokio = { version = "1.51.6", features = ["rt-multi-thread", "net", "signal", "fs", "io-std", "time", "macros", "sync"] }
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.20", features = ["fmt", "env-filter"] }

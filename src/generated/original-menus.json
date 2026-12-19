@@ -1,0 +1,1511 @@
+{
+  "source": "core/qt/aqt/forms/main.ui + main.py + browser.ui + reviewer.py + FTL en/zh-CN",
+  "note": "Generated from Anki 25.06 Qt sources with 26.11 zh-CN runtime strings; displayZh/displayEn strip mnemonic markers.",
+  "main": {
+    "menubar": {
+      "id": "menubar",
+      "menus": [
+        {
+          "id": "menuHelp",
+          "titleKey": "qt_accel_help",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionDocumentation",
+              "ftlKey": "qt-accel-guide",
+              "textZh": "帮助文档",
+              "accelZh": "G",
+              "textZhRaw": "帮助文档(&G)",
+              "textEn": "Guide",
+              "accelEn": "G",
+              "textEnRaw": "&Guide",
+              "shortcut": "F1",
+              "checkable": false,
+              "handler": "self.onDocumentation"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionDonate",
+              "ftlKey": "qt-accel-support-anki",
+              "textZh": "支持 Anki",
+              "accelZh": "S",
+              "textZhRaw": "支持 Anki(&S)",
+              "textEn": "Support Anki",
+              "accelEn": "S",
+              "textEnRaw": "&Support Anki",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.onDonate"
+            },
+            {
+              "type": "action",
+              "action": "actionAbout",
+              "ftlKey": "qt-accel-about-mac",
+              "textZh": "关于 Anki",
+              "accelZh": null,
+              "textZhRaw": "关于 Anki",
+              "textEn": "About Anki",
+              "accelEn": null,
+              "textEnRaw": "&About",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.onAbout"
+            }
+          ],
+          "ftlKey": "qt-accel-help",
+          "titleZh": "帮助",
+          "accelZh": "H",
+          "titleZhRaw": "帮助(&H)",
+          "titleEn": "Help",
+          "accelEn": "H",
+          "titleEnRaw": "&Help"
+        },
+        {
+          "id": "menuEdit",
+          "titleKey": "qt_accel_edit",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionUndo",
+              "ftlKey": "qt-accel-undo",
+              "textZh": "撤销",
+              "accelZh": "U",
+              "textZhRaw": "撤销(&U)",
+              "textEn": "Undo",
+              "accelEn": "U",
+              "textEnRaw": "&Undo",
+              "shortcut": "Ctrl+Z",
+              "checkable": false,
+              "handler": "self.undo"
+            },
+            {
+              "type": "action",
+              "action": "actionRedo",
+              "ftlKey": "qt-accel-redo",
+              "textZh": "重做",
+              "accelZh": "R",
+              "textZhRaw": "重做(&R)",
+              "textEn": "Redo",
+              "accelEn": "R",
+              "textEnRaw": "&Redo",
+              "shortcut": "Ctrl+Shift+Z",
+              "checkable": false,
+              "hiddenWhenUnavailable": true,
+              "note": "26.11 hides Redo in the main Edit menu when there is nothing to redo",
+              "handler": "self.redo"
+            }
+          ],
+          "ftlKey": "qt-accel-edit",
+          "titleZh": "编辑",
+          "accelZh": "E",
+          "titleZhRaw": "编辑(&E)",
+          "titleEn": "Edit",
+          "accelEn": "E",
+          "titleEnRaw": "&Edit"
+        },
+        {
+          "id": "menuCol",
+          "titleKey": "qt_accel_file",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionSwitchProfile",
+              "ftlKey": "qt-accel-switch-profile",
+              "textZh": "切换账户",
+              "accelZh": "S",
+              "textZhRaw": "切换账户(&S)",
+              "textEn": "Switch Profile",
+              "accelEn": "S",
+              "textEnRaw": "&Switch Profile",
+              "shortcut": "Ctrl+Shift+P",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionImport",
+              "ftlKey": "qt-accel-import",
+              "textZh": "导入",
+              "accelZh": "I",
+              "textZhRaw": "导入(&I)",
+              "textEn": "Import...",
+              "accelEn": "I",
+              "textEnRaw": "&Import...",
+              "shortcut": "Ctrl+Shift+I",
+              "checkable": false,
+              "handler": "self.onImport"
+            },
+            {
+              "type": "action",
+              "action": "actionExport",
+              "ftlKey": "qt-accel-export",
+              "textZh": "导出",
+              "accelZh": "E",
+              "textZhRaw": "导出(&E)",
+              "textEn": "Export...",
+              "accelEn": "E",
+              "textEnRaw": "&Export...",
+              "shortcut": "Ctrl+E",
+              "checkable": false,
+              "handler": "self.onExport"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "action_create_backup",
+              "ftlKey": "qt-accel-create-backup",
+              "textZh": "创建备份",
+              "accelZh": "B",
+              "textZhRaw": "创建备份(&B)",
+              "textEn": "Create Backup",
+              "accelEn": "B",
+              "textEnRaw": "Create &Backup",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.on_create_backup_now"
+            },
+            {
+              "type": "action",
+              "action": "action_open_backup",
+              "ftlKey": "qt-accel-load-backup",
+              "textZh": "恢复备份",
+              "accelZh": "R",
+              "textZhRaw": "恢复备份(&R)",
+              "textEn": "Revert to Backup",
+              "accelEn": "R",
+              "textEnRaw": "&Revert to Backup",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.onOpenBackup"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionExit",
+              "ftlKey": "qt-accel-exit",
+              "textZh": "退出",
+              "accelZh": "X",
+              "textZhRaw": "退出(&X)",
+              "textEn": "Exit",
+              "accelEn": "x",
+              "textEnRaw": "E&xit",
+              "shortcut": "Ctrl+Q",
+              "checkable": false,
+              "handler": "self.close"
+            }
+          ],
+          "ftlKey": "qt-accel-file",
+          "titleZh": "文件",
+          "accelZh": "F",
+          "titleZhRaw": "文件(&F)",
+          "titleEn": "File",
+          "accelEn": "F",
+          "titleEnRaw": "&File"
+        },
+        {
+          "id": "menuTools",
+          "titleKey": "qt_accel_tools",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionStudyDeck",
+              "ftlKey": "qt-misc-study-deck",
+              "textZh": "选择牌组学习…",
+              "accelZh": null,
+              "textZhRaw": "选择牌组学习…",
+              "textEn": "Study Deck...",
+              "accelEn": null,
+              "textEnRaw": "Study Deck...",
+              "shortcut": "/",
+              "checkable": false,
+              "handler": "self.onStudyDeck"
+            },
+            {
+              "type": "action",
+              "action": "actionCreateFiltered",
+              "ftlKey": "qt-misc-create-filtered-deck",
+              "textZh": "创建筛选牌组…",
+              "accelZh": null,
+              "textZhRaw": "创建筛选牌组…",
+              "textEn": "Create Filtered Deck...",
+              "accelEn": null,
+              "textEnRaw": "Create Filtered Deck...",
+              "shortcut": "F",
+              "checkable": false,
+              "handler": "self.onCram"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionFullDatabaseCheck",
+              "ftlKey": "qt-accel-check-database",
+              "textZh": "检查数据库",
+              "accelZh": "C",
+              "textZhRaw": "检查数据库(&C)",
+              "textEn": "Check Database",
+              "accelEn": "C",
+              "textEnRaw": "&Check Database",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.onCheckDB"
+            },
+            {
+              "type": "action",
+              "action": "actionCheckMediaDatabase",
+              "ftlKey": "qt-accel-check-media",
+              "textZh": "检查媒体",
+              "accelZh": "M",
+              "textZhRaw": "检查媒体(&M)",
+              "textEn": "Check Media",
+              "accelEn": "M",
+              "textEnRaw": "Check &Media",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.on_check_media_db"
+            },
+            {
+              "type": "action",
+              "action": "actionEmptyCards",
+              "ftlKey": "qt-misc-empty-cards",
+              "textZh": "清理空卡片…",
+              "accelZh": null,
+              "textZhRaw": "清理空卡片…",
+              "textEn": "Empty Cards...",
+              "accelEn": null,
+              "textEnRaw": "Empty Cards...",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.onEmptyCards"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionAdd_ons",
+              "ftlKey": "qt-misc-addons",
+              "textZh": "插件",
+              "accelZh": null,
+              "textZhRaw": "插件",
+              "textEn": "Add-ons",
+              "accelEn": null,
+              "textEnRaw": "Add-ons",
+              "shortcut": "Ctrl+Shift+A",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionNoteTypes",
+              "ftlKey": "qt-misc-manage-note-types",
+              "textZh": "管理笔记模板",
+              "accelZh": null,
+              "textZhRaw": "管理笔记模板",
+              "textEn": "Manage Note Types",
+              "accelEn": null,
+              "textEnRaw": "Manage Note Types",
+              "shortcut": "Ctrl+Shift+N",
+              "checkable": false,
+              "handler": "self.onNoteTypes"
+            },
+            {
+              "type": "action",
+              "action": "action_check_for_updates",
+              "ftlKey": "addons-check-for-updates",
+              "textZh": "检查更新",
+              "accelZh": null,
+              "textZhRaw": "检查更新",
+              "textEn": "Check for Updates",
+              "accelEn": null,
+              "textEnRaw": "Check for Updates",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.on_check_for_updates"
+            },
+            {
+              "type": "action",
+              "action": "actionPreferences",
+              "ftlKey": "qt-accel-preferences",
+              "textZh": "设置",
+              "accelZh": "P",
+              "textZhRaw": "设置(&P)",
+              "textEn": "Preferences",
+              "accelEn": "P",
+              "textEnRaw": "&Preferences",
+              "shortcut": "Ctrl+P",
+              "checkable": false,
+              "handler": "self.onPrefs"
+            },
+            {
+              "type": "separator"
+            }
+          ],
+          "ftlKey": "qt-accel-tools",
+          "titleZh": "工具",
+          "accelZh": "T",
+          "titleZhRaw": "工具(&T)",
+          "titleEn": "Tools",
+          "accelEn": "T",
+          "titleEnRaw": "&Tools"
+        },
+        {
+          "id": "menuqt_accel_view",
+          "titleKey": "qt_accel_view",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionFullScreen",
+              "ftlKey": "qt-accel-full-screen",
+              "textZh": "打开/关闭全屏显示",
+              "accelZh": "F",
+              "textZhRaw": "打开/关闭全屏显示(&F)",
+              "textEn": "Toggle Full Screen",
+              "accelEn": "F",
+              "textEnRaw": "Toggle &Full Screen",
+              "shortcut": "F11",
+              "checkable": false,
+              "shortcutNote": "F11 on Windows/Linux; macOS uses the standard Full Screen shortcut (set in main.py setupMenus)",
+              "handler": "self.on_toggle_full_screen"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionZoomIn",
+              "ftlKey": "qt-accel-zoom-in",
+              "textZh": "放大",
+              "accelZh": "I",
+              "textZhRaw": "放大(&I)",
+              "textEn": "Zoom In",
+              "accelEn": "I",
+              "textEnRaw": "Zoom &In",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionZoomOut",
+              "ftlKey": "qt-accel-zoom-out",
+              "textZh": "缩小",
+              "accelZh": "O",
+              "textZhRaw": "缩小(&O)",
+              "textEn": "Zoom Out",
+              "accelEn": "O",
+              "textEnRaw": "Zoom &Out",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionResetZoom",
+              "ftlKey": "qt-accel-reset-zoom",
+              "textZh": "重置缩放",
+              "accelZh": "R",
+              "textZhRaw": "重置缩放(&R)",
+              "textEn": "Reset Zoom",
+              "accelEn": "R",
+              "textEnRaw": "&Reset Zoom",
+              "shortcut": "Ctrl+0",
+              "checkable": false,
+              "handler": "lambda: self.web.setZoomFactor(1)"
+            }
+          ],
+          "ftlKey": "qt-accel-view",
+          "titleZh": "视图",
+          "accelZh": "V",
+          "titleZhRaw": "视图(&V)",
+          "titleEn": "View",
+          "accelEn": "V",
+          "titleEnRaw": "&View"
+        }
+      ]
+    },
+    "globalShortcuts": [
+      {
+        "keys": "Ctrl+:",
+        "handler": "show_debug_console"
+      },
+      {
+        "keys": "d",
+        "handler": "lambda: self.moveToState(\"deckBrowser\")"
+      },
+      {
+        "keys": "s",
+        "handler": "self.onStudyKey"
+      },
+      {
+        "keys": "a",
+        "handler": "self.onAddCard"
+      },
+      {
+        "keys": "b",
+        "handler": "self.onBrowse"
+      },
+      {
+        "keys": "t",
+        "handler": "self.onStats"
+      },
+      {
+        "keys": "Shift+t",
+        "handler": "self.onStats"
+      },
+      {
+        "keys": "y",
+        "handler": "self.on_sync_button_clicked"
+      }
+    ]
+  },
+  "browser": {
+    "menubar": {
+      "id": "menubar",
+      "menus": [
+        {
+          "id": "menuEdit",
+          "titleKey": "qt_accel_edit",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionUndo",
+              "ftlKey": "qt-accel-undo",
+              "textZh": "撤销",
+              "accelZh": "U",
+              "textZhRaw": "撤销(&U)",
+              "textEn": "Undo",
+              "accelEn": "U",
+              "textEnRaw": "&Undo",
+              "shortcut": "Ctrl+Z",
+              "checkable": false,
+              "handler": "self.undo"
+            },
+            {
+              "type": "action",
+              "action": "actionRedo",
+              "ftlKey": "qt-accel-redo",
+              "textZh": "重做",
+              "accelZh": "R",
+              "textZhRaw": "重做(&R)",
+              "textEn": "Redo",
+              "accelEn": "R",
+              "textEnRaw": "&Redo",
+              "shortcut": "Ctrl+Shift+Z",
+              "checkable": false,
+              "handler": "self.redo"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionSelectAll",
+              "ftlKey": "qt-accel-select-all",
+              "textZh": "全选",
+              "accelZh": "A",
+              "textZhRaw": "全选(&A)",
+              "textEn": "Select All",
+              "accelEn": "A",
+              "textEnRaw": "Select &All",
+              "shortcut": "Ctrl+Alt+A",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionSelectNotes",
+              "ftlKey": "qt-accel-select-notes",
+              "textZh": "选择笔记",
+              "accelZh": "N",
+              "textZhRaw": "选择笔记(&N)",
+              "textEn": "Select Notes",
+              "accelEn": "N",
+              "textEnRaw": "Select &Notes",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionInvertSelection",
+              "ftlKey": "qt-accel-invert-selection",
+              "textZh": "反向选择",
+              "accelZh": "I",
+              "textZhRaw": "反向选择(&I)",
+              "textEn": "Invert Selection",
+              "accelEn": "I",
+              "textEnRaw": "&Invert Selection",
+              "shortcut": "Ctrl+Alt+S",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionClose",
+              "ftlKey": "actions-close",
+              "textZh": "关闭",
+              "accelZh": null,
+              "textZhRaw": "关闭",
+              "textEn": "Close",
+              "accelEn": null,
+              "textEnRaw": "Close",
+              "shortcut": "Ctrl+W",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionCreateFilteredDeck",
+              "ftlKey": "qt-misc-create-filtered-deck",
+              "textZh": "创建筛选牌组…",
+              "accelZh": null,
+              "textZhRaw": "创建筛选牌组…",
+              "textEn": "Create Filtered Deck...",
+              "accelEn": null,
+              "textEnRaw": "Create Filtered Deck...",
+              "shortcut": "Ctrl+G",
+              "checkable": false,
+              "handler": null
+            }
+          ],
+          "ftlKey": "qt-accel-edit",
+          "titleZh": "编辑",
+          "accelZh": "E",
+          "titleZhRaw": "编辑(&E)",
+          "titleEn": "Edit",
+          "accelEn": "E",
+          "titleEnRaw": "&Edit"
+        },
+        {
+          "id": "menuJump",
+          "titleKey": "qt_accel_go",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionFind",
+              "ftlKey": "qt-accel-find",
+              "textZh": "查找",
+              "accelZh": "F",
+              "textZhRaw": "查找(&F)",
+              "textEn": "Find",
+              "accelEn": "F",
+              "textEnRaw": "&Find",
+              "shortcut": "Ctrl+F",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionSidebarFilter",
+              "ftlKey": "qt-accel-filter",
+              "textZh": "筛选",
+              "accelZh": "T",
+              "textZhRaw": "筛选(&T)",
+              "textEn": "Filter",
+              "accelEn": "t",
+              "textEnRaw": "Fil&ter",
+              "shortcut": "Ctrl+Shift+F",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionSidebar",
+              "ftlKey": "browsing-sidebar",
+              "textZh": "侧边栏",
+              "accelZh": null,
+              "textZhRaw": "侧边栏",
+              "textEn": "Sidebar",
+              "accelEn": null,
+              "textEnRaw": "Sidebar",
+              "shortcut": "Ctrl+Shift+R",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionNote",
+              "ftlKey": "qt-accel-note",
+              "textZh": "笔记",
+              "accelZh": "O",
+              "textZhRaw": "笔记(&O)",
+              "textEn": "Note",
+              "accelEn": "o",
+              "textEnRaw": "N&ote",
+              "shortcut": "Ctrl+Shift+N",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionCardList",
+              "ftlKey": "browsing-card-list",
+              "textZh": "卡片列表",
+              "accelZh": null,
+              "textZhRaw": "卡片列表",
+              "textEn": "Card List",
+              "accelEn": null,
+              "textEnRaw": "Card List",
+              "shortcut": "Ctrl+Shift+L",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionFirstCard",
+              "ftlKey": "browsing-first-card",
+              "textZh": "第一张卡片",
+              "accelZh": null,
+              "textZhRaw": "第一张卡片",
+              "textEn": "First Card",
+              "accelEn": null,
+              "textEnRaw": "First Card",
+              "shortcut": "Home",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionPreviousCard",
+              "ftlKey": "qt-accel-previous-card",
+              "textZh": "上一张卡片",
+              "accelZh": "P",
+              "textZhRaw": "上一张卡片(&P)",
+              "textEn": "Previous Card",
+              "accelEn": "P",
+              "textEnRaw": "&Previous Card",
+              "shortcut": "Ctrl+P",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionNextCard",
+              "ftlKey": "qt-accel-next-card",
+              "textZh": "下一张卡片",
+              "accelZh": "N",
+              "textZhRaw": "下一张卡片(&N)",
+              "textEn": "Next Card",
+              "accelEn": "N",
+              "textEnRaw": "&Next Card",
+              "shortcut": "Ctrl+N",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionLastCard",
+              "ftlKey": "browsing-last-card",
+              "textZh": "最后一张卡片",
+              "accelZh": null,
+              "textZhRaw": "最后一张卡片",
+              "textEn": "Last Card",
+              "accelEn": null,
+              "textEnRaw": "Last Card",
+              "shortcut": "End",
+              "checkable": false,
+              "handler": null
+            }
+          ],
+          "ftlKey": "qt-accel-go",
+          "titleZh": "跳转",
+          "accelZh": "G",
+          "titleZhRaw": "跳转(&G)",
+          "titleEn": "Go",
+          "accelEn": "G",
+          "titleEnRaw": "&Go"
+        },
+        {
+          "id": "menu_Help",
+          "titleKey": "qt_accel_help",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionGuide",
+              "ftlKey": "qt-accel-guide",
+              "textZh": "帮助文档",
+              "accelZh": "G",
+              "textZhRaw": "帮助文档(&G)",
+              "textEn": "Guide",
+              "accelEn": "G",
+              "textEnRaw": "&Guide",
+              "shortcut": "F1",
+              "checkable": false,
+              "handler": null
+            }
+          ],
+          "ftlKey": "qt-accel-help",
+          "titleZh": "帮助",
+          "accelZh": "H",
+          "titleZhRaw": "帮助(&H)",
+          "titleEn": "Help",
+          "accelEn": "H",
+          "titleEnRaw": "&Help"
+        },
+        {
+          "id": "menu_Cards",
+          "titleKey": "qt_accel_cards",
+          "items": [
+            {
+              "type": "submenu",
+              "id": "menuFlag",
+              "titleKey": "browsing_flag",
+              "items": [
+                {
+                  "type": "action",
+                  "action": "actionRed_Flag",
+                  "ftlKey": "actions-flag-red",
+                  "textZh": "红色",
+                  "accelZh": null,
+                  "textZhRaw": "红色",
+                  "textEn": "Red",
+                  "accelEn": null,
+                  "textEnRaw": "Red",
+                  "shortcut": "Ctrl+1",
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionOrange_Flag",
+                  "ftlKey": "actions-flag-orange",
+                  "textZh": "橙色",
+                  "accelZh": null,
+                  "textZhRaw": "橙色",
+                  "textEn": "Orange",
+                  "accelEn": null,
+                  "textEnRaw": "Orange",
+                  "shortcut": "Ctrl+2",
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionGreen_Flag",
+                  "ftlKey": "actions-flag-green",
+                  "textZh": "绿色",
+                  "accelZh": null,
+                  "textZhRaw": "绿色",
+                  "textEn": "Green",
+                  "accelEn": null,
+                  "textEnRaw": "Green",
+                  "shortcut": "Ctrl+3",
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionBlue_Flag",
+                  "ftlKey": "actions-flag-blue",
+                  "textZh": "蓝色",
+                  "accelZh": null,
+                  "textZhRaw": "蓝色",
+                  "textEn": "Blue",
+                  "accelEn": null,
+                  "textEnRaw": "Blue",
+                  "shortcut": "Ctrl+4",
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionPink_Flag",
+                  "ftlKey": "actions-flag-pink",
+                  "textZh": "粉色",
+                  "accelZh": null,
+                  "textZhRaw": "粉色",
+                  "textEn": "Pink",
+                  "accelEn": null,
+                  "textEnRaw": "Pink",
+                  "shortcut": "Ctrl+5",
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionTurquoise_Flag",
+                  "ftlKey": "actions-flag-turquoise",
+                  "textZh": "青色",
+                  "accelZh": null,
+                  "textZhRaw": "青色",
+                  "textEn": "Turquoise",
+                  "accelEn": null,
+                  "textEnRaw": "Turquoise",
+                  "shortcut": "Ctrl+6",
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionPurple_Flag",
+                  "ftlKey": "actions-flag-purple",
+                  "textZh": "紫色",
+                  "accelZh": null,
+                  "textZhRaw": "紫色",
+                  "textEn": "Purple",
+                  "accelEn": null,
+                  "textEnRaw": "Purple",
+                  "shortcut": "Ctrl+7",
+                  "checkable": true
+                }
+              ],
+              "ftlKey": "browsing-flag",
+              "titleZh": "旗标",
+              "accelZh": null,
+              "titleZhRaw": "旗标",
+              "titleEn": "Flag",
+              "accelEn": null,
+              "titleEnRaw": "Flag"
+            },
+            {
+              "type": "action",
+              "action": "actionChange_Deck",
+              "ftlKey": "browsing-change-deck2",
+              "textZh": "更改所属牌组…",
+              "accelZh": null,
+              "textZhRaw": "更改所属牌组…",
+              "textEn": "Change Deck...",
+              "accelEn": null,
+              "textEnRaw": "Change Deck...",
+              "shortcut": "Ctrl+D",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "action_set_due_date",
+              "ftlKey": "qt-accel-set-due-date",
+              "textZh": "设置到期日",
+              "accelZh": "D",
+              "textZhRaw": "设置到期日(&D)",
+              "textEn": "Set Due Date...",
+              "accelEn": "D",
+              "textEnRaw": "Set &Due Date...",
+              "shortcut": "Ctrl+Shift+D",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "action_grade_now",
+              "ftlKey": "actions-grade-now",
+              "textZh": "立即评分",
+              "accelZh": null,
+              "textZhRaw": "立即评分",
+              "textEn": "Grade Now",
+              "accelEn": null,
+              "textEnRaw": "Grade Now",
+              "shortcut": "Ctrl+Shift+G",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "action_forget",
+              "ftlKey": "qt-accel-forget",
+              "textZh": "重置",
+              "accelZh": "F",
+              "textZhRaw": "重置(&F)",
+              "textEn": "Reset",
+              "accelEn": "R",
+              "textEnRaw": "&Reset",
+              "shortcut": "Ctrl+Alt+N",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionReposition",
+              "ftlKey": "browsing-reposition",
+              "textZh": "重排位置…",
+              "accelZh": null,
+              "textZhRaw": "重排位置…",
+              "textEn": "Reposition...",
+              "accelEn": null,
+              "textEnRaw": "Reposition...",
+              "shortcut": "Ctrl+Shift+S",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionToggle_Suspend",
+              "ftlKey": "browsing-toggle-suspend",
+              "textZh": "暂停/取消暂停",
+              "accelZh": null,
+              "textZhRaw": "暂停/取消暂停",
+              "textEn": "Toggle Suspend",
+              "accelEn": null,
+              "textEnRaw": "Toggle Suspend",
+              "shortcut": "Ctrl+J",
+              "checkable": true,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "action_toggle_bury",
+              "ftlKey": "browsing-toggle-bury",
+              "textZh": "搁置/取消搁置",
+              "accelZh": null,
+              "textZhRaw": "搁置/取消搁置",
+              "textEn": "Toggle Bury",
+              "accelEn": null,
+              "textEnRaw": "Toggle Bury",
+              "shortcut": "Ctrl+Shift+J",
+              "checkable": true,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "unknown",
+              "name": "menuFlag"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "action_Info",
+              "ftlKey": "qt-accel-info",
+              "textZh": "卡片信息",
+              "accelZh": "I",
+              "textZhRaw": "卡片信息(&I)",
+              "textEn": "Info...",
+              "accelEn": "I",
+              "textEnRaw": "&Info...",
+              "shortcut": "Ctrl+Shift+I",
+              "checkable": false,
+              "handler": null
+            }
+          ],
+          "ftlKey": "qt-accel-cards",
+          "titleZh": "卡片",
+          "accelZh": "C",
+          "titleZhRaw": "卡片(&C)",
+          "titleEn": "Cards",
+          "accelEn": "C",
+          "titleEnRaw": "&Cards"
+        },
+        {
+          "id": "menu_Notes",
+          "titleKey": "qt_accel_notes",
+          "items": [
+            {
+              "type": "action",
+              "action": "actionAdd",
+              "ftlKey": "browsing-add-notes",
+              "textZh": "添加笔记…",
+              "accelZh": null,
+              "textZhRaw": "添加笔记…",
+              "textEn": "Add Notes...",
+              "accelEn": null,
+              "textEnRaw": "Add Notes...",
+              "shortcut": "Ctrl+E",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionCopy",
+              "ftlKey": "actions-create-copy",
+              "textZh": "创建副本",
+              "accelZh": null,
+              "textZhRaw": "创建副本",
+              "textEn": "Create Copy",
+              "accelEn": null,
+              "textEnRaw": "Create Copy",
+              "shortcut": "Ctrl+Alt+E",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionExport",
+              "ftlKey": "qt-accel-export-notes",
+              "textZh": "导出笔记",
+              "accelZh": "E",
+              "textZhRaw": "导出笔记(&E)",
+              "textEn": "Export Notes...",
+              "accelEn": "E",
+              "textEnRaw": "&Export Notes...",
+              "shortcut": "Ctrl+Shift+E",
+              "checkable": false,
+              "handler": "self.onExport"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionAdd_Tags",
+              "ftlKey": "browsing-add-tags2",
+              "textZh": "添加标签…",
+              "accelZh": null,
+              "textZhRaw": "添加标签…",
+              "textEn": "Add Tags...",
+              "accelEn": null,
+              "textEnRaw": "Add Tags...",
+              "shortcut": "Ctrl+Shift+A",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionRemove_Tags",
+              "ftlKey": "browsing-remove-tags",
+              "textZh": "删除标签…",
+              "accelZh": null,
+              "textZhRaw": "删除标签…",
+              "textEn": "Remove Tags...",
+              "accelEn": null,
+              "textEnRaw": "Remove Tags...",
+              "shortcut": "Ctrl+Alt+Shift+A",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionClear_Unused_Tags",
+              "ftlKey": "browsing-clear-unused-tags",
+              "textZh": "删除未使用的标签",
+              "accelZh": null,
+              "textZhRaw": "删除未使用的标签",
+              "textEn": "Clear Unused Tags",
+              "accelEn": null,
+              "textEnRaw": "Clear Unused Tags",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionToggle_Mark",
+              "ftlKey": "browsing-toggle-mark",
+              "textZh": "添加/移除标记",
+              "accelZh": null,
+              "textZhRaw": "添加/移除标记",
+              "textEn": "Toggle Mark",
+              "accelEn": null,
+              "textEnRaw": "Toggle Mark",
+              "shortcut": "Ctrl+K",
+              "checkable": true,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionChangeModel",
+              "ftlKey": "browsing-change-note-type2",
+              "textZh": "更改笔记模板…",
+              "accelZh": null,
+              "textZhRaw": "更改笔记模板…",
+              "textEn": "Change Note Type...",
+              "accelEn": null,
+              "textEnRaw": "Change Note Type...",
+              "shortcut": "Ctrl+Shift+M",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionFindDuplicates",
+              "ftlKey": "qt-accel-find-duplicates",
+              "textZh": "查找重复",
+              "accelZh": "D",
+              "textZhRaw": "查找重复(&D)",
+              "textEn": "Find Duplicates...",
+              "accelEn": "D",
+              "textEnRaw": "Find &Duplicates...",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionFindReplace",
+              "ftlKey": "qt-accel-find-and-replace",
+              "textZh": "查找并替换",
+              "accelZh": "P",
+              "textZhRaw": "查找并替换(&P)",
+              "textEn": "Find and Replace...",
+              "accelEn": "p",
+              "textEnRaw": "Find and Re&place...",
+              "shortcut": "Ctrl+Alt+F",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionManage_Note_Types",
+              "ftlKey": "browsing-manage-note-types",
+              "textZh": "管理笔记模板…",
+              "accelZh": null,
+              "textZhRaw": "管理笔记模板…",
+              "textEn": "Manage Note Types",
+              "accelEn": null,
+              "textEnRaw": "Manage Note Types",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionDelete",
+              "ftlKey": "actions-delete",
+              "textZh": "删除",
+              "accelZh": null,
+              "textZhRaw": "删除",
+              "textEn": "Delete",
+              "accelEn": null,
+              "textEnRaw": "Delete",
+              "shortcut": "Ctrl+Del",
+              "checkable": false,
+              "handler": null
+            }
+          ],
+          "ftlKey": "qt-accel-notes",
+          "titleZh": "笔记",
+          "accelZh": "N",
+          "titleZhRaw": "笔记(&N)",
+          "titleEn": "Notes",
+          "accelEn": "N",
+          "titleEnRaw": "&Notes"
+        },
+        {
+          "id": "menuqt_accel_view",
+          "titleKey": "qt_accel_view",
+          "items": [
+            {
+              "type": "submenu",
+              "id": "menuLayout",
+              "titleKey": "qt_accel_layout",
+              "items": [
+                {
+                  "type": "action",
+                  "action": "actionLayoutAuto",
+                  "ftlKey": "qt-accel-layout-auto",
+                  "textZh": "自动",
+                  "accelZh": "A",
+                  "textZhRaw": "自动(&A)",
+                  "textEn": "Auto",
+                  "accelEn": "A",
+                  "textEnRaw": "&Auto",
+                  "shortcut": null,
+                  "checkable": true
+                },
+                {
+                  "type": "separator"
+                },
+                {
+                  "type": "action",
+                  "action": "actionLayoutVertical",
+                  "ftlKey": "qt-accel-layout-vertical",
+                  "textZh": "垂直",
+                  "accelZh": "V",
+                  "textZhRaw": "垂直(&V)",
+                  "textEn": "Vertical",
+                  "accelEn": "V",
+                  "textEnRaw": "&Vertical",
+                  "shortcut": null,
+                  "checkable": true
+                },
+                {
+                  "type": "action",
+                  "action": "actionLayoutHorizontal",
+                  "ftlKey": "qt-accel-layout-horizontal",
+                  "textZh": "水平",
+                  "accelZh": "H",
+                  "textZhRaw": "水平(&H)",
+                  "textEn": "Horizontal",
+                  "accelEn": "H",
+                  "textEnRaw": "&Horizontal",
+                  "shortcut": null,
+                  "checkable": true
+                }
+              ],
+              "ftlKey": "qt-accel-layout",
+              "titleZh": "布局",
+              "accelZh": "L",
+              "titleZhRaw": "布局(&L)",
+              "titleEn": "Layout",
+              "accelEn": "L",
+              "titleEnRaw": "&Layout"
+            },
+            {
+              "type": "action",
+              "action": "action_toggle_mode",
+              "ftlKey": "browsing-toggle-showing-cards-notes",
+              "textZh": "切换显示卡片/笔记",
+              "accelZh": null,
+              "textZhRaw": "切换显示卡片/笔记",
+              "textEn": "Toggle Cards/Notes",
+              "accelEn": null,
+              "textEnRaw": "Toggle Cards/Notes",
+              "shortcut": "Ctrl+Alt+T",
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionFullScreen",
+              "ftlKey": "qt-accel-full-screen",
+              "textZh": "打开/关闭全屏显示",
+              "accelZh": "F",
+              "textZhRaw": "打开/关闭全屏显示(&F)",
+              "textEn": "Toggle Full Screen",
+              "accelEn": "F",
+              "textEnRaw": "Toggle &Full Screen",
+              "shortcut": null,
+              "checkable": false,
+              "handler": "self.on_toggle_full_screen"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionToggleSidebar",
+              "ftlKey": "qt-accel-toggle-sidebar",
+              "textZh": "显示/隐藏侧边栏",
+              "accelZh": null,
+              "textZhRaw": "显示/隐藏侧边栏",
+              "textEn": "Toggle Sidebar",
+              "accelEn": null,
+              "textEnRaw": "Toggle Sidebar",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "action",
+              "action": "actionZoomIn",
+              "ftlKey": "qt-accel-zoom-editor-in",
+              "textZh": "放大编辑器",
+              "accelZh": "I",
+              "textZhRaw": "放大编辑器(&I)",
+              "textEn": "Zoom Editor In",
+              "accelEn": "I",
+              "textEnRaw": "Zoom Editor &In",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionZoomOut",
+              "ftlKey": "qt-accel-zoom-editor-out",
+              "textZh": "缩小编辑器",
+              "accelZh": "O",
+              "textZhRaw": "缩小编辑器(&O)",
+              "textEn": "Zoom Editor Out",
+              "accelEn": "O",
+              "textEnRaw": "Zoom Editor &Out",
+              "shortcut": null,
+              "checkable": false,
+              "handler": null
+            },
+            {
+              "type": "action",
+              "action": "actionResetZoom",
+              "ftlKey": "qt-accel-reset-zoom",
+              "textZh": "重置缩放",
+              "accelZh": "R",
+              "textZhRaw": "重置缩放(&R)",
+              "textEn": "Reset Zoom",
+              "accelEn": "R",
+              "textEnRaw": "&Reset Zoom",
+              "shortcut": "Ctrl+0",
+              "checkable": false,
+              "handler": "lambda: self.web.setZoomFactor(1)"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "unknown",
+              "name": "menuLayout"
+            }
+          ],
+          "ftlKey": "qt-accel-view",
+          "titleZh": "视图",
+          "accelZh": "V",
+          "titleZhRaw": "视图(&V)",
+          "titleEn": "View",
+          "accelEn": "V",
+          "titleEnRaw": "&View"
+        }
+      ]
+    }
+  },
+  "reviewerShortcuts": [
+    {
+      "key": "e",
+      "handler": "self.mw.onEditCurrent"
+    },
+    {
+      "key": " ",
+      "handler": "self.onEnterKey"
+    },
+    {
+      "key": "m",
+      "handler": "self.showContextMenu"
+    },
+    {
+      "key": "r",
+      "handler": "self.replayAudio"
+    },
+    {
+      "key": "*",
+      "handler": "self.toggle_mark_on_current_note"
+    },
+    {
+      "key": "=",
+      "handler": "self.bury_current_note"
+    },
+    {
+      "key": "-",
+      "handler": "self.bury_current_card"
+    },
+    {
+      "key": "!",
+      "handler": "self.suspend_current_note"
+    },
+    {
+      "key": "@",
+      "handler": "self.suspend_current_card"
+    },
+    {
+      "key": "Ctrl+Alt+N",
+      "handler": "self.forget_current_card"
+    },
+    {
+      "key": "Ctrl+Alt+E",
+      "handler": "self.on_create_copy"
+    },
+    {
+      "key": "Ctrl+Shift+D",
+      "handler": "self.on_set_due"
+    },
+    {
+      "key": "v",
+      "handler": "self.onReplayRecorded"
+    },
+    {
+      "key": "Shift+v",
+      "handler": "self.onRecordVoice"
+    },
+    {
+      "key": "o",
+      "handler": "self.onOptions"
+    },
+    {
+      "key": "i",
+      "handler": "self.on_card_info"
+    },
+    {
+      "key": "Ctrl+Alt+i",
+      "handler": "self.on_previous_card_info"
+    },
+    {
+      "key": "u",
+      "handler": "self.mw.undo"
+    },
+    {
+      "key": "5",
+      "handler": "self.on_pause_audio"
+    },
+    {
+      "key": "6",
+      "handler": "self.on_seek_backward"
+    },
+    {
+      "key": "7",
+      "handler": "self.on_seek_forward"
+    },
+    {
+      "key": "Shift+A",
+      "handler": "self.toggle_auto_advance"
+    },
+    {
+      "key": "Qt.Key.Key_Return",
+      "handler": "self.onEnterKey"
+    },
+    {
+      "key": "Qt.Key.Key_Enter",
+      "handler": "self.onEnterKey"
+    },
+    {
+      "key": "Qt.Key.Key_F5",
+      "handler": "self.replayAudio"
+    },
+    {
+      "key": "1/2/3/4 (configurable answer keys)",
+      "handler": "self._answerCard(ease)"
+    }
+  ],
+  "actionHandlers": {
+    "actionImport": "self.onImport",
+    "actionExport": "self.onExport",
+    "action_create_backup": "self.on_create_backup_now",
+    "action_open_backup": "self.onOpenBackup",
+    "actionExit": "self.close",
+    "actionDocumentation": "self.onDocumentation",
+    "actionDonate": "self.onDonate",
+    "actionAbout": "self.onAbout",
+    "actionUndo": "self.undo",
+    "actionRedo": "self.redo",
+    "actionFullDatabaseCheck": "self.onCheckDB",
+    "actionCheckMediaDatabase": "self.on_check_media_db",
+    "actionStudyDeck": "self.onStudyDeck",
+    "actionCreateFiltered": "self.onCram",
+    "actionEmptyCards": "self.onEmptyCards",
+    "actionNoteTypes": "self.onNoteTypes",
+    "action_check_for_updates": "self.on_check_for_updates",
+    "actionPreferences": "self.onPrefs",
+    "actionResetZoom": "lambda: self.web.setZoomFactor(1)",
+    "actionFullScreen": "self.on_toggle_full_screen"
+  }
+}

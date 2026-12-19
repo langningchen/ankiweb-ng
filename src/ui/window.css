@@ -1,0 +1,73 @@
+/* Modal dialog container. Anki's internal dialog content only: no simulated OS
+ * caption bar, close button or dragging. The browser is the windowing system. */
+
+.ui-dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+}
+
+.ui-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-bg);
+    animation: anki-fade-in 120ms ease-out;
+}
+
+.ui-window {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    color: var(--fg);
+    background: var(--dialog-bg);
+    border: 1px solid var(--dialog-border);
+    border-radius: 7px;
+    box-shadow: var(--dialog-shadow), 0 0 0 1px var(--dialog-inner-border) inset;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    overflow: hidden;
+    outline: none;
+}
+
+.ui-dialog {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    z-index: 1;
+    border-radius: 0;
+    animation: anki-dialog-in 120ms ease-out;
+}
+
+@keyframes anki-dialog-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.ui-window__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 16px;
+    background: var(--dialog-content-bg);
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.ui-window__footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 6px 14px 12px;
+    background: var(--dialog-content-bg);
+    -webkit-user-select: none;
+    user-select: none;
+}

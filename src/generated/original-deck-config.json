@@ -1,0 +1,132 @@
+{
+  "source": "core/rslib/src/deckconfig/mod.rs DEFAULT_DECK_CONFIG_INNER + impl Default for DeckConfig",
+  "defaults": {
+    "learnSteps": [
+      1.0,
+      10.0
+    ],
+    "relearnSteps": [
+      10.0
+    ],
+    "newPerDay": 20,
+    "reviewsPerDay": 200,
+    "newPerDayMinimum": 0,
+    "initialEase": 2.5,
+    "easyMultiplier": 1.3,
+    "hardMultiplier": 1.2,
+    "lapseMultiplier": 0.0,
+    "intervalMultiplier": 1.0,
+    "maximumReviewInterval": 36500,
+    "minimumLapseInterval": 1,
+    "graduatingIntervalGood": 1,
+    "graduatingIntervalEasy": 4,
+    "newCardInsertOrder": "NEW_CARD_INSERT_ORDER_DUE",
+    "newCardGatherPriority": "NEW_CARD_GATHER_PRIORITY_DECK",
+    "newCardSortOrder": "NEW_CARD_SORT_ORDER_TEMPLATE",
+    "reviewOrder": "REVIEW_CARD_ORDER_DAY",
+    "newMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+    "interdayLearningMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+    "leechAction": "LEECH_ACTION_TAG_ONLY",
+    "leechThreshold": 8,
+    "disableAutoplay": false,
+    "capAnswerTimeToSecs": 60,
+    "showTimer": false,
+    "stopTimerOnAnswer": false,
+    "secondsToShowQuestion": 0.0,
+    "secondsToShowAnswer": 0.0,
+    "questionAction": "QUESTION_ACTION_SHOW_ANSWER",
+    "answerAction": "ANSWER_ACTION_BURY_CARD",
+    "waitForAudio": true,
+    "skipQuestionWhenReplayingAnswer": false,
+    "buryNew": false,
+    "buryReviews": false,
+    "buryInterdayLearning": false,
+    "fsrsParams4": [],
+    "fsrsParams5": [],
+    "fsrsParams6": [],
+    "desiredRetention": 0.9,
+    "other": [],
+    "historicalRetention": 0.9,
+    "paramSearch": "",
+    "ignoreRevlogsBeforeDate": "",
+    "easyDaysPercentages": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "note": "Steps are minutes; enum defaults are variant names (e.g. NewCardInsertOrder::Due, ReviewMix::MixWithReviews) and need mapping to your numeric enum values.",
+  "ours": {
+    "source": "src/features/options/data.ts DEFAULT_DECK_CONFIG",
+    "defaults": {
+      "learnSteps": [
+        1,
+        10
+      ],
+      "relearnSteps": [
+        10
+      ],
+      "fsrsParams_4": [],
+      "fsrsParams_5": [],
+      "fsrsParams_6": [],
+      "newPerDay": 20,
+      "reviewsPerDay": 200,
+      "newPerDayMinimum": 0,
+      "initialEase": 2.5,
+      "easyMultiplier": 1.3,
+      "hardMultiplier": 1.2,
+      "lapseMultiplier": 0,
+      "intervalMultiplier": 1,
+      "maximumReviewInterval": 36500,
+      "minimumLapseInterval": 1,
+      "graduatingIntervalGood": 1,
+      "graduatingIntervalEasy": 4,
+      "newCardInsertOrder": "NEW_CARD_INSERT_ORDER_DUE",
+      "newCardGatherPriority": "NEW_CARD_GATHER_PRIORITY_DECK",
+      "newCardSortOrder": "NEW_CARD_SORT_ORDER_TEMPLATE",
+      "newMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+      "reviewOrder": "REVIEW_CARD_ORDER_DAY",
+      "interdayLearningMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+      "leechAction": "LEECH_ACTION_TAG_ONLY",
+      "leechThreshold": 8,
+      "disableAutoplay": false,
+      "capAnswerTimeToSecs": 60,
+      "showTimer": false,
+      "stopTimerOnAnswer": false,
+      "secondsToShowQuestion": 0,
+      "secondsToShowAnswer": 0,
+      "questionAction": "QUESTION_ACTION_SHOW_ANSWER",
+      "answerAction": "ANSWER_ACTION_BURY_CARD",
+      "waitForAudio": true,
+      "skipQuestionWhenReplayingAnswer": false,
+      "buryNew": false,
+      "buryReviews": false,
+      "buryInterdayLearning": false,
+      "desiredRetention": 0.9,
+      "ignoreRevlogsBeforeDate": "",
+      "easyDaysPercentages": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "historicalRetention": 0.9,
+      "paramSearch": ""
+    }
+  },
+  "comparison": [
+    {
+      "field": "other",
+      "official": [],
+      "ours": null,
+      "status": "missing-in-src"
+    }
+  ]
+}

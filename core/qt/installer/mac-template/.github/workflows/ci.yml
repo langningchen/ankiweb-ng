@@ -1,0 +1,49 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_call:
+
+# Cancel active CI runs for a PR before starting another run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_COLOR: "1"
+
+jobs:
+  pre-commit:
+    name: Pre-commit checks
+    uses: beeware/.github/.github/workflows/pre-commit-run.yml@main
+    with:
+      pre-commit-source: pre-commit
+
+  verify-apps:
+    name: Build apps
+    needs: pre-commit
+    uses: beeware/.github/.github/workflows/app-build-verify.yml@main
+    with:
+      python-version: ${{ matrix.python-version }}
+      runner-os: macos-26
+      framework: ${{ matrix.framework }}
+      target-platform: macOS
+      target-format: app
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: [ "3.11", "3.12", "3.13", "3.14", "3.15", "3.16" ]
+        framework: [ "toga", "pyside6", "console" ]
+        exclude:
+          # PySide6 hasn't published 3.16 wheels yet.
+          - python-version: "3.16"
+            framework: pyside6

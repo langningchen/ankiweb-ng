@@ -1,0 +1,1364 @@
+/* Transfer dialogs: export, import, media check and backup. */
+
+.transfer-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.transfer-paragraph {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--fg);
+}
+
+/* ---- Form rows ----------------------------------------------------------- */
+.transfer-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    width: 100%;
+}
+
+.transfer-row__label {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--fg);
+}
+
+.transfer-row__label--bold {
+    font-weight: 600;
+}
+
+.transfer-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+}
+
+.transfer-section__title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+}
+
+.transfer-options {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    align-items: stretch;
+    min-width: 0;
+    width: 100%;
+}
+
+.transfer-options > .ui-check {
+    align-self: flex-start;
+}
+
+.transfer-subsection {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    width: 100%;
+    padding-top: 8px;
+    margin-top: 1px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.transfer-subsection__title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+}
+
+.transfer-hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--fg-subtle);
+}
+
+/* ---- Progress / loading -------------------------------------------------- */
+.transfer-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--fg-subtle);
+}
+
+.transfer-spinner {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.6px solid rgba(20, 20, 20, 0.18);
+    border-top-color: var(--accent);
+    animation: transfer-spin 0.8s linear infinite;
+    box-sizing: border-box;
+}
+
+.transfer-spinner--lg {
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+}
+
+@keyframes transfer-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.transfer-pane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 160px;
+    padding: 32px 16px;
+    font-size: 12px;
+    color: var(--fg-subtle);
+}
+
+/* ---- Banners ------------------------------------------------------------- */
+.transfer-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 1.55;
+    min-width: 0;
+}
+
+.transfer-banner__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    margin-top: 1px;
+}
+
+.transfer-banner__text {
+    min-width: 0;
+    word-break: break-word;
+    white-space: pre-line;
+}
+
+.transfer-banner--error {
+    background: #fdeceb;
+    border-color: #f2c3bf;
+    color: #8a1c14;
+}
+
+.transfer-banner--success {
+    background: #eaf6ed;
+    border-color: #bfe3c8;
+    color: #14622b;
+}
+
+.transfer-banner--warning {
+    background: #fff7e0;
+    border-color: #f2dd9e;
+    color: #6f5100;
+}
+
+.transfer-banner--info {
+    background: var(--canvas-dim);
+    border-color: var(--border-subtle);
+    color: var(--fg-subtle);
+}
+
+/* ---- Import file picker -------------------------------------------------- */
+.transfer-file-picker {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px dashed var(--control-border-strong);
+    border-radius: 6px;
+    background: var(--canvas-overlay);
+    min-width: 0;
+}
+
+.transfer-file-picker.is-dragover {
+    border-color: var(--accent);
+    background: var(--accent-softer);
+}
+
+.transfer-file-input {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.transfer-file-info {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+.transfer-file-name {
+    font-size: 12px;
+    color: var(--fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.transfer-file-placeholder {
+    font-size: 12px;
+    color: var(--fg-subtle);
+}
+
+.transfer-file-meta {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--fg-subtle);
+}
+
+.transfer-file-picker .transfer-hint {
+    flex: 1 1 100%;
+}
+
+/* ---- Import result ------------------------------------------------------- */
+.transfer-result {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.transfer-result__title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #14622b;
+}
+
+.transfer-result__note {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--fg);
+}
+
+.transfer-summary {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--fg);
+}
+
+.transfer-summary li {
+    position: relative;
+    padding-left: 12px;
+}
+
+.transfer-summary li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 7px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.transfer-log {
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--canvas-overlay);
+    padding: 6px 9px;
+    font-size: 11.5px;
+    min-width: 0;
+}
+
+.transfer-log summary {
+    cursor: pointer;
+    color: var(--fg-subtle);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.transfer-log__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.transfer-log__group-title {
+    font-weight: 600;
+    color: var(--fg);
+    margin-bottom: 2px;
+}
+
+.transfer-log__items {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 96px;
+    overflow: auto;
+    color: var(--fg);
+}
+
+.transfer-log__items li {
+    word-break: break-word;
+}
+
+/* ---- Media check dialog -------------------------------------------------- */
+.ui-window__body.transfer-body--media {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.transfer-media {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+.transfer-media__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+}
+
+.transfer-media__summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.transfer-media__retry {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.transfer-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: var(--canvas-overlay);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--fg);
+    white-space: nowrap;
+}
+
+.transfer-stat--warn {
+    background: #fff7e0;
+    border-color: #f2dd9e;
+    color: #6f5100;
+}
+
+.transfer-stat--danger {
+    background: #fdeceb;
+    border-color: #f2c3bf;
+    color: #8a1c14;
+}
+
+.transfer-report {
+    flex: 1 1 auto;
+    min-height: 120px;
+    margin: 0;
+    padding: 9px 11px;
+    overflow: auto;
+    background: var(--canvas-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--fg);
+    white-space: pre-wrap;
+    word-break: break-word;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.transfer-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid #f2dd9e;
+    border-radius: 5px;
+    background: #fff7e0;
+    flex: 0 0 auto;
+}
+
+.transfer-confirm__text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5c4200;
+}
+
+.transfer-confirm__hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #6f5100;
+}
+
+.transfer-confirm__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+/* ---- Dialog footers ------------------------------------------------------ */
+.transfer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+.transfer-footer__left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.transfer-footer__right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+/* ---- Backup dialog ------------------------------------------------------- */
+.transfer-backup-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--canvas-overlay);
+    min-width: 0;
+}
+
+.transfer-backup-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.transfer-backup-card__name {
+    font-size: 12px;
+    color: var(--fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.transfer-backup-card__meta {
+    font-size: 11px;
+    color: var(--fg-subtle);
+}
+
+/* ---- Dark theme adjustments --------------------------------------------- */
+:root[data-theme="dark"] .transfer-banner--error,
+:root[data-theme="dark"] .transfer-stat--danger {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+}
+
+:root[data-theme="dark"] .transfer-banner--success,
+:root[data-theme="dark"] .transfer-result__title {
+    color: #86efac;
+}
+
+:root[data-theme="dark"] .transfer-banner--success {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.35);
+}
+
+:root[data-theme="dark"] .transfer-banner--warning,
+:root[data-theme="dark"] .transfer-stat--warn {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(234, 179, 8, 0.35);
+    color: #fde68a;
+}
+
+:root[data-theme="dark"] .transfer-confirm {
+    background: rgba(234, 179, 8, 0.12);
+    border-color: rgba(234, 179, 8, 0.35);
+}
+
+:root[data-theme="dark"] .transfer-confirm__text,
+:root[data-theme="dark"] .transfer-confirm__hint {
+    color: #fde68a;
+}
+
+/* ---- CSV / text import --------------------------------------------------- */
+.transfer-csv {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.transfer-csv__refreshing {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.transfer-csv-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    padding: 12px 14px;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(20, 20, 20, 0.07);
+}
+
+.transfer-csv-card__title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--fg);
+}
+
+.transfer-csv .transfer-row {
+    grid-template-columns: 108px minmax(0, 1fr);
+}
+
+.transfer-csv__checks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+}
+
+.transfer-csv__preview-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 2px;
+}
+
+.transfer-csv__sublabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+}
+
+.transfer-csv__preview {
+    overflow: auto;
+    max-height: 176px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--canvas-inset);
+    min-width: 0;
+}
+
+.transfer-csv__table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--fg);
+}
+
+.transfer-csv__table th,
+.transfer-csv__table td {
+    max-width: 190px;
+    padding: 3px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    border: 1px solid var(--border-subtle);
+}
+
+.transfer-csv__table th {
+    background: var(--canvas-dim);
+    color: var(--fg);
+    font-weight: 600;
+    text-align: center;
+}
+
+.transfer-csv__table tbody tr:nth-child(even) {
+    background: var(--canvas-dim);
+}
+
+.transfer-csv__mapping {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.transfer-csv__field-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.transfer-csv__retry {
+    display: flex;
+    justify-content: flex-start;
+}
+
+/* ---- Additional dark theme rules ---------------------------------------- */
+:root[data-theme="dark"] .transfer-spinner {
+    border-color: rgba(255, 255, 255, 0.22);
+    border-top-color: var(--accent);
+}
+
+:root[data-theme="dark"] .transfer-csv-card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .transfer-csv__table th {
+    background: var(--canvas-elevated);
+}
+
+
+/* ==========================================================================
+ * 26.11 import page (800x800 client area) and export dialog (550x200)
+ * Reference: docs/reference/screenshots/15-import-options*.png, 16-export.png
+ * Official implementation: core/ts/routes/import-csv, import-anki-package,
+ * import-page; core/qt/aqt/forms/exporting.ui; core/qt/aqt/import_export/.
+ * ========================================================================== */
+
+.ui-dialog.transfer-page-dialog {
+    background: var(--canvas);
+    border-color: var(--border-subtle);
+}
+
+.ui-window__body.transfer-page-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    background: var(--canvas);
+    color: var(--fg);
+}
+
+.transfer-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    background: var(--canvas);
+    color: var(--fg);
+    font-size: 13px;
+}
+
+.transfer-page__header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    padding: 4px 40px 4px 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--canvas);
+    box-sizing: border-box;
+}
+
+.transfer-page__filename {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+}
+
+.transfer-page__encoding {
+    flex: 0 0 auto;
+    font-size: 12px;
+    color: var(--fg-subtle);
+    white-space: nowrap;
+}
+
+.transfer-page__actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.transfer-page__actions .ui-btn {
+    min-height: 30px;
+    padding: 4px 15px;
+    font-size: 13px;
+    border-radius: 5px;
+}
+
+.transfer-page__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 12px 40px 16px;
+    box-sizing: border-box;
+}
+
+.transfer-page-dialog:not(.is-page) .transfer-page__header {
+    padding: 4px 16px;
+    min-height: 40px;
+}
+
+.transfer-page-dialog:not(.is-page) .transfer-page__scroll {
+    padding: 14px 16px 16px;
+    gap: 12px;
+}
+
+/* ---- Import cards (TitledContainer) ------------------------------------- */
+.transfer-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 28px 10px 18px;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+}
+
+.transfer-card--confirm {
+    padding: 16px 18px;
+}
+
+.transfer-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+}
+
+.transfer-card__title {
+    min-width: 0;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--fg);
+}
+
+.transfer-help {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: #555555;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+    user-select: none;
+}
+
+/* Rows inside the import page: 7/13 label, 6/13 control (EnumSelectorRow). */
+.transfer-page .transfer-row,
+.transfer-page .transfer-switch-row {
+    display: grid;
+    grid-template-columns: 7fr 6fr;
+    align-items: center;
+    gap: 0;
+    min-height: 30px;
+    margin: 0 0 7px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.transfer-page .transfer-row:last-child,
+.transfer-page .transfer-switch-row:last-child {
+    margin-bottom: 0;
+}
+
+.transfer-page .transfer-row__label {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fg);
+    padding-right: 8px;
+}
+
+.transfer-page .transfer-row--end > :last-child {
+    justify-self: end;
+}
+
+.transfer-page .transfer-row--compact {
+    min-height: 24px;
+    margin-bottom: 6px;
+}
+
+.transfer-page .ui-select {
+    min-width: 0;
+    width: 100%;
+}
+
+.transfer-page .ui-select__control {
+    height: 30px;
+    padding: 4px 26px 4px 8px;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.transfer-page .ui-input {
+    height: 32px;
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.transfer-hint--indent {
+    padding-left: 8px;
+    margin: -4px 0 8px;
+}
+
+.transfer-tag-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+}
+
+.transfer-tag-icon {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    width: 15px;
+    height: 15px;
+    transform: translateY(-50%);
+    color: var(--fg);
+    pointer-events: none;
+}
+
+.transfer-tag-input .ui-input {
+    padding-left: 30px;
+}
+
+.transfer-csv {
+    gap: 20px;
+}
+
+.transfer-csv__refreshing {
+    padding: 0 2px;
+}
+
+.transfer-csv__meta {
+    display: flex;
+    justify-content: flex-end;
+    margin: 2px 0 4px;
+}
+
+/* Preview table (core/ts/routes/import-csv/Preview.svelte). */
+.transfer-csv__preview {
+    max-height: none;
+    overflow: auto;
+    margin: 0 0 4px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+.transfer-csv__table {
+    width: auto;
+    min-width: 0;
+    border-collapse: collapse;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--fg);
+}
+
+.transfer-csv__table th,
+.transfer-csv__table td {
+    max-width: 15em;
+    padding: 4px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: 1px solid var(--border-subtle);
+}
+
+.transfer-csv__table th {
+    background: var(--border);
+    color: var(--fg);
+    font-weight: 600;
+    text-align: center;
+}
+
+.transfer-csv__table tbody tr:nth-child(even) {
+    background: var(--canvas);
+}
+
+/* Switches (SwitchRow / Switch.svelte). */
+.transfer-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 40px;
+    height: 22px;
+    flex: 0 0 auto;
+    justify-self: end;
+    vertical-align: middle;
+}
+
+.transfer-switch__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    z-index: 1;
+    cursor: default;
+}
+
+.transfer-switch__track {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--control-border);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    transition: background-color 0.12s ease;
+}
+
+.transfer-switch.is-on .transfer-switch__track {
+    background: var(--accent);
+}
+
+.transfer-switch__thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.12s ease;
+}
+
+.transfer-switch.is-on .transfer-switch__thumb {
+    transform: translateX(18px);
+}
+
+.transfer-switch.is-disabled {
+    opacity: 0.55;
+}
+
+.transfer-page .transfer-switch:focus-within {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+    border-radius: 11px;
+}
+
+.transfer-details {
+    margin-top: 4px;
+}
+
+.transfer-details > summary {
+    cursor: pointer;
+    padding: 4px 0;
+    font-size: 13px;
+    color: var(--fg);
+    user-select: none;
+}
+
+.transfer-details__body {
+    display: flex;
+    flex-direction: column;
+    padding-top: 6px;
+}
+
+/* Result page inside the 800x800 import page. */
+.transfer-page .transfer-result {
+    padding: 16px 20px 18px;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+}
+
+.transfer-page .transfer-result__title {
+    font-size: 15px;
+}
+
+/* ---- Export dialog (forms/exporting.ui, 550x200) ------------------------ */
+.ui-dialog.transfer-export-dialog {
+    min-height: 200px;
+    background: var(--canvas);
+    border-color: var(--border-subtle);
+}
+
+.transfer-export-dialog .ui-window__body {
+    padding: 8px 16px 0;
+    background: var(--canvas);
+    overflow: auto;
+}
+
+.transfer-export-dialog .ui-window__footer {
+    padding: 6px 15px 10px;
+    gap: 10px;
+    background: var(--canvas);
+}
+
+.transfer-export-dialog .ui-window__footer .ui-btn {
+    min-height: 30px;
+    padding: 4px 15px;
+    font-size: 13px;
+}
+
+.transfer-export {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fg);
+    font-size: 13px;
+}
+
+.transfer-export__row {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 4px;
+    min-width: 0;
+}
+
+.transfer-export__label {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fg);
+}
+
+.transfer-export__row .ui-select {
+    min-width: 0;
+    width: 100%;
+}
+
+.transfer-export .ui-select__control {
+    height: 30px;
+    padding: 4px 26px 4px 8px;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.transfer-export__options {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-top: 10px;
+}
+
+.transfer-export .ui-check {
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 24px;
+}
+
+.transfer-export .ui-check__box {
+    width: 16px;
+    height: 16px;
+    margin-top: 0;
+}
+
+.transfer-export .ui-check__input {
+    width: 16px;
+    height: 16px;
+    top: 4px;
+}
+
+.transfer-export .transfer-progress,
+.transfer-export .transfer-banner {
+    margin-top: 6px;
+}
+
+/* ---- Media check report (QPlainTextEdit, no wrap) ------------------------ */
+.transfer-report {
+    font-family: var(--font-mono);
+    white-space: pre;
+    word-break: normal;
+    line-height: 1.55;
+    border-radius: 4px;
+}
+
+/* ---- Dark theme adjustments for the new page layout ---------------------- */
+:root[data-theme="dark"] .transfer-card,
+:root[data-theme="dark"] .transfer-page .transfer-result {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .transfer-card__head {
+    border-bottom-color: var(--border);
+}
+
+:root[data-theme="dark"] .transfer-help {
+    background: var(--fg-subtle);
+    color: #1f1f1f;
+}
+
+:root[data-theme="dark"] .transfer-switch__track {
+    background: #4a4a4a;
+}
+
+:root[data-theme="dark"] .transfer-csv__table th {
+    background: var(--border-subtle);
+}
+
+:root[data-theme="dark"] .transfer-csv__table tbody tr:nth-child(even) {
+    background: var(--canvas-dim);
+}
+
+:root[data-theme="dark"] .ui-dialog.transfer-page-dialog,
+:root[data-theme="dark"] .ui-dialog.transfer-export-dialog {
+    border-color: var(--border);
+}
+
+/* ==========================================================================
+ * Full-viewport phase: dialogs respond to the browser window. Import/result
+ * use the available space; smaller dialogs stay at natural width with a
+ * 95vw / 92vh cap and internal scrolling.
+ * ========================================================================== */
+
+.ui-dialog.transfer-page-dialog,
+.ui-dialog.transfer-export-dialog,
+.ui-dialog.transfer-media-dialog,
+.ui-dialog.transfer-backup-dialog {
+    max-width: min(95vw, calc(100vw - 24px));
+    max-height: min(92vh, calc(100vh - 24px));
+}
+
+/* Import page: stretch cards and preview/result tables to the page width. */
+.transfer-page .transfer-csv__preview {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(420px, 42vh);
+    overflow: auto;
+}
+
+.transfer-page .transfer-csv__table {
+    width: 100%;
+}
+
+.transfer-page .transfer-csv__table th,
+.transfer-page .transfer-csv__table td {
+    max-width: none;
+}
+
+.transfer-page .transfer-csv-card,
+.transfer-page .transfer-csv {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Result page: Overview card + Details card filling the remaining height. */
+.transfer-page .transfer-result {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.transfer-page .transfer-result > .transfer-card {
+    flex: 0 0 auto;
+}
+
+.transfer-result__title {
+    margin-bottom: 6px;
+}
+
+.transfer-result__note {
+    margin: 0 0 6px;
+}
+
+.transfer-result__details {
+    flex: 1 1 auto !important;
+    min-height: 220px;
+}
+
+.transfer-result__table-wrap {
+    flex: 1 1 auto;
+    min-height: 140px;
+    overflow: auto;
+    margin-top: 2px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--canvas-overlay);
+}
+
+.transfer-result__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--fg);
+}
+
+.transfer-result__table th,
+.transfer-result__table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.transfer-result__table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--canvas-elevated);
+    font-weight: 600;
+}
+
+.transfer-result__table tr {
+    height: 40px;
+}
+
+.transfer-result__table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.transfer-result__idx {
+    width: 3em;
+    text-align: center !important;
+    color: var(--fg-subtle);
+    white-space: nowrap;
+}
+
+.transfer-result__status {
+    width: 5.5em;
+    text-align: center !important;
+    white-space: nowrap;
+    cursor: help;
+}
+
+.transfer-result__fields {
+    width: 100%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: help;
+}
+
+/* Smaller windows: tighten the page gutters and card typography. */
+@media (max-width: 760px) {
+    .transfer-page__header {
+        padding: 4px 16px;
+        min-height: 40px;
+    }
+
+    .transfer-page__scroll {
+        padding: 12px 16px 20px;
+        gap: 16px;
+    }
+
+    .transfer-page .transfer-row,
+    .transfer-page .transfer-switch-row {
+        grid-template-columns: minmax(120px, 7fr) minmax(0, 6fr);
+    }
+
+    .transfer-card {
+        padding: 14px 16px;
+        border-radius: 8px;
+    }
+
+    .transfer-card__title {
+        font-size: 22px;
+    }
+
+    .transfer-csv {
+        gap: 16px;
+    }
+
+    .transfer-result {
+        gap: 16px !important;
+    }
+}
+
+:root[data-theme="dark"] .transfer-result__table th {
+    background: var(--canvas-elevated);
+}
+
+:root[data-theme="dark"] .transfer-result__table-wrap {
+    background: var(--canvas);
+}

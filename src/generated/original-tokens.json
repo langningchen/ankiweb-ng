@@ -1,0 +1,557 @@
+{
+  "source": "core/ts/lib/sass/_color-palette.scss + _vars.scss + buttons.scss",
+  "props": {
+    "font.size": {
+      "raw": "15px",
+      "value": "15px",
+      "resolved": false
+    },
+    "border-radius": {
+      "raw": "5px",
+      "value": "5px",
+      "resolved": false
+    },
+    "border-radius.medium": {
+      "raw": "12px",
+      "value": "12px",
+      "resolved": false
+    },
+    "border-radius.large": {
+      "raw": "15px",
+      "value": "15px",
+      "resolved": false
+    },
+    "transition": {
+      "raw": "180ms",
+      "value": "180ms",
+      "resolved": false
+    },
+    "transition.medium": {
+      "raw": "500ms",
+      "value": "500ms",
+      "resolved": false
+    },
+    "transition.slow": {
+      "raw": "1000ms",
+      "value": "1000ms",
+      "resolved": false
+    },
+    "blur": {
+      "raw": "20px",
+      "value": "20px",
+      "resolved": false
+    }
+  },
+  "colors": {
+    "fg.light": {
+      "raw": "palette(darkgray, 9)",
+      "value": "#020202",
+      "resolved": true
+    },
+    "fg.dark": {
+      "raw": "palette(lightgray, 0)",
+      "value": "#fcfcfc",
+      "resolved": true
+    },
+    "fg.subtle.light": {
+      "raw": "palette(darkgray, 0)",
+      "value": "#737373",
+      "resolved": true
+    },
+    "fg.subtle.dark": {
+      "raw": "palette(lightgray, 9)",
+      "value": "#858585",
+      "resolved": true
+    },
+    "fg.disabled.light": {
+      "raw": "palette(lightgray, 9)",
+      "value": "#858585",
+      "resolved": true
+    },
+    "fg.disabled.dark": {
+      "raw": "palette(darkgray, 0)",
+      "value": "#737373",
+      "resolved": true
+    },
+    "fg.faint.light": {
+      "raw": "palette(lightgray, 7)",
+      "value": "#afafaf",
+      "resolved": true
+    },
+    "fg.faint.dark": {
+      "raw": "palette(darkgray, 2)",
+      "value": "#545454",
+      "resolved": true
+    },
+    "fg.link.light": {
+      "raw": "palette(blue, 7)",
+      "value": "#1d4ed8",
+      "resolved": true
+    },
+    "fg.link.dark": {
+      "raw": "palette(blue, 2)",
+      "value": "#bfdbfe",
+      "resolved": true
+    },
+    "canvas.light": {
+      "raw": "palette(lightgray, 2)",
+      "value": "#f5f5f5",
+      "resolved": true
+    },
+    "canvas.dark": {
+      "raw": "palette(darkgray, 5)",
+      "value": "#2c2c2c",
+      "resolved": true
+    },
+    "canvas.elevated.light": {
+      "raw": "white",
+      "value": "#ffffff",
+      "resolved": true
+    },
+    "canvas.elevated.dark": {
+      "raw": "palette(darkgray, 4)",
+      "value": "#363636",
+      "resolved": true
+    },
+    "canvas.inset.light": {
+      "raw": "white",
+      "value": "#ffffff",
+      "resolved": true
+    },
+    "canvas.inset.dark": {
+      "raw": "palette(darkgray, 5)",
+      "value": "#2c2c2c",
+      "resolved": true
+    },
+    "canvas.overlay.light": {
+      "raw": "palette(lightgray, 0)",
+      "value": "#fcfcfc",
+      "resolved": true
+    },
+    "canvas.overlay.dark": {
+      "raw": "palette(darkgray, 5)",
+      "value": "#2c2c2c",
+      "resolved": true
+    },
+    "canvas.code.light": {
+      "raw": "white",
+      "value": "#ffffff",
+      "resolved": true
+    },
+    "canvas.code.dark": {
+      "raw": "palette(darkgray, 6)",
+      "value": "#252525",
+      "resolved": true
+    },
+    "canvas.glass.light": {
+      "raw": "color.scale(white, $alpha: -60%)",
+      "value": "rgba(255, 255, 255, 0.4)",
+      "resolved": true
+    },
+    "canvas.glass.dark": {
+      "raw": "color.scale(palette(darkgray, 4), $alpha: -60%)",
+      "value": "rgba(54, 54, 54, 0.4)",
+      "resolved": true
+    },
+    "border.light": {
+      "raw": "palette(lightgray, 6)",
+      "value": "#c4c4c4",
+      "resolved": true
+    },
+    "border.dark": {
+      "raw": "palette(darkgray, 7)",
+      "value": "#202020",
+      "resolved": true
+    },
+    "border.subtle.light": {
+      "raw": "palette(lightgray, 4)",
+      "value": "#e4e4e4",
+      "resolved": true
+    },
+    "border.subtle.dark": {
+      "raw": "palette(darkgray, 6)",
+      "value": "#252525",
+      "resolved": true
+    },
+    "border.strong.light": {
+      "raw": "palette(lightgray, 9)",
+      "value": "#858585",
+      "resolved": true
+    },
+    "border.strong.dark": {
+      "raw": "palette(darkgray, 9)",
+      "value": "#020202",
+      "resolved": true
+    },
+    "border.focus.light": {
+      "raw": "palette(blue, 5)",
+      "value": "#3b82f6",
+      "resolved": true
+    },
+    "border.focus.dark": {
+      "raw": "palette(blue, 5)",
+      "value": "#3b82f6",
+      "resolved": true
+    },
+    "button.bg.light": {
+      "raw": "palette(lightgray, 0)",
+      "value": "#fcfcfc",
+      "resolved": true
+    },
+    "button.bg.dark": {
+      "raw": "color.scale(palette(darkgray, 4), $lightness: 5%)",
+      "value": "color.scale(palette(darkgray, 4), $lightness: 5%)",
+      "resolved": false
+    },
+    "button.gradient.start.light": {
+      "raw": "white",
+      "value": "#ffffff",
+      "resolved": true
+    },
+    "button.gradient.start.dark": {
+      "raw": "color.scale(palette(darkgray, 4), $lightness: 10%)",
+      "value": "color.scale(palette(darkgray, 4), $lightness: 10%)",
+      "resolved": false
+    },
+    "button.gradient.end.light": {
+      "raw": "palette(lightgray, 0)",
+      "value": "#fcfcfc",
+      "resolved": true
+    },
+    "button.gradient.end.dark": {
+      "raw": "color.scale(palette(darkgray, 4), $lightness: 5%)",
+      "value": "color.scale(palette(darkgray, 4), $lightness: 5%)",
+      "resolved": false
+    },
+    "button.hover.border.light": {
+      "raw": "palette(lightgray, 8)",
+      "value": "#999999",
+      "resolved": true
+    },
+    "button.hover.border.dark": {
+      "raw": "palette(darkgray, 8)",
+      "value": "#141414",
+      "resolved": true
+    },
+    "button.disabled.light": {
+      "raw": "color.scale(palette(lightgray, 5), $alpha: -50%)",
+      "value": "rgba(214, 214, 214, 0.5)",
+      "resolved": true
+    },
+    "button.disabled.dark": {
+      "raw": "color.scale(palette(darkgray, 3), $alpha: -50%)",
+      "value": "rgba(69, 69, 69, 0.5)",
+      "resolved": true
+    },
+    "button.primary.bg.light": {
+      "raw": "color.scale(palette(blue, 6), $lightness: 5%)",
+      "value": "color.scale(palette(blue, 6), $lightness: 5%)",
+      "resolved": false
+    },
+    "button.primary.bg.dark": {
+      "raw": "color.scale(palette(blue, 7), $saturation: -10%)",
+      "value": "color.scale(palette(blue, 7), $saturation: -10%)",
+      "resolved": false
+    },
+    "button.primary.gradient.start.light": {
+      "raw": "palette(blue, 5)",
+      "value": "#3b82f6",
+      "resolved": true
+    },
+    "button.primary.gradient.start.dark": {
+      "raw": "color.scale(palette(blue, 6), $saturation: -10%)",
+      "value": "color.scale(palette(blue, 6), $saturation: -10%)",
+      "resolved": false
+    },
+    "button.primary.gradient.end.light": {
+      "raw": "color.scale(palette(blue, 6), $lightness: 5%)",
+      "value": "color.scale(palette(blue, 6), $lightness: 5%)",
+      "resolved": false
+    },
+    "button.primary.gradient.end.dark": {
+      "raw": "color.scale(palette(blue, 7), $saturation: -10%)",
+      "value": "color.scale(palette(blue, 7), $saturation: -10%)",
+      "resolved": false
+    },
+    "button.primary.disabled.light": {
+      "raw": "palette(blue, 3)",
+      "value": "#93c5fd",
+      "resolved": true
+    },
+    "button.primary.disabled.dark": {
+      "raw": "color.scale(palette(blue, 5), $saturation: -10%)",
+      "value": "color.scale(palette(blue, 5), $saturation: -10%)",
+      "resolved": false
+    },
+    "scrollbar.bg.light": {
+      "raw": "palette(lightgray, 5)",
+      "value": "#d6d6d6",
+      "resolved": true
+    },
+    "scrollbar.bg.dark": {
+      "raw": "palette(darkgray, 3)",
+      "value": "#454545",
+      "resolved": true
+    },
+    "scrollbar.bg.hover.light": {
+      "raw": "palette(lightgray, 6)",
+      "value": "#c4c4c4",
+      "resolved": true
+    },
+    "scrollbar.bg.hover.dark": {
+      "raw": "palette(darkgray, 2)",
+      "value": "#545454",
+      "resolved": true
+    },
+    "scrollbar.bg.active.light": {
+      "raw": "palette(lightgray, 7)",
+      "value": "#afafaf",
+      "resolved": true
+    },
+    "scrollbar.bg.active.dark": {
+      "raw": "palette(darkgray, 1)",
+      "value": "#636363",
+      "resolved": true
+    },
+    "shadow.light": {
+      "raw": "palette(lightgray, 6)",
+      "value": "#c4c4c4",
+      "resolved": true
+    },
+    "shadow.dark": {
+      "raw": "palette(darkgray, 8)",
+      "value": "#141414",
+      "resolved": true
+    },
+    "shadow.inset.light": {
+      "raw": "palette(darkgray, 3)",
+      "value": "#454545",
+      "resolved": true
+    },
+    "shadow.inset.dark": {
+      "raw": "palette(darkgray, 7)",
+      "value": "#202020",
+      "resolved": true
+    },
+    "shadow.subtle.light": {
+      "raw": "palette(darkgray, 0)",
+      "value": "#737373",
+      "resolved": true
+    },
+    "shadow.subtle.dark": {
+      "raw": "palette(darkgray, 4)",
+      "value": "#363636",
+      "resolved": true
+    },
+    "shadow.focus": {
+      "raw": "palette(indigo, 5)",
+      "value": "#6366f1",
+      "resolved": true
+    },
+    "accent.card.light": {
+      "raw": "palette(blue, 4)",
+      "value": "#60a5fa",
+      "resolved": true
+    },
+    "accent.card.dark": {
+      "raw": "palette(blue, 3)",
+      "value": "#93c5fd",
+      "resolved": true
+    },
+    "accent.note.light": {
+      "raw": "palette(green, 5)",
+      "value": "#22c55e",
+      "resolved": true
+    },
+    "accent.note.dark": {
+      "raw": "palette(green, 4)",
+      "value": "#4ade80",
+      "resolved": true
+    },
+    "accent.danger.light": {
+      "raw": "palette(red, 5)",
+      "value": "#ef4444",
+      "resolved": true
+    },
+    "accent.danger.dark": {
+      "raw": "palette(red, 4)",
+      "value": "#f87171",
+      "resolved": true
+    },
+    "flag.1.light": {
+      "raw": "palette(red, 5)",
+      "value": "#ef4444",
+      "resolved": true
+    },
+    "flag.1.dark": {
+      "raw": "palette(red, 4)",
+      "value": "#f87171",
+      "resolved": true
+    },
+    "flag.2.light": {
+      "raw": "palette(orange, 4)",
+      "value": "#fb923c",
+      "resolved": true
+    },
+    "flag.2.dark": {
+      "raw": "palette(orange, 3)",
+      "value": "#fdba74",
+      "resolved": true
+    },
+    "flag.3.light": {
+      "raw": "palette(green, 4)",
+      "value": "#4ade80",
+      "resolved": true
+    },
+    "flag.3.dark": {
+      "raw": "palette(green, 3)",
+      "value": "#86efac",
+      "resolved": true
+    },
+    "flag.4.light": {
+      "raw": "palette(blue, 5)",
+      "value": "#3b82f6",
+      "resolved": true
+    },
+    "flag.4.dark": {
+      "raw": "palette(blue, 4)",
+      "value": "#60a5fa",
+      "resolved": true
+    },
+    "flag.5.light": {
+      "raw": "palette(fuchsia, 4)",
+      "value": "#e879f9",
+      "resolved": true
+    },
+    "flag.5.dark": {
+      "raw": "palette(fuchsia, 3)",
+      "value": "#f0abfc",
+      "resolved": true
+    },
+    "flag.6.light": {
+      "raw": "palette(teal, 4)",
+      "value": "#2dd4bf",
+      "resolved": true
+    },
+    "flag.6.dark": {
+      "raw": "palette(teal, 3)",
+      "value": "#5eead4",
+      "resolved": true
+    },
+    "flag.7.light": {
+      "raw": "palette(purple, 5)",
+      "value": "#a855f7",
+      "resolved": true
+    },
+    "flag.7.dark": {
+      "raw": "palette(purple, 4)",
+      "value": "#c084fc",
+      "resolved": true
+    },
+    "state.new.light": {
+      "raw": "palette(blue, 5)",
+      "value": "#3b82f6",
+      "resolved": true
+    },
+    "state.new.dark": {
+      "raw": "palette(blue, 3)",
+      "value": "#93c5fd",
+      "resolved": true
+    },
+    "state.learn.light": {
+      "raw": "palette(red, 6)",
+      "value": "#dc2626",
+      "resolved": true
+    },
+    "state.learn.dark": {
+      "raw": "palette(red, 4)",
+      "value": "#f87171",
+      "resolved": true
+    },
+    "state.review.light": {
+      "raw": "palette(green, 6)",
+      "value": "#16a34a",
+      "resolved": true
+    },
+    "state.review.dark": {
+      "raw": "palette(green, 5)",
+      "value": "#22c55e",
+      "resolved": true
+    },
+    "state.buried.light": {
+      "raw": "palette(amber, 5)",
+      "value": "#f59e0b",
+      "resolved": true
+    },
+    "state.buried.dark": {
+      "raw": "palette(amber, 8)",
+      "value": "#92400e",
+      "resolved": true
+    },
+    "state.suspended.light": {
+      "raw": "palette(yellow, 4)",
+      "value": "#facc15",
+      "resolved": true
+    },
+    "state.suspended.dark": {
+      "raw": "palette(yellow, 1)",
+      "value": "#fef9c3",
+      "resolved": true
+    },
+    "state.marked.light": {
+      "raw": "palette(indigo, 5)",
+      "value": "#6366f1",
+      "resolved": true
+    },
+    "state.marked.dark": {
+      "raw": "palette(purple, 5)",
+      "value": "#a855f7",
+      "resolved": true
+    },
+    "highlight.bg.light": {
+      "raw": "color.scale(palette(blue, 6), $alpha: -50%)",
+      "value": "rgba(37, 99, 235, 0.5)",
+      "resolved": true
+    },
+    "highlight.bg.dark": {
+      "raw": "color.scale(palette(blue, 3), $alpha: -50%)",
+      "value": "rgba(147, 197, 253, 0.5)",
+      "resolved": true
+    },
+    "highlight.fg.light": {
+      "raw": "black",
+      "value": "#000000",
+      "resolved": true
+    },
+    "highlight.fg.dark": {
+      "raw": "white",
+      "value": "#ffffff",
+      "resolved": true
+    },
+    "selected.bg.light": {
+      "raw": "color.scale(palette(lightgray, 5), $alpha: -50%)",
+      "value": "rgba(214, 214, 214, 0.5)",
+      "resolved": true
+    },
+    "selected.bg.dark": {
+      "raw": "color.scale(palette(blue, 3), $alpha: -50%)",
+      "value": "rgba(147, 197, 253, 0.5)",
+      "resolved": true
+    },
+    "selected.fg.light": {
+      "raw": "black",
+      "value": "#000000",
+      "resolved": true
+    },
+    "selected.fg.dark": {
+      "raw": "white",
+      "value": "#ffffff",
+      "resolved": true
+    }
+  },
+  "componentMetrics": {
+    "button.borderRadius": "var(--border-radius)",
+    "button.winFontSize": "12px",
+    "button.macFontSize": "13px"
+  }
+}

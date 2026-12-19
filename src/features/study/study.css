@@ -1,0 +1,1223 @@
+/* ==========================================================================
+   Study screens (学习概览 + 复习界面). All metrics measured against the real
+   Anki 26.11 screenshots at 1280x840 (04-overview, 05-review-front,
+   06-review-back, 07-review-more-menu, 14-deck-description, 23-card-info).
+   ========================================================================== */
+
+/* Study-specific theme tokens (light values match the measured 26.11 screenshots;
+ * the dark block maps them onto Anki's night-mode palette). */
+:root {
+    --study-primary-hover: #2a63dd;
+    --study-primary-active: #2458cb;
+    --study-review-bg: #ffffff;
+    --study-counts-fg: #333333;
+    --study-plus-fg: #555555;
+    --study-success-fg: #166534;
+    --study-success-bg: #f0fdf4;
+    --study-success-border: #86efac;
+    --study-card-stage-shadow: 0 1px 1px rgba(0, 0, 0, 0.07);
+}
+
+:root[data-theme="dark"] {
+    --study-primary-hover: #3b82f6;
+    --study-primary-active: #2f6fdd;
+    /* Desktop reviewer body.nightMode: background var(--canvas), color var(--fg). */
+    --study-review-bg: #2c2c2c;
+    --study-counts-fg: #d6d6d6;
+    --study-plus-fg: #b0b0b0;
+    --study-success-fg: #86efac;
+    --study-success-bg: #14351f;
+    --study-success-border: #2f6b3f;
+    --study-card-stage-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.study-flow {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.study-view {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    font-family: var(--font-ui);
+    color: var(--fg);
+}
+
+/* ==========================================================================
+ * Shared controls
+ * ========================================================================== */
+
+/* Primary blue pill (开始学习, congrats 继续): 73x34, #306bec measured. */
+.study-primary-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 34px;
+    min-width: 73px;
+    padding: 0 9px;
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: #ffffff;
+    white-space: nowrap;
+    background: var(--button-primary-bg);
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.16);
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+        background-color var(--transition-fast) ease,
+        box-shadow var(--transition-fast) ease;
+}
+
+.study-primary-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--button-primary-hover-start) 0%, var(--button-primary-hover-end) 100%);
+}
+
+.study-primary-btn:active:not(:disabled) {
+    background: var(--button-primary-bg);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.study-primary-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+}
+
+.study-primary-btn:disabled {
+    background: var(--button-primary-disabled);
+    box-shadow: none;
+}
+
+/* White pill button used in the overview bottom bar and reviewer bar. */
+.study-pill-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 10.5px;
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--fg);
+    white-space: nowrap;
+    background: var(--button-bg);
+    border: 1px solid var(--border-subtle);
+    border-bottom-color: var(--border);
+    border-radius: 15px;
+    box-shadow: var(--study-card-stage-shadow);
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+        background-color var(--transition-fast) ease,
+        border-color var(--transition-fast) ease,
+        box-shadow var(--transition-fast) ease;
+}
+
+.study-pill-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+    border-color: var(--border);
+    border-bottom-color: var(--border);
+    box-shadow: var(--elevation-1);
+}
+
+.study-pill-btn:active:not(:disabled) {
+    background: var(--button-pressed-bg);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.study-pill-btn:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+}
+
+.study-pill-btn:disabled {
+    color: var(--fg-disabled);
+    background: var(--control-disabled-bg);
+    border-color: var(--control-disabled-border);
+    border-bottom-color: var(--control-disabled-border-bottom);
+    box-shadow: none;
+}
+
+.study-pill-btn--sm {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
+    border-radius: 14px;
+}
+
+/* Loading / error / tooltip */
+.study-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 56px 16px;
+    font-size: 13px;
+    color: var(--fg-subtle);
+}
+
+.study-spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border-subtle);
+    border-top-color: var(--accent);
+    animation: anki-spin 0.8s linear infinite;
+}
+
+.study-errorbox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 520px;
+    margin: 48px auto;
+    padding: 16px 20px;
+    text-align: center;
+    background: var(--canvas-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    box-shadow: var(--elevation-1);
+}
+
+.study-errorbox__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--danger);
+}
+
+.study-errorbox__detail {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--fg-subtle);
+    word-break: break-word;
+}
+
+.study-tooltip {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    max-width: min(560px, 80%);
+    padding: 4px 10px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--tooltip-fg);
+    text-align: center;
+    background: var(--tooltip-bg);
+    border: 1px solid var(--tooltip-border);
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+    animation: anki-fade-in 120ms ease-out;
+}
+
+.study-tooltip--error {
+    color: var(--danger);
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+}
+
+.study-tooltip--success {
+    color: var(--study-success-fg);
+    background: var(--study-success-bg);
+    border-color: var(--study-success-border);
+}
+
+/* ==========================================================================
+ * Overview (学习概览)
+ * ========================================================================== */
+
+.study-view--overview {
+    background: var(--canvas);
+}
+
+.study-overview {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--canvas);
+}
+
+.study-overview__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.study-overview__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 31px 20px 96px;
+}
+
+.study-overview__title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 24px;
+    letter-spacing: 0;
+    color: var(--fg);
+    text-align: center;
+}
+
+.study-overview__desc {
+    align-self: center;
+    box-sizing: border-box;
+    width: 70%;
+    margin: 0 auto;
+    padding: 1em;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fg-subtle);
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+
+.study-overview__table {
+    width: 400px;
+    margin: 22px auto 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.study-overview__table > tbody > tr > td {
+    padding: 0;
+    vertical-align: middle;
+}
+
+.study-overview__table > tbody > tr > td.study-overview__counts-cell {
+    vertical-align: top;
+}
+
+.study-overview__counts {
+    margin: 0 auto;
+    border-collapse: collapse;
+}
+
+.study-overview__counts td {
+    padding: 0;
+    vertical-align: middle;
+}
+
+.study-overview__counts td.study-overview__label {
+    padding-right: 5px;
+    font-size: 16px;
+    line-height: 26px;
+    color: var(--fg);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.study-overview__counts td.study-overview__value {
+    padding: 0;
+    font-size: 16px;
+    line-height: 26px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.study-overview__value b {
+    font-weight: 700;
+}
+
+.study-overview__study-cell {
+    text-align: center;
+}
+
+/* 开始学习 in 04-overview: box x=702..774 (73px), y=153..186 (34px). */
+.study-overview__study-cell .study-primary-btn {
+    position: relative;
+    left: -1.5px;
+    top: 2px;
+}
+
+.study-count--new {
+    color: var(--state-new);
+}
+
+.study-count--learn {
+    color: var(--state-learn);
+}
+
+.study-count--review {
+    color: var(--state-review);
+}
+
+.study-bury-count {
+    margin-left: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg-disabled);
+}
+
+.study-overview__bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    padding: 0 16px;
+    /* Desktop bottom bar is a width:100% content-box table with padding:9px inside
+     * <center>, so its content is centred 9px right of the viewport centre. */
+    transform: translateX(9px);
+    pointer-events: none;
+}
+
+.study-overview__bottom > * {
+    pointer-events: auto;
+}
+
+/* ==========================================================================
+ * Reviewer (复习界面)
+ * ========================================================================== */
+
+.study-view--review {
+    background: var(--study-review-bg);
+}
+
+.study-review {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--study-review-bg);
+}
+
+.study-review__stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 24px 20px 20px;
+    background: var(--study-review-bg);
+    overflow-wrap: break-word;
+}
+
+.study-review__stage.is-congrats {
+    padding: 0;
+    background: var(--canvas);
+}
+
+/* Flag (top-right) and mark star (top-left), like #_flag / #_mark in Anki. */
+.study-review__flag {
+    position: absolute;
+    top: 0;
+    right: 10px;
+    z-index: 2;
+    pointer-events: none;
+    line-height: 0;
+}
+
+.study-review__mark {
+    position: absolute;
+    top: 0;
+    left: 10px;
+    z-index: 2;
+    pointer-events: none;
+    line-height: 0;
+}
+
+/* Bottom bar: 68px content + 1px top border (#c4c4c4), #f5f5f5. */
+.study-review__bar {
+    flex: 0 0 auto;
+    position: relative;
+    box-sizing: content-box;
+    height: 68px;
+    background: var(--canvas);
+    border-top: 1px solid var(--border);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.study-bar-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: 36px;
+    min-width: 82px;
+    padding: 0 10px;
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--fg);
+    white-space: nowrap;
+    background: var(--button-bg);
+    border: 1px solid var(--border-subtle);
+    border-bottom-color: var(--border);
+    border-radius: 15px;
+    box-shadow: var(--study-card-stage-shadow);
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+        background-color var(--transition-fast) ease,
+        border-color var(--transition-fast) ease,
+        box-shadow var(--transition-fast) ease;
+}
+
+.study-bar-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+    border-color: var(--border);
+    border-bottom-color: var(--border);
+    box-shadow: var(--elevation-1);
+}
+
+.study-bar-btn:active:not(:disabled) {
+    background: var(--button-pressed-bg);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.study-bar-btn:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+}
+
+.study-bar-btn:disabled {
+    color: var(--fg-disabled);
+    background: var(--control-disabled-bg);
+    border-color: var(--control-disabled-border);
+    border-bottom-color: var(--control-disabled-border-bottom);
+    box-shadow: none;
+}
+
+.study-bar-btn--edit {
+    position: absolute;
+    left: 9px;
+    top: 19px;
+}
+
+.study-bar-btn--more {
+    position: absolute;
+    right: 9px;
+    top: 19px;
+}
+
+.study-down-triangle {
+    flex: 0 0 auto;
+    margin-left: 1px;
+    color: var(--fg);
+}
+
+.study-review__center {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    height: 100%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: center;
+}
+
+/* 显示答案: counts line above the button. */
+.study-review__answerwrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 4px;
+}
+
+.study-review__counts {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    height: 16px;
+    margin-bottom: 1px;
+    font-size: 14px;
+    line-height: 16px;
+    color: var(--study-counts-fg);
+    white-space: nowrap;
+}
+
+.study-review__counts u {
+    text-decoration: underline;
+    text-underline-offset: 1px;
+}
+
+.study-review__plus {
+    color: var(--study-plus-fg);
+}
+
+.study-review__show {
+    min-width: 82px;
+}
+
+/* Rating row: interval label above each 82px button, 18px gaps. */
+.study-review__ratings {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    height: 100%;
+}
+
+.study-review__rating {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 82px;
+    margin: 0 9px;
+    padding-top: 0;
+}
+
+.study-review__ease-label {
+    height: 16px;
+    margin-bottom: 3px;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--fg);
+    white-space: nowrap;
+}
+
+.study-review__ease {
+    min-width: 82px;
+    padding: 0 10px;
+}
+
+/* ==========================================================================
+ * Congrats page
+ * ========================================================================== */
+
+/* Desktop congrats page (core/ts/routes/congrats/CongratsPage.svelte +
+ * congrats-base.scss): Container breakpoint="sm" (max-width 540, padding-block
+ * 1rem), Col justify=center, .congrats { margin-top: 2em; max-width: 30em;
+ * font-size: 15px }, h1 = 2em bold with default 0.67em margins, p = 1em
+ * margins, description bordered 1px var(--border) with 1em padding. */
+.study-congrats {
+    box-sizing: border-box;
+    max-width: 450px;
+    margin: 30px auto 0;
+    padding: 0 0 32px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--fg);
+    text-align: left;
+}
+
+.study-congrats a {
+    color: var(--fg-link);
+    text-decoration: none;
+}
+
+.study-congrats__title {
+    margin: 0 0 0.67em;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--fg);
+}
+
+.study-congrats__line {
+    margin: 1em 0;
+    white-space: pre-line;
+}
+
+.study-link {
+    appearance: none;
+    display: inline;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: var(--fg-link);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.study-link:hover {
+    text-decoration: underline;
+}
+
+.study-congrats__desc {
+    margin: 0;
+    padding: 1em;
+    border: 1px solid var(--border);
+    overflow-wrap: break-word;
+}
+
+.study-congrats__desc a,
+.study-congrats__desc a:visited {
+    color: var(--fg-link);
+    text-decoration: none;
+}
+
+.study-congrats__stats {
+    margin: 1em 0 0;
+    color: var(--fg-subtle);
+}
+
+.study-congrats__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 1.6em;
+}
+
+.study-congrats__actions .study-pill-btn {
+    height: 34px;
+    border-radius: 17px;
+}
+
+/* ==========================================================================
+ * Dialogs (deck description / set due date / reset card / card info)
+ * ========================================================================== */
+
+.study-form {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--fg);
+}
+
+.study-form__hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--fg-subtle);
+}
+
+.study-form__hint--pre {
+    white-space: pre-line;
+}
+
+.study-form__prompt {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.study-form__prompt--pre {
+    white-space: pre-line;
+}
+
+.study-form__textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 145px;
+    resize: vertical;
+}
+
+.study-form__error {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--danger);
+    word-break: break-word;
+}
+
+/* Desktop dialogs are Qt widgets on the window canvas (#f5f5f5), not the
+ * white dialog-content surface (ref 14-deck-description, 23-card-info). */
+.study-dialog .ui-window__body {
+    background: var(--canvas);
+}
+
+.study-dialog .ui-window__footer {
+    background: var(--canvas);
+    padding: 1px 10px 10px;
+}
+
+.study-dialog__body {
+    padding: 0;
+}
+
+/* Browser-window model: study dialogs keep their natural content size but
+ * never exceed 95vw / 92vh; the body scrolls when constrained (the shared
+ * .ui-dialog only caps at 100vw-24px / 100vh-24px). */
+.ui-dialog.study-dialog {
+    max-width: 95vw;
+    max-height: 92vh;
+}
+
+/* Qt QPushButton in dialog button boxes: 78x24 measured in the refs. */
+.study-dialog-btn {
+    min-width: 78px;
+    min-height: 24px;
+    height: 24px;
+    padding: 0 14px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 22px;
+}
+
+/* --- Deck description (14-deck-description: 400x272) --- */
+.study-dialog--description .study-dialog__body {
+    padding: 12px 10px 0;
+}
+
+.study-desc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 100%;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--fg);
+}
+
+.study-desc__checkwrap {
+    display: inline-flex;
+    align-self: flex-start;
+}
+
+.study-desc__check {
+    gap: 9px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.study-desc__check .ui-check__box {
+    width: 18px;
+    height: 18px;
+    margin-top: 0;
+    border-radius: 3px;
+    border-color: #858585;
+}
+
+.study-desc__check .ui-check__input:checked + .ui-check__box::after {
+    left: 4.5px;
+    top: 1.5px;
+    width: 5px;
+    height: 9px;
+}
+
+.study-desc__textarea {
+    box-sizing: border-box;
+    width: 100%;
+    height: 192px;
+    min-height: 192px;
+    padding: 5px 7px;
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--canvas-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    resize: none;
+}
+
+.study-desc__textarea:focus {
+    border-color: var(--border-focus);
+    box-shadow: none;
+}
+
+/* --- Set due date (GetTextDialog: min-width 400) --- */
+.study-dialog--prompt .study-dialog__body {
+    padding: 14px 12px 2px;
+}
+
+.study-form--prompt {
+    gap: 9px;
+}
+
+/* --- Reset card (forget.ui: 235x118) --- */
+.study-dialog--reset .study-dialog__body {
+    padding: 11px 11px 4px;
+}
+
+.study-form--reset {
+    gap: 6px;
+    font-size: 13px;
+}
+
+/* --- Record own voice --- */
+.study-dialog--rec .study-dialog__body {
+    padding: 0 12px;
+}
+
+/* --- Which deck's options? --- */
+.study-dialog--deckprompt .study-dialog__body {
+    padding: 12px 12px 8px;
+}
+
+.study-deckprompt {
+    gap: 10px;
+}
+
+.study-deckprompt__buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.study-deckprompt__btn {
+    width: 100%;
+    min-height: 26px;
+    height: 26px;
+    justify-content: flex-start;
+    padding: 0 10px;
+}
+
+/* --- Card info (core/ts/routes/card-info, ref 23-card-info 800x800) --- */
+.study-dialog--cardinfo .ui-window__footer {
+    padding: 0 9px 9px;
+}
+
+.study-cardinfo-body {
+    padding: 0;
+    background: var(--canvas);
+}
+
+.study-cardinfo {
+    box-sizing: border-box;
+    width: 720px;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 8px 16px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--fg);
+}
+
+.study-cardinfo--placeholder {
+    padding: 16px;
+    color: var(--fg);
+}
+
+.study-cardinfo__row {
+    padding: 8px 0;
+}
+
+.study-cardinfo__table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 1em 0;
+}
+
+/* Measured: labels start at x=56, values at x=284 inside the 720px container
+ * (container padding 16px -> content starts at 56; th column 228px). */
+.study-cardinfo__table th {
+    box-sizing: border-box;
+    width: 228px;
+    padding: 1px 0;
+    font-weight: 700;
+    text-align: start;
+    vertical-align: top;
+    color: var(--fg);
+    white-space: nowrap;
+}
+
+.study-cardinfo__table td {
+    padding: 1px 0;
+    text-align: left;
+    vertical-align: top;
+    color: var(--fg);
+    word-break: break-word;
+}
+
+/* Revlog.svelte: six flex columns spread across, headers bold + centred,
+ * right-aligned interval/time columns, empty cells keep their line box. */
+.study-cardinfo__revlog {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 50em;
+    white-space: nowrap;
+}
+
+.study-cardinfo__revcol {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.study-cardinfo__revcol:not(:last-child) {
+    margin-right: 0.5em;
+}
+
+.study-cardinfo__revhead {
+    font-weight: 700;
+}
+
+.study-cardinfo__revcontent {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.study-cardinfo__revcontent--right {
+    align-items: flex-end;
+}
+
+.study-cardinfo__revcontent > div:empty::after {
+    content: "\00a0";
+}
+
+.study-cardinfo__revlog-learn {
+    color: var(--state-new);
+}
+
+.study-cardinfo__revlog-review {
+    color: var(--state-review);
+}
+
+.study-cardinfo__revlog-relearn,
+.study-cardinfo__revlog-ease1 {
+    color: var(--state-learn);
+}
+
+/* ==========================================================================
+ * Screen timer (计时器): m:ss above the 更多 button (desktop .stattxt).
+ * ========================================================================== */
+
+.study-bar-timer {
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    transform: translate(-50%, -100%);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--study-counts-fg);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.study-bar-timer.is-over {
+    color: var(--state-learn);
+}
+
+/* ==========================================================================
+ * Record-own-voice dialog (录制自己的声音)
+ * ========================================================================== */
+
+.study-rec {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 8px 18px;
+    font-family: var(--font-ui);
+    color: var(--fg);
+}
+
+.study-rec__icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    color: var(--danger-strong);
+}
+
+.study-rec__text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.study-rec__state {
+    font-weight: 600;
+}
+
+.study-rec__timer {
+    color: var(--fg-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes study-rec-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.45;
+    }
+}
+
+.study-rec[data-status="recording"] .study-rec__icon {
+    animation: study-rec-pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .study-rec[data-status="recording"] .study-rec__icon {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+ * 「更多」菜单几何（对齐 07-review-more-menu：212x500、行高 24、
+ * 标签列 96px、快捷键左对齐列、右侧箭头）
+ * ========================================================================== */
+
+[data-testid="review-more-menu"] {
+    padding: 2px 0;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+[data-testid="review-more-menu"] .ui-menu {
+    padding: 2px 0;
+}
+
+[data-testid="review-more-menu"] .ui-menu__row {
+    margin-bottom: 0;
+}
+
+[data-testid="review-more-menu"] .ui-menu__item {
+    position: relative;
+    height: 24px;
+    line-height: 24px;
+    padding: 0 5px 0 18px;
+}
+
+[data-testid="review-more-menu"] .ui-menu__check {
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    margin: -6.5px 0 0 0;
+}
+
+[data-testid="review-more-menu"] .ui-menu__label {
+    flex: 0 0 96px;
+    overflow: visible;
+}
+
+[data-testid="review-more-menu"] .ui-menu__shortcut {
+    margin-left: 0;
+    font-size: 12px;
+    letter-spacing: 0.1px;
+}
+
+[data-testid="review-more-menu"] .ui-menu__chevron {
+    margin-left: auto;
+}
+
+[data-testid="review-more-menu"] .ui-menu__separator {
+    height: 1px;
+    margin: 2px 0;
+    background: var(--border-subtle);
+}
+
+/* The shared MenuPanel always opens submenus to the right (inline style
+ * left:100%). The 更多 menu sits at the right edge of the window, so flip the
+ * 旗标卡片 submenu to the left of its parent (Qt flips submenus the same way
+ * when they would overflow the screen). */
+[data-testid="review-more-menu"] .ui-menu--submenu {
+    left: auto !important;
+    right: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 1px;
+    top: -5px;
+}
+
+/* ==========================================================================
+ * Overview congrats state + dark-theme refinements
+ * ========================================================================== */
+
+.study-overview__inner.is-finished {
+    padding-top: 16px;
+}
+
+.study-link:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.study-link:disabled:hover {
+    text-decoration: none;
+}
+
+:root[data-theme="dark"] .study-review__bar {
+    /* Desktop reviewer-bottom.scss: .nightMode #outer { border-top-color: var(--border-subtle) } */
+    border-top-color: var(--border-subtle);
+}
+
+:root[data-theme="dark"] .study-overview__desc.description,
+:root[data-theme="dark"] .study-congrats__desc {
+    color: var(--fg-subtle);
+}
+
+:root[data-theme="dark"] .study-congrats__desc a {
+    color: var(--fg-link);
+}
+
+/* ==========================================================================
+ * Full-viewport / narrow-window refinements
+ * ========================================================================== */
+
+/* The study views already fill their container (absolute inset:0 in the
+ * screen frame + flex column); large windows keep everything centred:
+ * title/counts/table use margin auto / text-align centre, the reviewer stage
+ * and bottom bar stretch the full width, and the bottom-bar items stay
+ * centred on the 50% axis (+9px desktop content-box quirk) at any size. */
+
+@media (max-width: 640px) {
+    .study-overview__inner {
+        padding: 24px 12px 96px;
+    }
+
+    .study-cardinfo {
+        padding: 8px 10px;
+    }
+
+    .study-cardinfo__table th {
+        width: 38%;
+        white-space: normal;
+    }
+
+    .study-cardinfo__revlog {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        column-gap: 18px;
+        row-gap: 8px;
+    }
+
+    .study-congrats {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .study-rec {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+}
+
+:root[data-theme="dark"] .study-errorbox__title {
+    color: var(--danger);
+}
