@@ -1,0 +1,1080 @@
+{
+ "services": [
+  {
+   "name": "SyncService",
+   "index": 1,
+   "methods": [
+    {
+     "name": "sync_media",
+     "index": 0
+    },
+    {
+     "name": "abort_media_sync",
+     "index": 1
+    },
+    {
+     "name": "media_sync_status",
+     "index": 2
+    },
+    {
+     "name": "sync_login",
+     "index": 3
+    },
+    {
+     "name": "sync_status",
+     "index": 4
+    },
+    {
+     "name": "sync_collection",
+     "index": 5
+    },
+    {
+     "name": "full_upload_or_download",
+     "index": 6
+    },
+    {
+     "name": "abort_sync",
+     "index": 7
+    },
+    {
+     "name": "set_custom_certificate",
+     "index": 8
+    }
+   ]
+  },
+  {
+   "name": "CollectionService",
+   "index": 3,
+   "methods": [
+    {
+     "name": "open_collection",
+     "index": 0
+    },
+    {
+     "name": "close_collection",
+     "index": 1
+    },
+    {
+     "name": "create_backup",
+     "index": 2
+    },
+    {
+     "name": "await_backup_completion",
+     "index": 3
+    },
+    {
+     "name": "LatestProgress",
+     "index": 4
+    },
+    {
+     "name": "SetWantsAbort",
+     "index": 5
+    },
+    {
+     "name": "CheckDatabase",
+     "index": 6
+    },
+    {
+     "name": "GetUndoStatus",
+     "index": 7
+    },
+    {
+     "name": "Undo",
+     "index": 8
+    },
+    {
+     "name": "Redo",
+     "index": 9
+    },
+    {
+     "name": "AddCustomUndoEntry",
+     "index": 10
+    },
+    {
+     "name": "MergeUndoEntries",
+     "index": 11
+    },
+    {
+     "name": "SetLoadBalancerEnabled",
+     "index": 14
+    },
+    {
+     "name": "GetCustomColours",
+     "index": 15
+    }
+   ]
+  },
+  {
+   "name": "CardsService",
+   "index": 5,
+   "methods": [
+    {
+     "name": "GetCard",
+     "index": 0
+    },
+    {
+     "name": "UpdateCards",
+     "index": 1
+    },
+    {
+     "name": "RemoveCards",
+     "index": 2
+    },
+    {
+     "name": "SetDeck",
+     "index": 3
+    },
+    {
+     "name": "SetFlag",
+     "index": 4
+    }
+   ]
+  },
+  {
+   "name": "ConfigService",
+   "index": 7,
+   "methods": [
+    {
+     "name": "GetConfigJson",
+     "index": 0
+    },
+    {
+     "name": "SetConfigJson",
+     "index": 1
+    },
+    {
+     "name": "SetConfigJsonNoUndo",
+     "index": 2
+    },
+    {
+     "name": "RemoveConfig",
+     "index": 3
+    },
+    {
+     "name": "GetAllConfig",
+     "index": 4
+    },
+    {
+     "name": "GetConfigBool",
+     "index": 5
+    },
+    {
+     "name": "SetConfigBool",
+     "index": 6
+    },
+    {
+     "name": "GetConfigString",
+     "index": 7
+    },
+    {
+     "name": "SetConfigString",
+     "index": 8
+    },
+    {
+     "name": "GetPreferences",
+     "index": 9
+    },
+    {
+     "name": "SetPreferences",
+     "index": 10
+    }
+   ]
+  },
+  {
+   "name": "DecksService",
+   "index": 9,
+   "methods": [
+    {
+     "name": "NewDeck",
+     "index": 0
+    },
+    {
+     "name": "AddDeck",
+     "index": 1
+    },
+    {
+     "name": "AddDeckLegacy",
+     "index": 2
+    },
+    {
+     "name": "AddOrUpdateDeckLegacy",
+     "index": 3
+    },
+    {
+     "name": "DeckTree",
+     "index": 4
+    },
+    {
+     "name": "DeckTreeLegacy",
+     "index": 5
+    },
+    {
+     "name": "GetAllDecksLegacy",
+     "index": 6
+    },
+    {
+     "name": "GetDeckIdByName",
+     "index": 7
+    },
+    {
+     "name": "GetDeck",
+     "index": 8
+    },
+    {
+     "name": "UpdateDeck",
+     "index": 9
+    },
+    {
+     "name": "UpdateDeckLegacy",
+     "index": 10
+    },
+    {
+     "name": "SetDeckCollapsed",
+     "index": 11
+    },
+    {
+     "name": "GetDeckLegacy",
+     "index": 12
+    },
+    {
+     "name": "GetDeckNames",
+     "index": 13
+    },
+    {
+     "name": "GetDeckAndChildNames",
+     "index": 14
+    },
+    {
+     "name": "NewDeckLegacy",
+     "index": 15
+    },
+    {
+     "name": "RemoveDecks",
+     "index": 16
+    },
+    {
+     "name": "ReparentDecks",
+     "index": 17
+    },
+    {
+     "name": "RenameDeck",
+     "index": 18
+    },
+    {
+     "name": "GetOrCreateFilteredDeck",
+     "index": 19
+    },
+    {
+     "name": "AddOrUpdateFilteredDeck",
+     "index": 20
+    },
+    {
+     "name": "FilteredDeckOrderLabels",
+     "index": 21
+    },
+    {
+     "name": "SetCurrentDeck",
+     "index": 22
+    },
+    {
+     "name": "GetCurrentDeck",
+     "index": 23
+    }
+   ]
+  },
+  {
+   "name": "DeckConfigService",
+   "index": 11,
+   "methods": [
+    {
+     "name": "AddOrUpdateDeckConfigLegacy",
+     "index": 0
+    },
+    {
+     "name": "GetDeckConfig",
+     "index": 1
+    },
+    {
+     "name": "AllDeckConfigLegacy",
+     "index": 2
+    },
+    {
+     "name": "GetDeckConfigLegacy",
+     "index": 3
+    },
+    {
+     "name": "NewDeckConfigLegacy",
+     "index": 4
+    },
+    {
+     "name": "RemoveDeckConfig",
+     "index": 5
+    },
+    {
+     "name": "GetDeckConfigsForUpdate",
+     "index": 6
+    },
+    {
+     "name": "UpdateDeckConfigs",
+     "index": 7
+    },
+    {
+     "name": "GetIgnoredBeforeCount",
+     "index": 8
+    },
+    {
+     "name": "GetRetentionWorkload",
+     "index": 9
+    }
+   ]
+  },
+  {
+   "name": "SchedulerService",
+   "index": 13,
+   "methods": [
+    {
+     "name": "compute_fsrs_params_from_items",
+     "index": 0
+    },
+    {
+     "name": "fsrs_benchmark",
+     "index": 1
+    },
+    {
+     "name": "export_dataset",
+     "index": 2
+    },
+    {
+     "name": "GetQueuedCards",
+     "index": 3
+    },
+    {
+     "name": "AnswerCard",
+     "index": 4
+    },
+    {
+     "name": "SchedTimingToday",
+     "index": 5
+    },
+    {
+     "name": "StudiedToday",
+     "index": 6
+    },
+    {
+     "name": "StudiedTodayMessage",
+     "index": 7
+    },
+    {
+     "name": "UpdateStats",
+     "index": 8
+    },
+    {
+     "name": "ExtendLimits",
+     "index": 9
+    },
+    {
+     "name": "CountsForDeckToday",
+     "index": 10
+    },
+    {
+     "name": "CongratsInfo",
+     "index": 11
+    },
+    {
+     "name": "RestoreBuriedAndSuspendedCards",
+     "index": 12
+    },
+    {
+     "name": "UnburyDeck",
+     "index": 13
+    },
+    {
+     "name": "BuryOrSuspendCards",
+     "index": 14
+    },
+    {
+     "name": "EmptyFilteredDeck",
+     "index": 15
+    },
+    {
+     "name": "RebuildFilteredDeck",
+     "index": 16
+    },
+    {
+     "name": "ScheduleCardsAsNew",
+     "index": 17
+    },
+    {
+     "name": "ScheduleCardsAsNewDefaults",
+     "index": 18
+    },
+    {
+     "name": "SetDueDate",
+     "index": 19
+    },
+    {
+     "name": "GradeNow",
+     "index": 20
+    },
+    {
+     "name": "SortCards",
+     "index": 21
+    },
+    {
+     "name": "SortDeck",
+     "index": 22
+    },
+    {
+     "name": "GetSchedulingStates",
+     "index": 23
+    },
+    {
+     "name": "DescribeNextStates",
+     "index": 24
+    },
+    {
+     "name": "StateIsLeech",
+     "index": 25
+    },
+    {
+     "name": "UpgradeScheduler",
+     "index": 26
+    },
+    {
+     "name": "CustomStudy",
+     "index": 27
+    },
+    {
+     "name": "CustomStudyDefaults",
+     "index": 28
+    },
+    {
+     "name": "RepositionDefaults",
+     "index": 29
+    },
+    {
+     "name": "ComputeFsrsParams",
+     "index": 30
+    },
+    {
+     "name": "GetOptimalRetentionParameters",
+     "index": 31
+    },
+    {
+     "name": "ComputeOptimalRetention",
+     "index": 32
+    },
+    {
+     "name": "SimulateFsrsReview",
+     "index": 33
+    },
+    {
+     "name": "SimulateFsrsWorkload",
+     "index": 34
+    },
+    {
+     "name": "EvaluateParams",
+     "index": 35
+    },
+    {
+     "name": "EvaluateParamsLegacy",
+     "index": 36
+    },
+    {
+     "name": "ComputeMemoryState",
+     "index": 37
+    },
+    {
+     "name": "FuzzDelta",
+     "index": 38
+    }
+   ]
+  },
+  {
+   "name": "AnkidroidService",
+   "index": 15,
+   "methods": [
+    {
+     "name": "sched_timing_today_legacy",
+     "index": 0
+    },
+    {
+     "name": "local_minutes_west_legacy",
+     "index": 1
+    },
+    {
+     "name": "set_page_size",
+     "index": 2
+    },
+    {
+     "name": "debug_produce_error",
+     "index": 3
+    },
+    {
+     "name": "RunDbCommand",
+     "index": 4
+    },
+    {
+     "name": "RunDbCommandProto",
+     "index": 5
+    },
+    {
+     "name": "InsertForId",
+     "index": 6
+    },
+    {
+     "name": "RunDbCommandForRowCount",
+     "index": 7
+    },
+    {
+     "name": "FlushAllQueries",
+     "index": 8
+    },
+    {
+     "name": "FlushQuery",
+     "index": 9
+    },
+    {
+     "name": "GetNextResultPage",
+     "index": 10
+    },
+    {
+     "name": "GetColumnNamesFromQuery",
+     "index": 11
+    },
+    {
+     "name": "GetActiveSequenceNumbers",
+     "index": 12
+    }
+   ]
+  },
+  {
+   "name": "AnkiHubService",
+   "index": 17,
+   "methods": [
+    {
+     "name": "ankihub_login",
+     "index": 0
+    },
+    {
+     "name": "ankihub_logout",
+     "index": 1
+    }
+   ]
+  },
+  {
+   "name": "AnkiwebService",
+   "index": 19,
+   "methods": [
+    {
+     "name": "get_addon_info",
+     "index": 0
+    },
+    {
+     "name": "check_for_update",
+     "index": 1
+    }
+   ]
+  },
+  {
+   "name": "LinksService",
+   "index": 21,
+   "methods": [
+    {
+     "name": "HelpPageLink",
+     "index": 0
+    }
+   ]
+  },
+  {
+   "name": "NotetypesService",
+   "index": 23,
+   "methods": [
+    {
+     "name": "AddNotetype",
+     "index": 0
+    },
+    {
+     "name": "UpdateNotetype",
+     "index": 1
+    },
+    {
+     "name": "AddNotetypeLegacy",
+     "index": 2
+    },
+    {
+     "name": "UpdateNotetypeLegacy",
+     "index": 3
+    },
+    {
+     "name": "AddOrUpdateNotetype",
+     "index": 4
+    },
+    {
+     "name": "GetStockNotetypeLegacy",
+     "index": 5
+    },
+    {
+     "name": "GetNotetype",
+     "index": 6
+    },
+    {
+     "name": "GetNotetypeLegacy",
+     "index": 7
+    },
+    {
+     "name": "GetNotetypeNames",
+     "index": 8
+    },
+    {
+     "name": "GetNotetypeNamesAndCounts",
+     "index": 9
+    },
+    {
+     "name": "GetNotetypeIdByName",
+     "index": 10
+    },
+    {
+     "name": "RemoveNotetype",
+     "index": 11
+    },
+    {
+     "name": "GetAuxNotetypeConfigKey",
+     "index": 12
+    },
+    {
+     "name": "GetAuxTemplateConfigKey",
+     "index": 13
+    },
+    {
+     "name": "GetChangeNotetypeInfo",
+     "index": 14
+    },
+    {
+     "name": "ChangeNotetype",
+     "index": 15
+    },
+    {
+     "name": "GetFieldNames",
+     "index": 16
+    },
+    {
+     "name": "RestoreNotetypeToStock",
+     "index": 17
+    },
+    {
+     "name": "GetClozeFieldOrds",
+     "index": 18
+    }
+   ]
+  },
+  {
+   "name": "NotesService",
+   "index": 25,
+   "methods": [
+    {
+     "name": "NewNote",
+     "index": 0
+    },
+    {
+     "name": "AddNote",
+     "index": 1
+    },
+    {
+     "name": "AddNotes",
+     "index": 2
+    },
+    {
+     "name": "DefaultsForAdding",
+     "index": 3
+    },
+    {
+     "name": "DefaultDeckForNotetype",
+     "index": 4
+    },
+    {
+     "name": "UpdateNotes",
+     "index": 5
+    },
+    {
+     "name": "GetNote",
+     "index": 6
+    },
+    {
+     "name": "RemoveNotes",
+     "index": 7
+    },
+    {
+     "name": "ClozeNumbersInNote",
+     "index": 8
+    },
+    {
+     "name": "AfterNoteUpdates",
+     "index": 9
+    },
+    {
+     "name": "FieldNamesForNotes",
+     "index": 10
+    },
+    {
+     "name": "NoteFieldsCheck",
+     "index": 11
+    },
+    {
+     "name": "CardsOfNote",
+     "index": 12
+    },
+    {
+     "name": "GetSingleNotetypeOfNotes",
+     "index": 13
+    }
+   ]
+  },
+  {
+   "name": "CardRenderingService",
+   "index": 27,
+   "methods": [
+    {
+     "name": "StripHtml",
+     "index": 0
+    },
+    {
+     "name": "all_tts_voices",
+     "index": 1
+    },
+    {
+     "name": "write_tts_stream",
+     "index": 2
+    },
+    {
+     "name": "ExtractAvTags",
+     "index": 3
+    },
+    {
+     "name": "ExtractLatex",
+     "index": 4
+    },
+    {
+     "name": "GetEmptyCards",
+     "index": 5
+    },
+    {
+     "name": "RenderExistingCard",
+     "index": 6
+    },
+    {
+     "name": "RenderUncommittedCard",
+     "index": 7
+    },
+    {
+     "name": "RenderUncommittedCardLegacy",
+     "index": 8
+    },
+    {
+     "name": "StripAvTags",
+     "index": 9
+    },
+    {
+     "name": "RenderMarkdown",
+     "index": 10
+    },
+    {
+     "name": "EncodeIriPaths",
+     "index": 11
+    },
+    {
+     "name": "DecodeIriPaths",
+     "index": 12
+    },
+    {
+     "name": "HtmlToTextLine",
+     "index": 14
+    },
+    {
+     "name": "CompareAnswer",
+     "index": 15
+    },
+    {
+     "name": "ExtractClozeForTyping",
+     "index": 16
+    }
+   ]
+  },
+  {
+   "name": "SearchService",
+   "index": 29,
+   "methods": [
+    {
+     "name": "BuildSearchString",
+     "index": 0
+    },
+    {
+     "name": "SearchCards",
+     "index": 1
+    },
+    {
+     "name": "SearchNotes",
+     "index": 2
+    },
+    {
+     "name": "JoinSearchNodes",
+     "index": 3
+    },
+    {
+     "name": "ReplaceSearchNode",
+     "index": 4
+    },
+    {
+     "name": "FindAndReplace",
+     "index": 5
+    },
+    {
+     "name": "AllBrowserColumns",
+     "index": 6
+    },
+    {
+     "name": "BrowserRowForId",
+     "index": 7
+    },
+    {
+     "name": "SetActiveBrowserColumns",
+     "index": 8
+    }
+   ]
+  },
+  {
+   "name": "GithubService",
+   "index": 33,
+   "methods": [
+    {
+     "name": "get_latest_release",
+     "index": 0
+    },
+    {
+     "name": "download_release",
+     "index": 1
+    }
+   ]
+  },
+  {
+   "name": "I18nService",
+   "index": 35,
+   "methods": [
+    {
+     "name": "TranslateString",
+     "index": 0
+    },
+    {
+     "name": "FormatTimespan",
+     "index": 1
+    },
+    {
+     "name": "I18nResources",
+     "index": 2
+    }
+   ]
+  },
+  {
+   "name": "ImageOcclusionService",
+   "index": 37,
+   "methods": [
+    {
+     "name": "GetImageForOcclusion",
+     "index": 0
+    },
+    {
+     "name": "GetImageOcclusionNote",
+     "index": 1
+    },
+    {
+     "name": "GetImageOcclusionFields",
+     "index": 2
+    },
+    {
+     "name": "AddImageOcclusionNotetype",
+     "index": 3
+    },
+    {
+     "name": "AddImageOcclusionNote",
+     "index": 4
+    },
+    {
+     "name": "UpdateImageOcclusionNote",
+     "index": 5
+    }
+   ]
+  },
+  {
+   "name": "ImportExportService",
+   "index": 39,
+   "methods": [
+    {
+     "name": "import_collection_package",
+     "index": 0
+    },
+    {
+     "name": "export_collection_package",
+     "index": 1
+    },
+    {
+     "name": "ImportAnkiPackage",
+     "index": 2
+    },
+    {
+     "name": "GetImportAnkiPackagePresets",
+     "index": 3
+    },
+    {
+     "name": "ExportAnkiPackage",
+     "index": 4
+    },
+    {
+     "name": "GetCsvMetadata",
+     "index": 5
+    },
+    {
+     "name": "ImportCsv",
+     "index": 6
+    },
+    {
+     "name": "ExportNoteCsv",
+     "index": 7
+    },
+    {
+     "name": "ExportCardCsv",
+     "index": 8
+    },
+    {
+     "name": "ImportJsonFile",
+     "index": 9
+    },
+    {
+     "name": "ImportJsonString",
+     "index": 10
+    }
+   ]
+  },
+  {
+   "name": "MediaService",
+   "index": 41,
+   "methods": [
+    {
+     "name": "add_media_from_url",
+     "index": 0
+    },
+    {
+     "name": "CheckMedia",
+     "index": 1
+    },
+    {
+     "name": "AddMediaFile",
+     "index": 2
+    },
+    {
+     "name": "AddMediaFromPath",
+     "index": 3
+    },
+    {
+     "name": "TrashMediaFiles",
+     "index": 4
+    },
+    {
+     "name": "EmptyTrash",
+     "index": 5
+    },
+    {
+     "name": "RestoreTrash",
+     "index": 6
+    },
+    {
+     "name": "ExtractStaticMediaFiles",
+     "index": 7
+    },
+    {
+     "name": "ExtractMediaFiles",
+     "index": 8
+    },
+    {
+     "name": "GetAbsoluteMediaPath",
+     "index": 9
+    }
+   ]
+  },
+  {
+   "name": "StatsService",
+   "index": 43,
+   "methods": [
+    {
+     "name": "CardStats",
+     "index": 0
+    },
+    {
+     "name": "GetReviewLogs",
+     "index": 1
+    },
+    {
+     "name": "Graphs",
+     "index": 2
+    },
+    {
+     "name": "GetGraphPreferences",
+     "index": 3
+    },
+    {
+     "name": "SetGraphPreferences",
+     "index": 4
+    }
+   ]
+  },
+  {
+   "name": "TagsService",
+   "index": 45,
+   "methods": [
+    {
+     "name": "ClearUnusedTags",
+     "index": 0
+    },
+    {
+     "name": "AllTags",
+     "index": 1
+    },
+    {
+     "name": "RemoveTags",
+     "index": 2
+    },
+    {
+     "name": "SetTagCollapsed",
+     "index": 3
+    },
+    {
+     "name": "TagTree",
+     "index": 4
+    },
+    {
+     "name": "ReparentTags",
+     "index": 5
+    },
+    {
+     "name": "RenameTags",
+     "index": 6
+    },
+    {
+     "name": "AddNoteTags",
+     "index": 7
+    },
+    {
+     "name": "RemoveNoteTags",
+     "index": 8
+    },
+    {
+     "name": "FindAndReplaceTag",
+     "index": 9
+    },
+    {
+     "name": "CompleteTag",
+     "index": 10
+    }
+   ]
+  }
+ ]
+}

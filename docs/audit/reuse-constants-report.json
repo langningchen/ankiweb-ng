@@ -1,0 +1,1434 @@
+{
+  "generatedAt": "2026-12-18T11:30:16.320988+00:00",
+  "generatedFiles": [
+    "src/generated/original-menus.json",
+    "src/generated/original-tokens.json",
+    "src/generated/original-flags.json",
+    "src/generated/original-deck-config.json",
+    "src/generated/original-about.json",
+    "src/generated/original-stats.json",
+    "src/generated/original-export.json"
+  ],
+  "menus": {
+    "source": "src/generated/original-menus.json",
+    "menus": {
+      "help": {
+        "titleZh": "帮助",
+        "titleEn": "Help",
+        "official": [
+          {
+            "action": "actionDocumentation",
+            "label": "帮助文档",
+            "accel": "G",
+            "shortcut": "F1",
+            "en": "Guide"
+          },
+          {
+            "action": "actionDonate",
+            "label": "支持 Anki",
+            "accel": "S",
+            "shortcut": null,
+            "en": "Support Anki"
+          },
+          {
+            "action": "actionAbout",
+            "label": "关于 Anki",
+            "accel": null,
+            "shortcut": null,
+            "en": "About Anki"
+          }
+        ],
+        "ours": [
+          {
+            "key": "guide",
+            "label": "帮助文档",
+            "accel": "G",
+            "shortcut": "F1",
+            "testId": "menu-guide"
+          },
+          {
+            "key": "supportAnki",
+            "label": "支持 Anki",
+            "accel": "S",
+            "shortcut": null,
+            "testId": "menu-support"
+          },
+          {
+            "key": "about",
+            "label": "关于 Anki",
+            "accel": null,
+            "shortcut": null,
+            "testId": "menu-about"
+          }
+        ],
+        "labelsEqual": true,
+        "missingInOurs": [],
+        "extraInOurs": [],
+        "shortcutDiffs": [],
+        "labelDiffs": []
+      },
+      "edit": {
+        "titleZh": "编辑",
+        "titleEn": "Edit",
+        "official": [
+          {
+            "action": "actionUndo",
+            "label": "撤销",
+            "accel": "U",
+            "shortcut": "Ctrl+Z",
+            "en": "Undo"
+          },
+          {
+            "action": "actionRedo",
+            "label": "重做",
+            "accel": "R",
+            "shortcut": "Ctrl+Shift+Z",
+            "en": "Redo"
+          }
+        ],
+        "ours": [
+          {
+            "key": "undo",
+            "label": "撤销",
+            "shortcut": "Ctrl+Z"
+          },
+          {
+            "key": "redo",
+            "label": "恢复",
+            "shortcut": "Ctrl+Shift+Z"
+          }
+        ],
+        "labelsEqual": false,
+        "note": "25.06 main.ui has 撤销(&U)/重做(&R); Anki 26.11 sets dynamic labels at runtime (undo-undo=撤销, undo-redo=恢复; Redo hidden when there is nothing to redo). ours = dynamic 26.11 wording, intentional",
+        "missingInOurs": [],
+        "extraInOurs": [],
+        "shortcutDiffs": []
+      },
+      "file": {
+        "titleZh": "文件",
+        "titleEn": "File",
+        "official": [
+          {
+            "action": "actionSwitchProfile",
+            "label": "切换账户",
+            "accel": "S",
+            "shortcut": "Ctrl+Shift+P",
+            "en": "Switch Profile"
+          },
+          {
+            "action": "actionImport",
+            "label": "导入",
+            "accel": "I",
+            "shortcut": "Ctrl+Shift+I",
+            "en": "Import..."
+          },
+          {
+            "action": "actionExport",
+            "label": "导出",
+            "accel": "E",
+            "shortcut": "Ctrl+E",
+            "en": "Export..."
+          },
+          {
+            "action": "action_create_backup",
+            "label": "创建备份",
+            "accel": "B",
+            "shortcut": null,
+            "en": "Create Backup"
+          },
+          {
+            "action": "action_open_backup",
+            "label": "恢复备份",
+            "accel": "R",
+            "shortcut": null,
+            "en": "Revert to Backup"
+          },
+          {
+            "action": "actionExit",
+            "label": "退出",
+            "accel": "X",
+            "shortcut": "Ctrl+Q",
+            "en": "Exit"
+          }
+        ],
+        "ours": [
+          {
+            "key": "switchProfile",
+            "label": "切换账户",
+            "accel": "S",
+            "shortcut": "Ctrl+Shift+P",
+            "testId": "menu-switch-profile"
+          },
+          {
+            "key": "import",
+            "label": "导入",
+            "accel": "I",
+            "shortcut": "Ctrl+Shift+I",
+            "testId": "menu-import"
+          },
+          {
+            "key": "export",
+            "label": "导出",
+            "accel": "E",
+            "shortcut": "Ctrl+E",
+            "testId": "menu-export"
+          },
+          {
+            "key": "createBackup",
+            "label": "创建备份",
+            "accel": "B",
+            "shortcut": null,
+            "testId": "menu-create-backup"
+          },
+          {
+            "key": "restoreBackup",
+            "label": "恢复备份",
+            "accel": "R",
+            "shortcut": null,
+            "testId": "menu-restore-backup"
+          },
+          {
+            "key": "exit",
+            "label": "退出",
+            "accel": "X",
+            "shortcut": "Ctrl+Q",
+            "testId": "menu-exit"
+          }
+        ],
+        "labelsEqual": true,
+        "missingInOurs": [],
+        "extraInOurs": [],
+        "shortcutDiffs": [],
+        "labelDiffs": []
+      },
+      "tools": {
+        "titleZh": "工具",
+        "titleEn": "Tools",
+        "official": [
+          {
+            "action": "actionStudyDeck",
+            "label": "选择牌组学习…",
+            "accel": null,
+            "shortcut": "/",
+            "en": "Study Deck..."
+          },
+          {
+            "action": "actionCreateFiltered",
+            "label": "创建筛选牌组…",
+            "accel": null,
+            "shortcut": "F",
+            "en": "Create Filtered Deck..."
+          },
+          {
+            "action": "actionFullDatabaseCheck",
+            "label": "检查数据库",
+            "accel": "C",
+            "shortcut": null,
+            "en": "Check Database"
+          },
+          {
+            "action": "actionCheckMediaDatabase",
+            "label": "检查媒体",
+            "accel": "M",
+            "shortcut": null,
+            "en": "Check Media"
+          },
+          {
+            "action": "actionEmptyCards",
+            "label": "清理空卡片…",
+            "accel": null,
+            "shortcut": null,
+            "en": "Empty Cards..."
+          },
+          {
+            "action": "actionAdd_ons",
+            "label": "插件",
+            "accel": null,
+            "shortcut": "Ctrl+Shift+A",
+            "en": "Add-ons"
+          },
+          {
+            "action": "actionNoteTypes",
+            "label": "管理笔记模板",
+            "accel": null,
+            "shortcut": "Ctrl+Shift+N",
+            "en": "Manage Note Types"
+          },
+          {
+            "action": "action_check_for_updates",
+            "label": "检查更新",
+            "accel": null,
+            "shortcut": null,
+            "en": "Check for Updates"
+          },
+          {
+            "action": "actionPreferences",
+            "label": "设置",
+            "accel": "P",
+            "shortcut": "Ctrl+P",
+            "en": "Preferences"
+          }
+        ],
+        "ours": [
+          {
+            "key": "studyDeck",
+            "label": "选择牌组学习...",
+            "accel": null,
+            "shortcut": "/",
+            "testId": "menu-study-deck"
+          },
+          {
+            "key": "createFiltered",
+            "label": "创建筛选牌组...",
+            "accel": null,
+            "shortcut": "F",
+            "testId": "menu-create-filtered"
+          },
+          {
+            "key": "checkDatabase",
+            "label": "检查数据库",
+            "accel": "C",
+            "shortcut": null,
+            "testId": "menu-check-database"
+          },
+          {
+            "key": "checkMedia",
+            "label": "检查媒体",
+            "accel": "M",
+            "shortcut": null,
+            "testId": "menu-check-media"
+          },
+          {
+            "key": "emptyCards",
+            "label": "清理空卡片…",
+            "accel": null,
+            "shortcut": null,
+            "testId": "menu-empty-cards"
+          },
+          {
+            "key": "addons",
+            "label": "插件",
+            "accel": null,
+            "shortcut": "Ctrl+Shift+A",
+            "testId": "menu-addons"
+          },
+          {
+            "key": "noteTypes",
+            "label": "管理笔记模板",
+            "accel": null,
+            "shortcut": "Ctrl+Shift+N",
+            "testId": "menu-note-types"
+          },
+          {
+            "key": "checkUpdates",
+            "label": "检查更新",
+            "accel": null,
+            "shortcut": null,
+            "testId": "menu-check-updates"
+          },
+          {
+            "key": "preferences",
+            "label": "设置",
+            "accel": "P",
+            "shortcut": "Ctrl+P",
+            "testId": "menu-preferences"
+          }
+        ],
+        "labelsEqual": false,
+        "missingInOurs": [
+          "选择牌组学习…",
+          "创建筛选牌组…"
+        ],
+        "extraInOurs": [
+          "选择牌组学习...",
+          "创建筛选牌组..."
+        ],
+        "shortcutDiffs": [],
+        "labelDiffs": [
+          {
+            "official": "选择牌组学习…",
+            "ours": "选择牌组学习...",
+            "onlyEllipsis": true
+          },
+          {
+            "official": "创建筛选牌组…",
+            "ours": "创建筛选牌组...",
+            "onlyEllipsis": true
+          }
+        ]
+      },
+      "view": {
+        "titleZh": "视图",
+        "titleEn": "View",
+        "official": [
+          {
+            "action": "actionFullScreen",
+            "label": "打开/关闭全屏显示",
+            "accel": "F",
+            "shortcut": "F11",
+            "en": "Toggle Full Screen"
+          },
+          {
+            "action": "actionZoomIn",
+            "label": "放大",
+            "accel": "I",
+            "shortcut": null,
+            "en": "Zoom In"
+          },
+          {
+            "action": "actionZoomOut",
+            "label": "缩小",
+            "accel": "O",
+            "shortcut": null,
+            "en": "Zoom Out"
+          },
+          {
+            "action": "actionResetZoom",
+            "label": "重置缩放",
+            "accel": "R",
+            "shortcut": "Ctrl+0",
+            "en": "Reset Zoom"
+          }
+        ],
+        "ours": [
+          {
+            "key": "fullScreen",
+            "label": "打开/关闭全屏显示",
+            "accel": "F",
+            "shortcut": "F11",
+            "testId": "menu-fullscreen"
+          },
+          {
+            "key": "zoomIn",
+            "label": "放大",
+            "accel": "I",
+            "shortcut": null,
+            "testId": "menu-zoom-in"
+          },
+          {
+            "key": "zoomOut",
+            "label": "缩小",
+            "accel": "O",
+            "shortcut": null,
+            "testId": "menu-zoom-out"
+          },
+          {
+            "key": "resetZoom",
+            "label": "重置缩放",
+            "accel": "R",
+            "shortcut": "Ctrl+0",
+            "testId": "menu-reset-zoom"
+          }
+        ],
+        "labelsEqual": true,
+        "missingInOurs": [],
+        "extraInOurs": [],
+        "shortcutDiffs": [],
+        "labelDiffs": []
+      }
+    },
+    "globalShortcutsOfficial": [
+      {
+        "keys": "Ctrl+:",
+        "handler": "show_debug_console"
+      },
+      {
+        "keys": "d",
+        "handler": "lambda: self.moveToState(\"deckBrowser\")"
+      },
+      {
+        "keys": "s",
+        "handler": "self.onStudyKey"
+      },
+      {
+        "keys": "a",
+        "handler": "self.onAddCard"
+      },
+      {
+        "keys": "b",
+        "handler": "self.onBrowse"
+      },
+      {
+        "keys": "t",
+        "handler": "self.onStats"
+      },
+      {
+        "keys": "Shift+t",
+        "handler": "self.onStats"
+      },
+      {
+        "keys": "y",
+        "handler": "self.on_sync_button_clicked"
+      }
+    ],
+    "hotkeysFile": "src/app/hotkeys.ts",
+    "hotkeysMentions": {
+      "Ctrl+:": "manual-check",
+      "d": "key",
+      "s": "key",
+      "a": "key",
+      "b": "key",
+      "t": "key",
+      "Shift+t": "manual-check",
+      "y": "key"
+    },
+    "browserMenusNote": "browser.ui menu structure is in original-menus.json (not centralised in our src; compare with src/features/browse/*)",
+    "reviewerShortcutsOfficialCount": 26
+  },
+  "tokens": {
+    "officialTokenCount": 101,
+    "matches": 37,
+    "differences": 15,
+    "onlyOfficial": [
+      {
+        "theme": "light",
+        "var": "--button-disabled",
+        "official": "rgba(214, 214, 214, 0.5)",
+        "raw": "color.scale(palette(lightgray, 5), $alpha: -50%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-disabled",
+        "official": "rgba(69, 69, 69, 0.5)",
+        "raw": "color.scale(palette(darkgray, 3), $alpha: -50%)"
+      },
+      {
+        "theme": "light",
+        "var": "--button-primary-gradient-start",
+        "official": "#3b82f6",
+        "raw": "palette(blue, 5)"
+      },
+      {
+        "theme": "light",
+        "var": "--scrollbar-bg",
+        "official": "#d6d6d6",
+        "raw": "palette(lightgray, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--scrollbar-bg",
+        "official": "#454545",
+        "raw": "palette(darkgray, 3)"
+      },
+      {
+        "theme": "light",
+        "var": "--scrollbar-bg-hover",
+        "official": "#c4c4c4",
+        "raw": "palette(lightgray, 6)"
+      },
+      {
+        "theme": "dark",
+        "var": "--scrollbar-bg-hover",
+        "official": "#545454",
+        "raw": "palette(darkgray, 2)"
+      },
+      {
+        "theme": "light",
+        "var": "--scrollbar-bg-active",
+        "official": "#afafaf",
+        "raw": "palette(lightgray, 7)"
+      },
+      {
+        "theme": "dark",
+        "var": "--scrollbar-bg-active",
+        "official": "#636363",
+        "raw": "palette(darkgray, 1)"
+      },
+      {
+        "theme": "light",
+        "var": "--shadow-inset",
+        "official": "#454545",
+        "raw": "palette(darkgray, 3)"
+      },
+      {
+        "theme": "dark",
+        "var": "--shadow-inset",
+        "official": "#202020",
+        "raw": "palette(darkgray, 7)"
+      },
+      {
+        "theme": "light",
+        "var": "--shadow-subtle",
+        "official": "#737373",
+        "raw": "palette(darkgray, 0)"
+      },
+      {
+        "theme": "dark",
+        "var": "--shadow-subtle",
+        "official": "#363636",
+        "raw": "palette(darkgray, 4)"
+      },
+      {
+        "theme": "light",
+        "var": "--accent-card",
+        "official": "#60a5fa",
+        "raw": "palette(blue, 4)"
+      },
+      {
+        "theme": "dark",
+        "var": "--accent-card",
+        "official": "#93c5fd",
+        "raw": "palette(blue, 3)"
+      },
+      {
+        "theme": "light",
+        "var": "--accent-note",
+        "official": "#22c55e",
+        "raw": "palette(green, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--accent-note",
+        "official": "#4ade80",
+        "raw": "palette(green, 4)"
+      },
+      {
+        "theme": "light",
+        "var": "--accent-danger",
+        "official": "#ef4444",
+        "raw": "palette(red, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--accent-danger",
+        "official": "#f87171",
+        "raw": "palette(red, 4)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-1",
+        "official": "#ef4444",
+        "raw": "palette(red, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-1",
+        "official": "#f87171",
+        "raw": "palette(red, 4)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-2",
+        "official": "#fb923c",
+        "raw": "palette(orange, 4)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-2",
+        "official": "#fdba74",
+        "raw": "palette(orange, 3)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-3",
+        "official": "#4ade80",
+        "raw": "palette(green, 4)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-3",
+        "official": "#86efac",
+        "raw": "palette(green, 3)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-4",
+        "official": "#3b82f6",
+        "raw": "palette(blue, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-4",
+        "official": "#60a5fa",
+        "raw": "palette(blue, 4)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-5",
+        "official": "#e879f9",
+        "raw": "palette(fuchsia, 4)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-5",
+        "official": "#f0abfc",
+        "raw": "palette(fuchsia, 3)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-6",
+        "official": "#2dd4bf",
+        "raw": "palette(teal, 4)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-6",
+        "official": "#5eead4",
+        "raw": "palette(teal, 3)"
+      },
+      {
+        "theme": "light",
+        "var": "--flag-7",
+        "official": "#a855f7",
+        "raw": "palette(purple, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--flag-7",
+        "official": "#c084fc",
+        "raw": "palette(purple, 4)"
+      },
+      {
+        "theme": "light",
+        "var": "--state-suspended",
+        "official": "#facc15",
+        "raw": "palette(yellow, 4)"
+      },
+      {
+        "theme": "dark",
+        "var": "--state-suspended",
+        "official": "#fef9c3",
+        "raw": "palette(yellow, 1)"
+      },
+      {
+        "theme": "light",
+        "var": "--state-marked",
+        "official": "#6366f1",
+        "raw": "palette(indigo, 5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--state-marked",
+        "official": "#a855f7",
+        "raw": "palette(purple, 5)"
+      },
+      {
+        "theme": "light",
+        "var": "--selected-fg",
+        "official": "#000000",
+        "raw": "black"
+      },
+      {
+        "theme": "dark",
+        "var": "--selected-fg",
+        "official": "#ffffff",
+        "raw": "white"
+      }
+    ],
+    "onlyOurs": [
+      "accent",
+      "accent-active",
+      "accent-hover",
+      "accent-soft",
+      "accent-softer",
+      "bottombar-height",
+      "button-border",
+      "button-border-bottom",
+      "button-border-bottom-strong",
+      "button-hover-border-bottom",
+      "button-pressed-bg",
+      "button-primary-border",
+      "button-primary-border-bottom",
+      "button-primary-focus-border",
+      "button-primary-hover-end",
+      "button-primary-hover-start",
+      "canvas-dim",
+      "caption-height",
+      "control-bg",
+      "control-border",
+      "control-border-hover",
+      "control-border-soft",
+      "control-border-strong",
+      "control-check-disabled-bg",
+      "control-check-disabled-border",
+      "control-check-disabled-checked-bg",
+      "control-check-disabled-checked-border",
+      "control-check-inset-shadow",
+      "control-disabled-bg",
+      "control-disabled-border",
+      "control-disabled-border-bottom",
+      "control-height",
+      "control-height-sm",
+      "control-inset-shadow",
+      "control-readonly-bg",
+      "danger",
+      "danger-bg",
+      "danger-border",
+      "danger-border-bottom",
+      "danger-gradient-end",
+      "danger-gradient-start",
+      "danger-hover-border",
+      "danger-pressed-bg",
+      "danger-ring",
+      "danger-strong",
+      "dialog-bg",
+      "dialog-border",
+      "dialog-content-bg",
+      "dialog-inner-border",
+      "dialog-shadow",
+      "elevation-1",
+      "elevation-2",
+      "fg-on-accent",
+      "focus-border",
+      "focus-ring",
+      "font-content",
+      "font-mono",
+      "font-ui",
+      "fs-content",
+      "fs-lg",
+      "fs-md",
+      "fs-sm",
+      "fs-title",
+      "fs-ui",
+      "fs-xs",
+      "groupbox-bg",
+      "highlight-mark-bg",
+      "input-invalid-border",
+      "kbd-bg",
+      "kbd-border",
+      "kbd-border-bottom",
+      "kbd-fg",
+      "kbd-shadow",
+      "link-soft-bg",
+      "link-soft-border",
+      "link-soft-fg",
+      "list-hover-bg",
+      "list-selected-bg",
+      "list-selected-fg",
+      "menu-bg"
+    ],
+    "diffList": [
+      {
+        "theme": "dark",
+        "var": "--fg-subtle",
+        "official": "#858585",
+        "officialRaw": "palette(lightgray, 9)",
+        "css": "#d6d6d6"
+      },
+      {
+        "theme": "dark",
+        "var": "--fg-link",
+        "official": "#bfdbfe",
+        "officialRaw": "palette(blue, 2)",
+        "css": "#93c5fd"
+      },
+      {
+        "theme": "dark",
+        "var": "--border-strong",
+        "official": "#020202",
+        "officialRaw": "palette(darkgray, 9)",
+        "css": "#e4e4e4"
+      },
+      {
+        "theme": "light",
+        "var": "--button-gradient-end",
+        "official": "#fcfcfc",
+        "officialRaw": "palette(lightgray, 0)",
+        "css": "#f7f7f7"
+      },
+      {
+        "theme": "light",
+        "var": "--button-hover-border",
+        "official": "#999999",
+        "officialRaw": "palette(lightgray, 8)",
+        "css": "#b8b8b8"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-hover-border",
+        "official": "#141414",
+        "officialRaw": "palette(darkgray, 8)",
+        "css": "#454545"
+      },
+      {
+        "theme": "light",
+        "var": "--button-primary-disabled",
+        "official": "#93c5fd",
+        "officialRaw": "palette(blue, 3)",
+        "css": "#a8c4f3"
+      },
+      {
+        "theme": "light",
+        "var": "--shadow",
+        "official": "#c4c4c4",
+        "officialRaw": "palette(lightgray, 6)",
+        "css": "#999999"
+      },
+      {
+        "theme": "dark",
+        "var": "--shadow",
+        "official": "#141414",
+        "officialRaw": "palette(darkgray, 8)",
+        "css": "#202020"
+      },
+      {
+        "theme": "dark",
+        "var": "--state-new",
+        "official": "#93c5fd",
+        "officialRaw": "palette(blue, 3)",
+        "css": "#60a5fa"
+      },
+      {
+        "theme": "dark",
+        "var": "--state-review",
+        "official": "#22c55e",
+        "officialRaw": "palette(green, 5)",
+        "css": "#4ade80"
+      },
+      {
+        "theme": "light",
+        "var": "--state-buried",
+        "official": "#f59e0b",
+        "officialRaw": "palette(amber, 5)",
+        "css": "#6b7280"
+      },
+      {
+        "theme": "dark",
+        "var": "--state-buried",
+        "official": "#92400e",
+        "officialRaw": "palette(amber, 8)",
+        "css": "#9ca3af"
+      },
+      {
+        "theme": "dark",
+        "var": "--highlight-bg",
+        "official": "rgba(147, 197, 253, 0.5)",
+        "officialRaw": "color.scale(palette(blue, 3), $alpha: -50%)",
+        "css": "rgba(59, 130, 246, 0.5)"
+      },
+      {
+        "theme": "dark",
+        "var": "--selected-bg",
+        "official": "rgba(147, 197, 253, 0.5)",
+        "officialRaw": "color.scale(palette(blue, 3), $alpha: -50%)",
+        "css": "rgba(59, 130, 246, 0.5)"
+      }
+    ],
+    "unresolvedExpressions": [
+      {
+        "theme": "dark",
+        "var": "--button-bg",
+        "raw": "color.scale(palette(darkgray, 4), $lightness: 5%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-gradient-start",
+        "raw": "color.scale(palette(darkgray, 4), $lightness: 10%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-gradient-end",
+        "raw": "color.scale(palette(darkgray, 4), $lightness: 5%)"
+      },
+      {
+        "theme": "light",
+        "var": "--button-primary-bg",
+        "raw": "color.scale(palette(blue, 6), $lightness: 5%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-primary-bg",
+        "raw": "color.scale(palette(blue, 7), $saturation: -10%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-primary-gradient-start",
+        "raw": "color.scale(palette(blue, 6), $saturation: -10%)"
+      },
+      {
+        "theme": "light",
+        "var": "--button-primary-gradient-end",
+        "raw": "color.scale(palette(blue, 6), $lightness: 5%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-primary-gradient-end",
+        "raw": "color.scale(palette(blue, 7), $saturation: -10%)"
+      },
+      {
+        "theme": "dark",
+        "var": "--button-primary-disabled",
+        "raw": "color.scale(palette(blue, 5), $saturation: -10%)"
+      }
+    ],
+    "propsOfficial": {
+      "font.size": "15px",
+      "border-radius": "5px",
+      "border-radius.medium": "12px",
+      "border-radius.large": "15px",
+      "transition": "180ms",
+      "transition.medium": "500ms",
+      "transition.slow": "1000ms",
+      "blur": "20px"
+    },
+    "componentMetrics": {
+      "button.borderRadius": "var(--border-radius)",
+      "button.winFontSize": "12px",
+      "button.macFontSize": "13px"
+    }
+  },
+  "flags": {
+    "srcColors": {
+      "1": "#e11d48",
+      "2": "#ea580c",
+      "3": "#16a34a",
+      "4": "#2563eb",
+      "5": "#db2777",
+      "6": "#0891b2",
+      "7": "#7c3aed"
+    },
+    "srcLabels": [
+      "红色",
+      "橙色",
+      "绿色",
+      "蓝色",
+      "粉色",
+      "青色",
+      "紫色"
+    ],
+    "officialLabelsZh": [
+      "红色",
+      "橙色",
+      "绿色",
+      "蓝色",
+      "粉色",
+      "青色",
+      "紫色"
+    ],
+    "officialColorsLight": [
+      "#ef4444",
+      "#fb923c",
+      "#4ade80",
+      "#3b82f6",
+      "#e879f9",
+      "#2dd4bf",
+      "#a855f7"
+    ],
+    "labelDiff": [],
+    "colorDiff": [
+      {
+        "index": 1,
+        "official": "#ef4444",
+        "ours": "#e11d48"
+      },
+      {
+        "index": 2,
+        "official": "#fb923c",
+        "ours": "#ea580c"
+      },
+      {
+        "index": 3,
+        "official": "#4ade80",
+        "ours": "#16a34a"
+      },
+      {
+        "index": 4,
+        "official": "#3b82f6",
+        "ours": "#2563eb"
+      },
+      {
+        "index": 5,
+        "official": "#e879f9",
+        "ours": "#db2777"
+      },
+      {
+        "index": 6,
+        "official": "#2dd4bf",
+        "ours": "#0891b2"
+      },
+      {
+        "index": 7,
+        "official": "#a855f7",
+        "ours": "#7c3aed"
+      }
+    ]
+  },
+  "deckConfig": {
+    "officialDefaults": {
+      "learnSteps": [
+        1.0,
+        10.0
+      ],
+      "relearnSteps": [
+        10.0
+      ],
+      "newPerDay": 20,
+      "reviewsPerDay": 200,
+      "newPerDayMinimum": 0,
+      "initialEase": 2.5,
+      "easyMultiplier": 1.3,
+      "hardMultiplier": 1.2,
+      "lapseMultiplier": 0.0,
+      "intervalMultiplier": 1.0,
+      "maximumReviewInterval": 36500,
+      "minimumLapseInterval": 1,
+      "graduatingIntervalGood": 1,
+      "graduatingIntervalEasy": 4,
+      "newCardInsertOrder": "NEW_CARD_INSERT_ORDER_DUE",
+      "newCardGatherPriority": "NEW_CARD_GATHER_PRIORITY_DECK",
+      "newCardSortOrder": "NEW_CARD_SORT_ORDER_TEMPLATE",
+      "reviewOrder": "REVIEW_CARD_ORDER_DAY",
+      "newMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+      "interdayLearningMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+      "leechAction": "LEECH_ACTION_TAG_ONLY",
+      "leechThreshold": 8,
+      "disableAutoplay": false,
+      "capAnswerTimeToSecs": 60,
+      "showTimer": false,
+      "stopTimerOnAnswer": false,
+      "secondsToShowQuestion": 0.0,
+      "secondsToShowAnswer": 0.0,
+      "questionAction": "QUESTION_ACTION_SHOW_ANSWER",
+      "answerAction": "ANSWER_ACTION_BURY_CARD",
+      "waitForAudio": true,
+      "skipQuestionWhenReplayingAnswer": false,
+      "buryNew": false,
+      "buryReviews": false,
+      "buryInterdayLearning": false,
+      "fsrsParams4": [],
+      "fsrsParams5": [],
+      "fsrsParams6": [],
+      "desiredRetention": 0.9,
+      "other": [],
+      "historicalRetention": 0.9,
+      "paramSearch": "",
+      "ignoreRevlogsBeforeDate": "",
+      "easyDaysPercentages": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "comparison": [
+      {
+        "field": "other",
+        "official": [],
+        "ours": null,
+        "status": "missing-in-src"
+      }
+    ],
+    "srcDefaults": {
+      "learnSteps": [
+        1,
+        10
+      ],
+      "relearnSteps": [
+        10
+      ],
+      "fsrsParams_4": [],
+      "fsrsParams_5": [],
+      "fsrsParams_6": [],
+      "newPerDay": 20,
+      "reviewsPerDay": 200,
+      "newPerDayMinimum": 0,
+      "initialEase": 2.5,
+      "easyMultiplier": 1.3,
+      "hardMultiplier": 1.2,
+      "lapseMultiplier": 0,
+      "intervalMultiplier": 1,
+      "maximumReviewInterval": 36500,
+      "minimumLapseInterval": 1,
+      "graduatingIntervalGood": 1,
+      "graduatingIntervalEasy": 4,
+      "newCardInsertOrder": "NEW_CARD_INSERT_ORDER_DUE",
+      "newCardGatherPriority": "NEW_CARD_GATHER_PRIORITY_DECK",
+      "newCardSortOrder": "NEW_CARD_SORT_ORDER_TEMPLATE",
+      "newMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+      "reviewOrder": "REVIEW_CARD_ORDER_DAY",
+      "interdayLearningMix": "REVIEW_MIX_MIX_WITH_REVIEWS",
+      "leechAction": "LEECH_ACTION_TAG_ONLY",
+      "leechThreshold": 8,
+      "disableAutoplay": false,
+      "capAnswerTimeToSecs": 60,
+      "showTimer": false,
+      "stopTimerOnAnswer": false,
+      "secondsToShowQuestion": 0,
+      "secondsToShowAnswer": 0,
+      "questionAction": "QUESTION_ACTION_SHOW_ANSWER",
+      "answerAction": "ANSWER_ACTION_BURY_CARD",
+      "waitForAudio": true,
+      "skipQuestionWhenReplayingAnswer": false,
+      "buryNew": false,
+      "buryReviews": false,
+      "buryInterdayLearning": false,
+      "desiredRetention": 0.9,
+      "ignoreRevlogsBeforeDate": "",
+      "easyDaysPercentages": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "historicalRetention": 0.9,
+      "paramSearch": ""
+    }
+  },
+  "about": {
+    "sameOrder": false,
+    "missingInOurs": [],
+    "extraInOurs": [],
+    "firstDiff": {
+      "index": 0,
+      "official": "Aaron Harsh",
+      "ours": "AMBOSS MD Inc."
+    }
+  },
+  "stats": {
+    "source": "core/ts/routes/graphs/card-counts.ts + graph files",
+    "colors": {
+      "cardCounts.barColours": [
+        "schemeBlues[5][2], /* new */",
+        "schemeOranges[5][2], /* learn */",
+        "schemeReds[5][2], /* relearn */",
+        "schemeGreens[5][2], /* young */",
+        "schemeGreens[5][3], /* mature */",
+        "\"#FFDC41\", /* suspended */",
+        "\"grey\", /* buried */"
+      ],
+      "graphFiles": {
+        "CumulativeOverlay.svelte": [
+          "#000000",
+          "#ffffff"
+        ],
+        "TrueRetentionCombined.svelte": [
+          "#31a354",
+          "#64c476"
+        ],
+        "TrueRetentionSingle.svelte": [
+          "#3bc464",
+          "#c43b3b"
+        ],
+        "calendar.ts": [
+          "#333",
+          "#ddd"
+        ],
+        "card-counts.ts": [
+          "#FFDC41"
+        ]
+      }
+    },
+    "ours": {
+      "source": "src/features/stats/charts.tsx",
+      "hexColors": [],
+      "hasOfficialTs": true
+    },
+    "note": "d3 scheme colors (schemeBlues[5][2] etc.) are not hex literals; resolve via d3-scale-chromatic if exact values are needed."
+  },
+  "export": {
+    "source": "core/qt/aqt/import_export/exporting.py + forms/exporting.ui + FTL",
+    "exporterOrder": [
+      "ColpkgExporter",
+      "ApkgExporter",
+      "NoteCsvExporter",
+      "CardCsvExporter"
+    ],
+    "exporterFlags": {
+      "ColpkgExporter": [
+        "media"
+      ],
+      "ApkgExporter": [
+        "scheduling",
+        "deck_configs",
+        "media"
+      ],
+      "NoteCsvExporter": [
+        "html",
+        "tags",
+        "deck",
+        "notetype",
+        "guid"
+      ],
+      "CardCsvExporter": [
+        "html"
+      ]
+    },
+    "defaults": {
+      "includeHTML": true,
+      "fileMenuDefaultFormat": "ColpkgExporter (index 1)",
+      "deckMenuDefaultFormat": "ApkgExporter (index 0)"
+    },
+    "uiControls": [
+      {
+        "class": "QLabel",
+        "name": "label",
+        "textKey": "exporting_export_format",
+        "textZh": "<b>导出格式</b>",
+        "textEn": "<b>Export format</b>:",
+        "checked": null
+      },
+      {
+        "class": "QComboBox",
+        "name": "format",
+        "textKey": null,
+        "textZh": "",
+        "textEn": "",
+        "checked": null
+      },
+      {
+        "class": "QLabel",
+        "name": "label_2",
+        "textKey": "exporting_include",
+        "textZh": "<b>包含</b>:",
+        "textEn": "<b>Include</b>:",
+        "checked": null
+      },
+      {
+        "class": "QComboBox",
+        "name": "deck",
+        "textKey": null,
+        "textZh": "",
+        "textEn": "",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeSched",
+        "textKey": "exporting_include_scheduling_information",
+        "textZh": "包含学习进度信息",
+        "textEn": "Include scheduling information",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "include_deck_configs",
+        "textKey": "exporting_include_deck_configs",
+        "textZh": "包含牌组预设配置",
+        "textEn": "Include deck presets",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeMedia",
+        "textKey": "exporting_include_media",
+        "textZh": "包含媒体文件",
+        "textEn": "Include media",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeHTML",
+        "textKey": "exporting_include_html_and_media_references",
+        "textZh": "包括 HTML 和引用的媒体",
+        "textEn": "Include HTML and media references",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeTags",
+        "textKey": "exporting_include_tags",
+        "textZh": "包含标签",
+        "textEn": "Include tags",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeDeck",
+        "textKey": "exporting_include_deck",
+        "textZh": "包含牌组名称",
+        "textEn": "Include deck name",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeNotetype",
+        "textKey": "exporting_include_notetype",
+        "textZh": "包含模板名称",
+        "textEn": "Include note type name",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "includeGuid",
+        "textKey": "exporting_include_guid",
+        "textZh": "包含唯一标识符",
+        "textEn": "Include unique identifier",
+        "checked": null
+      },
+      {
+        "class": "QCheckBox",
+        "name": "legacy_support",
+        "textKey": "exporting_support_older_anki_versions",
+        "textZh": "支持较旧的 Anki 版本（较慢/导出文件较大）",
+        "textEn": "Support older Anki versions (slower/larger files)",
+        "checked": null
+      }
+    ],
+    "ftl": {
+      "exportFormat": {
+        "zh": "<b>导出格式</b>",
+        "en": "<b>Export format</b>:"
+      },
+      "include": {
+        "zh": "<b>包含</b>:",
+        "en": "<b>Include</b>:"
+      },
+      "formats": {
+        "exporting-anki-deck-package": {
+          "zh": "Anki 牌组包",
+          "en": "Anki Deck Package"
+        },
+        "exporting-anki-collection-package": {
+          "zh": "Anki 集合文件",
+          "en": "Anki Collection Package"
+        },
+        "exporting-notes-in-plain-text": {
+          "zh": "纯文本格式的笔记",
+          "en": "Notes in Plain Text"
+        },
+        "exporting-cards-in-plain-text": {
+          "zh": "纯文本格式的卡片",
+          "en": "Cards in Plain Text"
+        },
+        "exporting-anki-20-deck": {
+          "zh": "Anki 2.0 牌组",
+          "en": "Anki 2.0 Deck"
+        }
+      },
+      "options": {
+        "exporting-include-media": {
+          "zh": "包含媒体文件",
+          "en": "Include media"
+        },
+        "exporting-support-older-anki-versions": {
+          "zh": "支持较旧的 Anki 版本（较慢/导出文件较大）",
+          "en": "Support older Anki versions (slower/larger files)"
+        },
+        "exporting-include-scheduling-information": {
+          "zh": "包含学习进度信息",
+          "en": "Include scheduling information"
+        },
+        "exporting-include-deck-configs": {
+          "zh": "包含牌组预设配置",
+          "en": "Include deck presets"
+        },
+        "exporting-include-html-and-media-references": {
+          "zh": "包括 HTML 和引用的媒体",
+          "en": "Include HTML and media references"
+        },
+        "exporting-include-tags": {
+          "zh": "包含标签",
+          "en": "Include tags"
+        },
+        "exporting-include-deck": {
+          "zh": "包含牌组名称",
+          "en": "Include deck name"
+        },
+        "exporting-include-notetype": {
+          "zh": "包含模板名称",
+          "en": "Include note type name"
+        },
+        "exporting-include-guid": {
+          "zh": "包含唯一标识符",
+          "en": "Include unique identifier"
+        }
+      }
+    }
+  }
+}

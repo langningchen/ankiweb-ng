@@ -1,0 +1,4710 @@
+{
+  "generatedAt": "2026-12-18T11:52:32.127Z",
+  "inputs": {
+    "zhJson": "docs/reference/zh-CN-strings-26.11.json",
+    "ftl": "core/ftl",
+    "shardDir": "src/i18n/dict/en-US",
+    "map": "scripts/i18n-reuse-map.json",
+    "overlay": "src/i18n/generated/en-US-reuse.json"
+  },
+  "stats": {
+    "shardFiles": 9,
+    "shardKeysBefore": 1176,
+    "manualRemaining": 1176,
+    "mapEntries": 203,
+    "overlayEntries": 203,
+    "staleMapEntries": 0,
+    "learnedThisRun": 0,
+    "prunedThisRun": 0,
+    "modes": {
+      "adapt": 32,
+      "exact": 171
+    },
+    "exactZhKeys": 91,
+    "differentZhKeys": 112,
+    "officialEnglishDiffersFromPublicFtl": 13,
+    "remainingExactZh": 11,
+    "remainingNormZh": 64,
+    "remainingContain": 1038
+  },
+  "staleMapEntries": [],
+  "duplicates": [],
+  "conflicts": [],
+  "quality": {
+    "emptyValues": [],
+    "hanValues": [
+      {
+        "file": "shell.json",
+        "key": "简体中文",
+        "value": "简体中文"
+      }
+    ],
+    "placeholders": [],
+    "pluralSuspects": [
+      {
+        "file": "browse.json",
+        "key": "已添加 1 条笔记。",
+        "value": "Added 1 note."
+      },
+      {
+        "file": "options.json",
+        "key": "同一笔记中的其他「新卡片」是否推迟到第二天。同一笔记中其他「待复习」卡片是否推迟到第二天。同一笔记中其他学习间隔大于 1 天的「学习中」卡片是否推迟到第二天。",
+        "value": "Whether other “new” cards of the same note are buried until the next day. Whether other “review” cards of the same note are buried until the next day. Whether other interday “learning” cards (interval over 1 day) of the same note are buried until the next day."
+      },
+      {
+        "file": "stats.json",
+        "key": "1 个月",
+        "value": "1 month"
+      },
+      {
+        "file": "stats.json",
+        "key": "1 年",
+        "value": "1 year"
+      },
+      {
+        "file": "study.json",
+        "key": "{0} 张卡片已删除。",
+        "value": "{0} card(s) deleted."
+      },
+      {
+        "file": "study.json",
+        "key": "已为 {0} 张卡片设置到期日。",
+        "value": "Set due date of {0} card(s)."
+      },
+      {
+        "file": "study.json",
+        "key": "已搁置 {0} 张卡片。",
+        "value": "Buried {0} card(s)."
+      },
+      {
+        "file": "study.json",
+        "key": "已重置 {0} 张卡片。",
+        "value": "Reset {0} card(s)."
+      },
+      {
+        "file": "sync.json",
+        "key": "同步服务器地址格式不正确，请输入 http(s) 地址，例如 https://sync.ankiweb.net/ 或 http://localhost:27701/。",
+        "value": "Invalid sync server address. Enter an http(s) URL, e.g. https://sync.ankiweb.net/ or http://localhost:27701/."
+      },
+      {
+        "file": "transfer.json",
+        "key": "将移动 {0} 个未使用的文件至回收站，并清空回收站。",
+        "value": "Will move {0} unused file(s) to the trash and empty it."
+      }
+    ]
+  },
+  "learned": [],
+  "mapDetails": [
+    {
+      "key": "URL 协议…",
+      "id": "preferences-url-schemes",
+      "mode": "adapt",
+      "zh": "URL 协议",
+      "officialEn": "URL Schemes",
+      "derived": "URL Schemes…",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 个月",
+      "id": "scheduling-time-span-months",
+      "mode": "exact",
+      "zh": "{amount} 个月",
+      "officialEn": "{amount} months",
+      "derived": "{0} months",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 分内",
+      "id": "statistics-in-time-span-minutes",
+      "mode": "exact",
+      "zh": "{amount} 分内",
+      "officialEn": "in {amount} minutes",
+      "derived": "in {0} minutes",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 分钟/天",
+      "id": "statistics-minutes-per-day",
+      "mode": "exact",
+      "zh": "{count} 分钟/天",
+      "officialEn": "{count} minutes/day",
+      "derived": "{0} minutes/day",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 副本",
+      "id": "notetypes-copy",
+      "mode": "exact",
+      "zh": "{val} 副本",
+      "officialEn": "{val} copy",
+      "derived": "{0} copy",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 天",
+      "id": "scheduling-time-span-days",
+      "mode": "exact",
+      "zh": "{amount} 天",
+      "officialEn": "{amount} days",
+      "derived": "{0} days",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 天内",
+      "id": "statistics-in-time-span-days",
+      "mode": "exact",
+      "zh": "{amount} 天内",
+      "officialEn": "in {amount} days",
+      "derived": "in {0} days",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 天前",
+      "id": "statistics-days-ago-single",
+      "mode": "exact",
+      "zh": "{days} 天前",
+      "officialEn": "{days} days ago",
+      "derived": "{0} days ago",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 小时",
+      "id": "scheduling-time-span-hours",
+      "mode": "exact",
+      "zh": "{amount} 小时",
+      "officialEn": "{amount} hours",
+      "derived": "{0} hours",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 年",
+      "id": "scheduling-time-span-years",
+      "mode": "exact",
+      "zh": "{amount} 年",
+      "officialEn": "{amount} years",
+      "derived": "{0} years",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 张/天",
+      "id": "statistics-cards-per-day",
+      "mode": "exact",
+      "zh": "{count} 张/天",
+      "officialEn": "{count} cards/day",
+      "derived": "{0} cards/day",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 张卡片",
+      "id": "card-templates-card-count",
+      "mode": "exact",
+      "zh": "{count} 张卡片",
+      "officialEn": "{count} cards",
+      "derived": "{0} cards",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 条笔记",
+      "id": "browsing-note-count",
+      "mode": "exact",
+      "zh": "{count} 条笔记",
+      "officialEn": "{count} notes",
+      "derived": "{0} notes",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 次复习",
+      "id": "statistics-reviews",
+      "mode": "exact",
+      "zh": "{reviews} 次复习",
+      "officialEn": "{reviews} reviews",
+      "derived": "{0} reviews",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 次复习/天",
+      "id": "statistics-reviews-per-day",
+      "mode": "exact",
+      "zh": "{count} 次复习/天",
+      "officialEn": "{count} reviews/day",
+      "derived": "{0} reviews/day",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 的卡片模板",
+      "id": "card-templates-card-types-for",
+      "mode": "exact",
+      "zh": "{val} 的卡片模板",
+      "officialEn": "Card Types for {val}",
+      "derived": "Card Types for {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 的字段",
+      "id": "fields-fields-for",
+      "mode": "exact",
+      "zh": "{val} 的字段",
+      "officialEn": "Fields for {val}",
+      "derived": "Fields for {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{0} 秒内",
+      "id": "statistics-in-time-span-seconds",
+      "mode": "exact",
+      "zh": "{amount} 秒内",
+      "officialEn": "in {amount} seconds",
+      "derived": "in {0} seconds",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{n} 个月内",
+      "id": "statistics-in-time-span-months",
+      "mode": "exact",
+      "zh": "{amount} 个月内",
+      "officialEn": "in {amount} months",
+      "derived": "in {n} months",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{n} 分内",
+      "id": "statistics-in-time-span-minutes",
+      "mode": "exact",
+      "zh": "{amount} 分内",
+      "officialEn": "in {amount} minutes",
+      "derived": "in {n} minutes",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{n} 天内",
+      "id": "statistics-in-time-span-days",
+      "mode": "exact",
+      "zh": "{amount} 天内",
+      "officialEn": "in {amount} days",
+      "derived": "in {n} days",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{n} 小时内",
+      "id": "statistics-in-time-span-hours",
+      "mode": "exact",
+      "zh": "{amount} 小时内",
+      "officialEn": "in {amount} hours",
+      "derived": "in {n} hours",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{n} 年内",
+      "id": "statistics-in-time-span-years",
+      "mode": "exact",
+      "zh": "{amount} 年内",
+      "officialEn": "in {amount} years",
+      "derived": "in {n} years",
+      "publicFtlEn": null
+    },
+    {
+      "key": "{n} 秒内",
+      "id": "statistics-in-time-span-seconds",
+      "mode": "exact",
+      "zh": "{amount} 秒内",
+      "officialEn": "in {amount} seconds",
+      "derived": "in {n} seconds",
+      "publicFtlEn": null
+    },
+    {
+      "key": "上个月",
+      "id": "statistics-true-retention-month",
+      "mode": "exact",
+      "zh": "上个月",
+      "officialEn": "Last month",
+      "derived": "Last month",
+      "publicFtlEn": "Last month"
+    },
+    {
+      "key": "上周",
+      "id": "statistics-true-retention-week",
+      "mode": "exact",
+      "zh": "上周",
+      "officialEn": "Last week",
+      "derived": "Last week",
+      "publicFtlEn": "Last week"
+    },
+    {
+      "key": "今天",
+      "id": "statistics-today-title",
+      "mode": "exact",
+      "zh": "今天",
+      "officialEn": "Today",
+      "derived": "Today",
+      "publicFtlEn": "Today"
+    },
+    {
+      "key": "今天将有 {0} 张学习中的卡片到期。",
+      "id": "scheduling-learn-remaining",
+      "mode": "exact",
+      "zh": "今天将有 {remaining} 张学习中的卡片到期。",
+      "officialEn": "There are {remaining} learning cards due later today.",
+      "derived": "There are {0} learning cards due later today.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "今天尚未学习任何卡片。",
+      "id": "statistics-today-no-cards",
+      "mode": "exact",
+      "zh": "今天尚未学习任何卡片。",
+      "officialEn": "No cards have been studied today.",
+      "derived": "No cards have been studied today.",
+      "publicFtlEn": "No cards have been studied today."
+    },
+    {
+      "key": "今天没有学习熟练卡片。",
+      "id": "statistics-today-no-mature-cards",
+      "mode": "exact",
+      "zh": "今天没有学习熟练卡片。",
+      "officialEn": "No mature cards were studied today.",
+      "derived": "No mature cards were studied today.",
+      "publicFtlEn": "No mature cards were studied today."
+    },
+    {
+      "key": "从选中的笔记中删除",
+      "id": "browsing-remove-from-selected-notes",
+      "mode": "exact",
+      "zh": "从选取的笔记中删除",
+      "officialEn": "Remove from Selected Notes",
+      "derived": "Remove from Selected Notes",
+      "publicFtlEn": null
+    },
+    {
+      "key": "保存为 PDF",
+      "id": "statistics-save-pdf",
+      "mode": "exact",
+      "zh": "保存为 PDF",
+      "officialEn": "Save PDF",
+      "derived": "Save PDF",
+      "publicFtlEn": "Save PDF"
+    },
+    {
+      "key": "保存当前搜索条件…",
+      "id": "browsing-sidebar-save-current-search",
+      "mode": "adapt",
+      "zh": "保存当前搜索条件",
+      "officialEn": "Save Current Search",
+      "derived": "Save Current Search...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "全部时间",
+      "id": "statistics-true-retention-all-time",
+      "mode": "exact",
+      "zh": "全部时间",
+      "officialEn": "All time",
+      "derived": "All time",
+      "publicFtlEn": "all"
+    },
+    {
+      "key": "关闭",
+      "id": "actions-close",
+      "mode": "exact",
+      "zh": "关闭",
+      "officialEn": "Close",
+      "derived": "Close",
+      "publicFtlEn": "Close"
+    },
+    {
+      "key": "分开统计暂停/搁置的卡片",
+      "id": "statistics-counts-separate-suspended-buried-cards",
+      "mode": "exact",
+      "zh": "分开统计暂停/搁置的卡片",
+      "officialEn": "Separate suspended/buried cards",
+      "derived": "Separate suspended/buried cards",
+      "publicFtlEn": "Separate suspended/buried cards"
+    },
+    {
+      "key": "分钟",
+      "id": "decks-minutes",
+      "mode": "exact",
+      "zh": "分钟",
+      "officialEn": "minutes",
+      "derived": "minutes",
+      "publicFtlEn": "minutes"
+    },
+    {
+      "key": "创建副本…",
+      "id": "actions-create-copy",
+      "mode": "adapt",
+      "zh": "创建副本",
+      "officialEn": "Create Copy",
+      "derived": "Create Copy...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "创建筛选牌组...",
+      "id": "qt-misc-create-filtered-deck",
+      "mode": "exact",
+      "zh": "创建筛选牌组…",
+      "officialEn": "Create Filtered Deck...",
+      "derived": "Create Filtered Deck...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "删除牌组…",
+      "id": "decks-delete-deck",
+      "mode": "adapt",
+      "zh": "删除牌组",
+      "officialEn": "Delete Deck",
+      "derived": "Delete Deck...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "加载中…",
+      "id": "qt-misc-loading",
+      "mode": "adapt",
+      "zh": "正在加载…",
+      "officialEn": "Loading...",
+      "derived": "Loading…",
+      "publicFtlEn": null
+    },
+    {
+      "key": "包含学习进度",
+      "id": "exporting-include-scheduling-information",
+      "mode": "exact",
+      "zh": "包含学习进度信息",
+      "officialEn": "Include scheduling information",
+      "derived": "Include scheduling information",
+      "publicFtlEn": null
+    },
+    {
+      "key": "卡片",
+      "id": "browsing-cards",
+      "mode": "exact",
+      "zh": "卡片",
+      "officialEn": "Cards",
+      "derived": "Cards",
+      "publicFtlEn": "C"
+    },
+    {
+      "key": "卡片 ID",
+      "id": "card-stats-card-id",
+      "mode": "exact",
+      "zh": "卡片编号",
+      "officialEn": "Card ID",
+      "derived": "Card ID",
+      "publicFtlEn": null
+    },
+    {
+      "key": "卡片 {0}",
+      "id": "card-templates-card",
+      "mode": "exact",
+      "zh": "卡片 {val}",
+      "officialEn": "Card {val}",
+      "derived": "Card {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "卡片...",
+      "id": "browsing-cards",
+      "mode": "adapt",
+      "zh": "卡片",
+      "officialEn": "Cards",
+      "derived": "Cards...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "卡片上限：",
+      "id": "decks-limit-to",
+      "mode": "adapt",
+      "zh": "上限",
+      "officialEn": "Limit to",
+      "derived": "Limit to:",
+      "publicFtlEn": null
+    },
+    {
+      "key": "卡片数量",
+      "id": "statistics-counts-title",
+      "mode": "exact",
+      "zh": "卡片数量",
+      "officialEn": "Card Counts",
+      "derived": "Card Counts",
+      "publicFtlEn": "Card Counts"
+    },
+    {
+      "key": "卡片简易度",
+      "id": "statistics-card-ease-title",
+      "mode": "exact",
+      "zh": "卡片简易度",
+      "officialEn": "Card Ease",
+      "derived": "Card Ease",
+      "publicFtlEn": "Card Ease"
+    },
+    {
+      "key": "卡片简易度越低，其出现频率越高。",
+      "id": "statistics-card-ease-subtitle",
+      "mode": "exact",
+      "zh": "卡片简易度越低，其出现频率越高。",
+      "officialEn": "The lower the ease, the more frequently a card will appear.",
+      "derived": "The lower the ease, the more frequently a card will appear.",
+      "publicFtlEn": "The lower the ease, the more frequently a card will appear."
+    },
+    {
+      "key": "卡片记忆可提取性",
+      "id": "statistics-card-retrievability-title",
+      "mode": "exact",
+      "zh": "卡片记忆可提取性",
+      "officialEn": "Card Retrievability",
+      "derived": "Card Retrievability",
+      "publicFtlEn": "Card Retrievability"
+    },
+    {
+      "key": "卡片记忆稳定期",
+      "id": "statistics-card-stability-title",
+      "mode": "exact",
+      "zh": "卡片记忆稳定期",
+      "officialEn": "Card Stability",
+      "derived": "Card Stability",
+      "publicFtlEn": "Card Stability"
+    },
+    {
+      "key": "卡片难度",
+      "id": "statistics-card-difficulty-title",
+      "mode": "exact",
+      "zh": "卡片难度",
+      "officialEn": "Card Difficulty",
+      "derived": "Card Difficulty",
+      "publicFtlEn": "Card Difficulty"
+    },
+    {
+      "key": "卡片难度越高，记忆稳定期提升越慢。",
+      "id": "statistics-card-difficulty-subtitle2",
+      "mode": "exact",
+      "zh": "卡片难度越高，记忆稳定期提升越慢。",
+      "officialEn": "The higher the difficulty, the slower stability will increase.",
+      "derived": "The higher the difficulty, the slower stability will increase.",
+      "publicFtlEn": "The higher the difficulty, the slower stability will increase."
+    },
+    {
+      "key": "取消",
+      "id": "actions-cancel",
+      "mode": "exact",
+      "zh": "取消",
+      "officialEn": "Cancel",
+      "derived": "Cancel",
+      "publicFtlEn": "Cancel"
+    },
+    {
+      "key": "同步",
+      "id": "qt-misc-sync",
+      "mode": "exact",
+      "zh": "同步",
+      "officialEn": "Sync",
+      "derived": "Sync",
+      "publicFtlEn": "Sync"
+    },
+    {
+      "key": "回答按钮",
+      "id": "statistics-answer-buttons-title",
+      "mode": "exact",
+      "zh": "回答按钮",
+      "officialEn": "Answer Buttons",
+      "derived": "Answer Buttons",
+      "publicFtlEn": "Answer Buttons"
+    },
+    {
+      "key": "困难",
+      "id": "studying-hard",
+      "mode": "exact",
+      "zh": "困难",
+      "officialEn": "Hard",
+      "derived": "Hard",
+      "publicFtlEn": "Hard"
+    },
+    {
+      "key": "增加今日新卡上限",
+      "id": "custom-study-increase-todays-new-card-limit",
+      "mode": "exact",
+      "zh": "提升今日新卡片上限",
+      "officialEn": "Increase today's new card limit",
+      "derived": "Increase today's new card limit",
+      "publicFtlEn": null
+    },
+    {
+      "key": "增加今日新卡片上限",
+      "id": "custom-study-increase-todays-new-card-limit",
+      "mode": "exact",
+      "zh": "提升今日新卡片上限",
+      "officialEn": "Increase today's new card limit",
+      "derived": "Increase today's new card limit",
+      "publicFtlEn": null
+    },
+    {
+      "key": "处理中…",
+      "id": "actions-processing",
+      "mode": "exact",
+      "zh": "正在处理…",
+      "officialEn": "Processing...",
+      "derived": "Processing...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "备份创建失败：{0}",
+      "id": "profiles-backup-creation-failed",
+      "mode": "exact",
+      "zh": "备份创建失败：{reason}",
+      "officialEn": "Backup creation failed: {reason}",
+      "derived": "Backup creation failed: {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "复习",
+      "id": "scheduling-review",
+      "mode": "exact",
+      "zh": "复习",
+      "officialEn": "Review",
+      "derived": "Review",
+      "publicFtlEn": "Review"
+    },
+    {
+      "key": "复习卡片再次出现前的间隔。",
+      "id": "statistics-intervals-subtitle",
+      "mode": "exact",
+      "zh": "复习卡片再次出现前的间隔。",
+      "officialEn": "Delays until review cards are shown again.",
+      "derived": "Delays until review cards are shown again.",
+      "publicFtlEn": "Delays until review cards are shown again."
+    },
+    {
+      "key": "复习间隔",
+      "id": "statistics-intervals-title",
+      "mode": "exact",
+      "zh": "复习间隔",
+      "officialEn": "Review Intervals",
+      "derived": "Review Intervals",
+      "publicFtlEn": "Review Intervals"
+    },
+    {
+      "key": "复制",
+      "id": "editing-image-occlusion-duplicate",
+      "mode": "exact",
+      "zh": "复制",
+      "officialEn": "Duplicate",
+      "derived": "Duplicate",
+      "publicFtlEn": "Copy"
+    },
+    {
+      "key": "天",
+      "id": "scheduling-days",
+      "mode": "exact",
+      "zh": "天",
+      "officialEn": "days",
+      "derived": "days",
+      "publicFtlEn": "days"
+    },
+    {
+      "key": "失误次数",
+      "id": "card-stats-lapse-count",
+      "mode": "exact",
+      "zh": "遗忘次数",
+      "officialEn": "Lapses",
+      "derived": "Lapses",
+      "publicFtlEn": null
+    },
+    {
+      "key": "失败",
+      "id": "statistics-true-retention-fail",
+      "mode": "exact",
+      "zh": "失败",
+      "officialEn": "Fail",
+      "derived": "Fail",
+      "publicFtlEn": "Fail"
+    },
+    {
+      "key": "字段...",
+      "id": "editing-fields",
+      "mode": "adapt",
+      "zh": "字段",
+      "officialEn": "Fields",
+      "derived": "Fields...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "字段…",
+      "id": "editing-fields",
+      "mode": "adapt",
+      "zh": "字段",
+      "officialEn": "Fields",
+      "derived": "Fields...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "字段映射",
+      "id": "importing-field-mapping",
+      "mode": "exact",
+      "zh": "字段匹配",
+      "officialEn": "Field mapping",
+      "derived": "Field mapping",
+      "publicFtlEn": null
+    },
+    {
+      "key": "学习",
+      "id": "card-stats-review-log-type-learn",
+      "mode": "exact",
+      "zh": "学习",
+      "officialEn": "Learn",
+      "derived": "Learn",
+      "publicFtlEn": "Study"
+    },
+    {
+      "key": "学习中",
+      "id": "scheduling-learning",
+      "mode": "exact",
+      "zh": "学习中",
+      "officialEn": "Learning",
+      "derived": "Learning",
+      "publicFtlEn": "Learn"
+    },
+    {
+      "key": "学习中：",
+      "id": "scheduling-learning",
+      "mode": "adapt",
+      "zh": "学习中",
+      "officialEn": "Learning",
+      "derived": "Learning:",
+      "publicFtlEn": null
+    },
+    {
+      "key": "学习天数",
+      "id": "statistics-days-studied",
+      "mode": "exact",
+      "zh": "学习天数",
+      "officialEn": "Days studied",
+      "derived": "Days studied",
+      "publicFtlEn": "Days studied"
+    },
+    {
+      "key": "学习：{0}；复习：{1}；重新学习：{2}；已筛选：{3}",
+      "id": "statistics-today-type-counts",
+      "mode": "exact",
+      "zh": "学习：{learnCount}；复习：{reviewCount}；重新学习：{relearnCount}；已筛选：{filteredCount}",
+      "officialEn": "Learn: {learnCount}, Review: {reviewCount}, Relearn: {relearnCount}, Filtered: {filteredCount}",
+      "derived": "Learn: {0}, Review: {1}, Relearn: {2}, Filtered: {3}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "密码",
+      "id": "sync-password-label",
+      "mode": "adapt",
+      "zh": "密码：",
+      "officialEn": "Password:",
+      "derived": "Password",
+      "publicFtlEn": null
+    },
+    {
+      "key": "将来到期的复习的数目",
+      "id": "statistics-future-due-subtitle",
+      "mode": "exact",
+      "zh": "将来到期的复习的数目",
+      "officialEn": "The number of reviews due in the future.",
+      "derived": "The number of reviews due in the future.",
+      "publicFtlEn": "The number of reviews due in the future."
+    },
+    {
+      "key": "已复制到剪贴板。",
+      "id": "about-copied-to-clipboard",
+      "mode": "adapt",
+      "zh": "已复制到剪贴板",
+      "officialEn": "Copied to clipboard",
+      "derived": "Copied to clipboard.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "已恢复{0}",
+      "id": "undo-action-redone",
+      "mode": "exact",
+      "zh": "已恢复{action}",
+      "officialEn": "{action} redone",
+      "derived": "{0} redone",
+      "publicFtlEn": null
+    },
+    {
+      "key": "已搁置",
+      "id": "statistics-counts-buried-cards",
+      "mode": "exact",
+      "zh": "已搁置",
+      "officialEn": "Buried",
+      "derived": "Buried",
+      "publicFtlEn": "Buried"
+    },
+    {
+      "key": "已搁置。",
+      "id": "statistics-counts-buried-cards",
+      "mode": "adapt",
+      "zh": "已搁置",
+      "officialEn": "Buried",
+      "derived": "Buried.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "已撤销{0}",
+      "id": "undo-action-undone",
+      "mode": "exact",
+      "zh": "已撤销{action}",
+      "officialEn": "{action} undone",
+      "derived": "{0} undone",
+      "publicFtlEn": null
+    },
+    {
+      "key": "已暂停",
+      "id": "statistics-counts-suspended-cards",
+      "mode": "exact",
+      "zh": "已暂停",
+      "officialEn": "Suspended",
+      "derived": "Suspended",
+      "publicFtlEn": "Suspended"
+    },
+    {
+      "key": "已更改 {0} 张新卡片的位置。",
+      "id": "browsing-changed-new-position",
+      "mode": "exact",
+      "zh": "已更改 {count} 张新卡片的位置。",
+      "officialEn": "Changed position of {count} new cards.",
+      "derived": "Changed position of {0} new cards.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "已熟练",
+      "id": "statistics-counts-mature-cards",
+      "mode": "exact",
+      "zh": "已熟练",
+      "officialEn": "Mature",
+      "derived": "Mature",
+      "publicFtlEn": "Mature"
+    },
+    {
+      "key": "已筛选",
+      "id": "statistics-counts-filtered-cards",
+      "mode": "exact",
+      "zh": "已筛选",
+      "officialEn": "Filtered",
+      "derived": "Filtered",
+      "publicFtlEn": "Filtered"
+    },
+    {
+      "key": "已经回答的问题的数量。",
+      "id": "statistics-reviews-count-subtitle",
+      "mode": "exact",
+      "zh": "已经回答的问题的数量。",
+      "officialEn": "The number of questions you have answered.",
+      "derived": "The number of questions you have answered.",
+      "publicFtlEn": "The number of questions you have answered."
+    },
+    {
+      "key": "已评分 {0} 张卡片。",
+      "id": "scheduling-graded-cards-done",
+      "mode": "exact",
+      "zh": "已评分 {cards} 张卡片",
+      "officialEn": "Graded {cards} cards.",
+      "derived": "Graded {0} cards.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "平均",
+      "id": "statistics-average",
+      "mode": "exact",
+      "zh": "平均",
+      "officialEn": "Average",
+      "derived": "Average",
+      "publicFtlEn": "Average"
+    },
+    {
+      "key": "平均值（包含未学习天数）",
+      "id": "statistics-average-over-period",
+      "mode": "exact",
+      "zh": "平均值（包含未学习天数）",
+      "officialEn": "Average over period",
+      "derived": "Average over period",
+      "publicFtlEn": "Average over period"
+    },
+    {
+      "key": "平均值（只计实际学习天数）",
+      "id": "statistics-average-for-days-studied",
+      "mode": "exact",
+      "zh": "平均值（只计实际学习天数）",
+      "officialEn": "Average for days studied",
+      "derived": "Average for days studied",
+      "publicFtlEn": "Average for days studied"
+    },
+    {
+      "key": "平均回答用时",
+      "id": "statistics-average-answer-time-label",
+      "mode": "exact",
+      "zh": "平均回答用时",
+      "officialEn": "Average answer time",
+      "derived": "Average answer time",
+      "publicFtlEn": "Average answer time"
+    },
+    {
+      "key": "平均记忆可提取性",
+      "id": "statistics-average-retrievability",
+      "mode": "exact",
+      "zh": "平均记忆可提取性",
+      "officialEn": "Average retrievability",
+      "derived": "Average retrievability",
+      "publicFtlEn": "Average retrievability"
+    },
+    {
+      "key": "当前牌组",
+      "id": "browsing-current-deck",
+      "mode": "exact",
+      "zh": "当前牌组",
+      "officialEn": "Current Deck",
+      "derived": "Current Deck",
+      "publicFtlEn": "Current Deck"
+    },
+    {
+      "key": "当前状态",
+      "id": "importing-status",
+      "mode": "exact",
+      "zh": "状态",
+      "officialEn": "Status",
+      "derived": "Status",
+      "publicFtlEn": null
+    },
+    {
+      "key": "当天逐小时的复习成功率。",
+      "id": "statistics-hours-subtitle",
+      "mode": "exact",
+      "zh": "当天逐小时的复习成功率。",
+      "officialEn": "Review success rate for each hour of the day.",
+      "derived": "Review success rate for each hour of the day.",
+      "publicFtlEn": "Review success rate for each hour of the day."
+    },
+    {
+      "key": "当日复习",
+      "id": "scheduling-reviews",
+      "mode": "exact",
+      "zh": "复习",
+      "officialEn": "Reviews",
+      "derived": "Reviews",
+      "publicFtlEn": null
+    },
+    {
+      "key": "快捷键：{0}",
+      "id": "adding-shortcut",
+      "mode": "exact",
+      "zh": "快捷键：{val}",
+      "officialEn": "Shortcut: {val}",
+      "derived": "Shortcut: {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "快捷键：{val}",
+      "id": "adding-shortcut",
+      "mode": "exact",
+      "zh": "快捷键：{val}",
+      "officialEn": "Shortcut: {val}",
+      "derived": "Shortcut: {val}",
+      "publicFtlEn": "Shortcut key: {val}"
+    },
+    {
+      "key": "总数",
+      "id": "statistics-true-retention-count",
+      "mode": "exact",
+      "zh": "总数",
+      "officialEn": "Count",
+      "derived": "Count",
+      "publicFtlEn": "Count"
+    },
+    {
+      "key": "总计",
+      "id": "statistics-counts-total-cards",
+      "mode": "exact",
+      "zh": "总计",
+      "officialEn": "Total",
+      "derived": "Total",
+      "publicFtlEn": "Total"
+    },
+    {
+      "key": "恢复{0}",
+      "id": "undo-redo-action",
+      "mode": "exact",
+      "zh": "恢复{action}",
+      "officialEn": "Redo {action}",
+      "derived": "Redo {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "恭喜！今天的学习任务已完成。",
+      "id": "scheduling-congratulations-finished",
+      "mode": "exact",
+      "zh": "恭喜！您已完成当前牌组的学习！",
+      "officialEn": "Congratulations! You have finished this deck for now.",
+      "derived": "Congratulations! You have finished this deck for now.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "您能够成功回忆卡片内容的概率。",
+      "id": "statistics-retrievability-subtitle",
+      "mode": "exact",
+      "zh": "您能够成功回忆卡片内容的概率。",
+      "officialEn": "The probability of recalling a card today.",
+      "derived": "The probability of recalling a card today.",
+      "publicFtlEn": "The probability of recalling a card today."
+    },
+    {
+      "key": "所有",
+      "id": "statistics-true-retention-all",
+      "mode": "exact",
+      "zh": "所有",
+      "officialEn": "All",
+      "derived": "All",
+      "publicFtlEn": "All"
+    },
+    {
+      "key": "按下每个按钮的次数。",
+      "id": "statistics-answer-buttons-subtitle",
+      "mode": "exact",
+      "zh": "按下每个按钮的次数。",
+      "officialEn": "The number of times you have pressed each button.",
+      "derived": "The number of times you have pressed each button.",
+      "publicFtlEn": "The number of times you have pressed each button."
+    },
+    {
+      "key": "搜索",
+      "id": "actions-search",
+      "mode": "exact",
+      "zh": "搜索",
+      "officialEn": "Search",
+      "derived": "Search",
+      "publicFtlEn": "Search"
+    },
+    {
+      "key": "搜索条件：",
+      "id": "actions-search",
+      "mode": "adapt",
+      "zh": "搜索",
+      "officialEn": "Search",
+      "derived": "Search:",
+      "publicFtlEn": null
+    },
+    {
+      "key": "撤销{0}",
+      "id": "undo-undo-action",
+      "mode": "exact",
+      "zh": "撤销{val}",
+      "officialEn": "Undo {val}",
+      "derived": "Undo {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "新位置（1...{0}）：",
+      "id": "fields-new-position-1",
+      "mode": "exact",
+      "zh": "新位置（1...{val}）：",
+      "officialEn": "New position (1...{val}):",
+      "derived": "New position (1...{0}):",
+      "publicFtlEn": null
+    },
+    {
+      "key": "新卡片 #{0}",
+      "id": "statistics-due-for-new-card",
+      "mode": "exact",
+      "zh": "新卡片 #{number}",
+      "officialEn": "New #{number}",
+      "derived": "New #{0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "新增",
+      "id": "statistics-added-title",
+      "mode": "exact",
+      "zh": "新增",
+      "officialEn": "Added",
+      "derived": "Added",
+      "publicFtlEn": "Added"
+    },
+    {
+      "key": "新增的卡片数量。",
+      "id": "statistics-added-subtitle",
+      "mode": "exact",
+      "zh": "新增的卡片数量。",
+      "officialEn": "The number of new cards you have added.",
+      "derived": "The number of new cards you have added.",
+      "publicFtlEn": "The number of new cards you have added."
+    },
+    {
+      "key": "旗标 {0}",
+      "id": "actions-flag-number",
+      "mode": "exact",
+      "zh": "旗标 {number}",
+      "officialEn": "Flag {number}",
+      "derived": "Flag {0}",
+      "publicFtlEn": null
+    },
+    {
+      "key": "无数据",
+      "id": "statistics-no-data",
+      "mode": "exact",
+      "zh": "无数据",
+      "officialEn": "NO DATA",
+      "derived": "NO DATA",
+      "publicFtlEn": "NO DATA"
+    },
+    {
+      "key": "日程表",
+      "id": "statistics-calendar-title",
+      "mode": "exact",
+      "zh": "日程表",
+      "officialEn": "Calendar",
+      "derived": "Calendar",
+      "publicFtlEn": "Calendar"
+    },
+    {
+      "key": "旧笔记模板：",
+      "id": "browsing-current-note-type",
+      "mode": "exact",
+      "zh": "当前笔记模板：",
+      "officialEn": "Current note type:",
+      "derived": "Current note type:",
+      "publicFtlEn": null
+    },
+    {
+      "key": "明天到期",
+      "id": "statistics-due-tomorrow",
+      "mode": "exact",
+      "zh": "明天到期",
+      "officialEn": "Due tomorrow",
+      "derived": "Due tomorrow",
+      "publicFtlEn": "Due tomorrow"
+    },
+    {
+      "key": "昨天",
+      "id": "statistics-true-retention-yesterday",
+      "mode": "exact",
+      "zh": "昨天",
+      "officialEn": "Yesterday",
+      "derived": "Yesterday",
+      "publicFtlEn": "Yesterday"
+    },
+    {
+      "key": "更改文字颜色",
+      "id": "editing-text-color",
+      "mode": "exact",
+      "zh": "文字颜色",
+      "officialEn": "Text color",
+      "derived": "Text color",
+      "publicFtlEn": null
+    },
+    {
+      "key": "更新笔记",
+      "id": "importing-update-notes",
+      "mode": "exact",
+      "zh": "更新笔记",
+      "officialEn": "Update notes",
+      "derived": "Update notes",
+      "publicFtlEn": "Update Note"
+    },
+    {
+      "key": "更新笔记模板",
+      "id": "importing-update-notetypes",
+      "mode": "exact",
+      "zh": "更新笔记模板",
+      "officialEn": "Update note types",
+      "derived": "Update note types",
+      "publicFtlEn": "Update Note Type"
+    },
+    {
+      "key": "最大间隔",
+      "id": "scheduling-maximum-interval",
+      "mode": "exact",
+      "zh": "复习卡片的最大间隔（天）",
+      "officialEn": "Maximum interval",
+      "derived": "Maximum interval",
+      "publicFtlEn": null
+    },
+    {
+      "key": "最新添加优先",
+      "id": "decks-latest-added-first",
+      "mode": "exact",
+      "zh": "最后添加的优先",
+      "officialEn": "Latest added first",
+      "derived": "Latest added first",
+      "publicFtlEn": null
+    },
+    {
+      "key": "最旧查看优先",
+      "id": "decks-oldest-seen-first",
+      "mode": "exact",
+      "zh": "最早查看的优先",
+      "officialEn": "Oldest seen first",
+      "derived": "Oldest seen first",
+      "publicFtlEn": null
+    },
+    {
+      "key": "最旧看过优先",
+      "id": "decks-oldest-seen-first",
+      "mode": "exact",
+      "zh": "最早查看的优先",
+      "officialEn": "Oldest seen first",
+      "derived": "Oldest seen first",
+      "publicFtlEn": null
+    },
+    {
+      "key": "最近 1 个月",
+      "id": "statistics-true-retention-month",
+      "mode": "exact",
+      "zh": "上个月",
+      "officialEn": "Last month",
+      "derived": "Last month",
+      "publicFtlEn": null
+    },
+    {
+      "key": "期望保留率",
+      "id": "deck-config-desired-retention",
+      "mode": "exact",
+      "zh": "期望的记忆保留率",
+      "officialEn": "Desired retention",
+      "derived": "Desired retention",
+      "publicFtlEn": null
+    },
+    {
+      "key": "未学习",
+      "id": "actions-new",
+      "mode": "exact",
+      "zh": "未学习",
+      "officialEn": "New",
+      "derived": "New",
+      "publicFtlEn": "New"
+    },
+    {
+      "key": "标签：",
+      "id": "browsing-sidebar-tags",
+      "mode": "adapt",
+      "zh": "标签",
+      "officialEn": "Tags",
+      "derived": "Tags:",
+      "publicFtlEn": null
+    },
+    {
+      "key": "检查媒体",
+      "id": "media-check-check-media-action",
+      "mode": "exact",
+      "zh": "检查媒体文件",
+      "officialEn": "Check Media",
+      "derived": "Check Media",
+      "publicFtlEn": null
+    },
+    {
+      "key": "欠熟练",
+      "id": "statistics-counts-young-cards",
+      "mode": "exact",
+      "zh": "欠熟练",
+      "officialEn": "Young",
+      "derived": "Young",
+      "publicFtlEn": "Young"
+    },
+    {
+      "key": "正在加载",
+      "id": "qt-misc-loading",
+      "mode": "adapt",
+      "zh": "正在加载…",
+      "officialEn": "Loading...",
+      "derived": "Loading",
+      "publicFtlEn": null
+    },
+    {
+      "key": "正在同步…",
+      "id": "sync-syncing",
+      "mode": "adapt",
+      "zh": "正在同步…",
+      "officialEn": "Syncing...",
+      "derived": "Syncing…",
+      "publicFtlEn": "Syncing..."
+    },
+    {
+      "key": "每日工作量",
+      "id": "statistics-daily-load",
+      "mode": "exact",
+      "zh": "每日工作量",
+      "officialEn": "Daily load",
+      "derived": "Daily load",
+      "publicFtlEn": "Daily load"
+    },
+    {
+      "key": "毕业间隔",
+      "id": "scheduling-graduating-interval",
+      "mode": "exact",
+      "zh": "「毕业」卡片再现间隔",
+      "officialEn": "Graduating interval",
+      "derived": "Graduating interval",
+      "publicFtlEn": null
+    },
+    {
+      "key": "没有可恢复的操作。",
+      "id": "actions-nothing-to-redo",
+      "mode": "adapt",
+      "zh": "没有可恢复的操作",
+      "officialEn": "Nothing to redo",
+      "derived": "Nothing to redo.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "没有可撤销的操作。",
+      "id": "actions-nothing-to-undo",
+      "mode": "adapt",
+      "zh": "没有可撤销的操作",
+      "officialEn": "Nothing to undo",
+      "derived": "Nothing to undo.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "添加到选中的笔记",
+      "id": "browsing-add-to-selected-notes",
+      "mode": "exact",
+      "zh": "添加到选取的笔记",
+      "officialEn": "Add to Selected Notes",
+      "derived": "Add to Selected Notes",
+      "publicFtlEn": null
+    },
+    {
+      "key": "添加标记",
+      "id": "studying-mark-note",
+      "mode": "exact",
+      "zh": "标记笔记",
+      "officialEn": "Mark Note",
+      "derived": "Mark Note",
+      "publicFtlEn": null
+    },
+    {
+      "key": "添加顺序",
+      "id": "decks-order-added",
+      "mode": "exact",
+      "zh": "按添加顺序",
+      "officialEn": "Order added",
+      "derived": "Order added",
+      "publicFtlEn": null
+    },
+    {
+      "key": "清除搜索",
+      "id": "browsing-empty-clear-search",
+      "mode": "exact",
+      "zh": "清除搜索条件",
+      "officialEn": "Clear search",
+      "derived": "Clear search",
+      "publicFtlEn": null
+    },
+    {
+      "key": "熟练卡片正确率：{0}/{1}（{2}%）",
+      "id": "statistics-today-correct-mature",
+      "mode": "exact",
+      "zh": "熟练卡片正确率：{correct}/{total}（{percent}%）",
+      "officialEn": "Correct answers on mature cards: {correct}/{total} ({percent}%)",
+      "derived": "Correct answers on mature cards: {0}/{1} ({2}%)",
+      "publicFtlEn": null
+    },
+    {
+      "key": "状态",
+      "id": "card-stats-review-log-type",
+      "mode": "exact",
+      "zh": "状态",
+      "officialEn": "Type",
+      "derived": "Type",
+      "publicFtlEn": "Status"
+    },
+    {
+      "key": "用时",
+      "id": "statistics-reviews-time-checkbox",
+      "mode": "exact",
+      "zh": "用时",
+      "officialEn": "Time",
+      "derived": "Time",
+      "publicFtlEn": "Time"
+    },
+    {
+      "key": "相对逾期程度",
+      "id": "decks-relative-overdueness",
+      "mode": "exact",
+      "zh": "按相对超期程度",
+      "officialEn": "Relative overdueness",
+      "derived": "Relative overdueness",
+      "publicFtlEn": null
+    },
+    {
+      "key": "秒",
+      "id": "scheduling-seconds",
+      "mode": "exact",
+      "zh": "秒",
+      "officialEn": "seconds",
+      "derived": "seconds",
+      "publicFtlEn": "seconds"
+    },
+    {
+      "key": "积压",
+      "id": "statistics-backlog-checkbox",
+      "mode": "exact",
+      "zh": "积压",
+      "officialEn": "Backlog",
+      "derived": "Backlog",
+      "publicFtlEn": "Backlog"
+    },
+    {
+      "key": "立即评分…",
+      "id": "actions-grade-now",
+      "mode": "adapt",
+      "zh": "立即评分",
+      "officialEn": "Grade Now",
+      "derived": "Grade Now...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "笔记 ID",
+      "id": "card-stats-note-id",
+      "mode": "exact",
+      "zh": "笔记编号",
+      "officialEn": "Note ID",
+      "derived": "Note ID",
+      "publicFtlEn": null
+    },
+    {
+      "key": "笔记模板",
+      "id": "browsing-sidebar-notetypes",
+      "mode": "exact",
+      "zh": "笔记模板",
+      "officialEn": "Note Types",
+      "derived": "Note Types",
+      "publicFtlEn": "Note"
+    },
+    {
+      "key": "简单",
+      "id": "studying-easy",
+      "mode": "exact",
+      "zh": "简单",
+      "officialEn": "Easy",
+      "derived": "Easy",
+      "publicFtlEn": "Easy"
+    },
+    {
+      "key": "简单间隔",
+      "id": "scheduling-easy-interval",
+      "mode": "exact",
+      "zh": "「简单」卡片再现间隔",
+      "officialEn": "Easy interval",
+      "derived": "Easy interval",
+      "publicFtlEn": null
+    },
+    {
+      "key": "简易度中位数",
+      "id": "statistics-median-ease",
+      "mode": "exact",
+      "zh": "简易度中位数",
+      "officialEn": "Median ease",
+      "derived": "Median ease",
+      "publicFtlEn": "Median ease"
+    },
+    {
+      "key": "系统默认",
+      "id": "deck-config-default-name",
+      "mode": "exact",
+      "zh": "系统默认",
+      "officialEn": "Default",
+      "derived": "Default",
+      "publicFtlEn": "Default"
+    },
+    {
+      "key": "编辑「{0}」",
+      "id": "adding-edit",
+      "mode": "adapt",
+      "zh": "编辑「{val}」",
+      "officialEn": "Edit \"{val}\"",
+      "derived": "Edit “{0}”",
+      "publicFtlEn": null
+    },
+    {
+      "key": "编辑当前笔记",
+      "id": "editing-edit-current",
+      "mode": "exact",
+      "zh": "编辑当前",
+      "officialEn": "Edit Current",
+      "derived": "Edit Current",
+      "publicFtlEn": null
+    },
+    {
+      "key": "缺失媒体文件",
+      "id": "media-check-missing-media-tag",
+      "mode": "exact",
+      "zh": "缺失媒体文件",
+      "officialEn": "missing-media",
+      "derived": "missing-media",
+      "publicFtlEn": "missing-media"
+    },
+    {
+      "key": "良好",
+      "id": "studying-good",
+      "mode": "exact",
+      "zh": "良好",
+      "officialEn": "Good",
+      "derived": "Good",
+      "publicFtlEn": "Good"
+    },
+    {
+      "key": "若使用 FSRS，您的实际记忆保留率预计会接近目标保留率。请注意单日数据存在波动，建议查看月度数据。",
+      "id": "statistics-true-retention-tooltip",
+      "mode": "exact",
+      "zh": "若使用 FSRS，您的实际记忆保留率预计会接近目标保留率。请注意单日数据存在波动，建议查看月度数据。",
+      "officialEn": "If you are using FSRS, your retention is expected to be close to your desired retention. Please keep in mind that data for a single day is noisy, so it's better to look at monthly data.",
+      "derived": "If you are using FSRS, your retention is expected to be close to your desired retention. Please keep in mind that data for a single day is noisy, so it's better to look at monthly data.",
+      "publicFtlEn": "If you are using FSRS, your retention is expected to be close to your desired retention. Please keep in mind that data for a single day is noisy, so it's better to look at monthly data."
+    },
+    {
+      "key": "要保留的每周备份数量",
+      "id": "preferences-weekly-backups",
+      "mode": "adapt",
+      "zh": "要保留的每周备份数量：",
+      "officialEn": "Weekly backups to keep:",
+      "derived": "Weekly backups to keep",
+      "publicFtlEn": null
+    },
+    {
+      "key": "要保留的每日备份数量",
+      "id": "preferences-daily-backups",
+      "mode": "adapt",
+      "zh": "要保留的每日备份数量：",
+      "officialEn": "Daily backups to keep:",
+      "derived": "Daily backups to keep",
+      "publicFtlEn": null
+    },
+    {
+      "key": "要保留的每月备份数量",
+      "id": "preferences-monthly-backups",
+      "mode": "adapt",
+      "zh": "要保留的每月备份数量：",
+      "officialEn": "Monthly backups to keep:",
+      "derived": "Monthly backups to keep",
+      "publicFtlEn": null
+    },
+    {
+      "key": "记忆保留率",
+      "id": "statistics-true-retention-retention",
+      "mode": "exact",
+      "zh": "记忆保留率",
+      "officialEn": "Retention",
+      "derived": "Retention",
+      "publicFtlEn": "Retention"
+    },
+    {
+      "key": "记忆可提取性下降至 90% 的时间间隔。",
+      "id": "statistics-card-stability-subtitle",
+      "mode": "exact",
+      "zh": "记忆可提取性下降至 90% 的时间间隔。",
+      "officialEn": "The delay at which retrievability falls to 90%.",
+      "derived": "The delay at which retrievability falls to 90%.",
+      "publicFtlEn": "The delay at which retrievability falls to 90%."
+    },
+    {
+      "key": "记忆可提取性递减",
+      "id": "deck-config-sort-order-retrievability-descending",
+      "mode": "exact",
+      "zh": "按记忆可保留降序",
+      "officialEn": "Descending retrievability",
+      "derived": "Descending retrievability",
+      "publicFtlEn": null
+    },
+    {
+      "key": "记忆可提取性递增",
+      "id": "deck-config-sort-order-retrievability-ascending",
+      "mode": "exact",
+      "zh": "按记忆可保留性升序",
+      "officialEn": "Ascending retrievability",
+      "derived": "Ascending retrievability",
+      "publicFtlEn": null
+    },
+    {
+      "key": "记忆稳定期",
+      "id": "card-stats-fsrs-stability",
+      "mode": "exact",
+      "zh": "记忆稳定期",
+      "officialEn": "Stability",
+      "derived": "Stability",
+      "publicFtlEn": "Stability"
+    },
+    {
+      "key": "记忆稳定期中位数",
+      "id": "statistics-median-stability",
+      "mode": "exact",
+      "zh": "记忆稳定期中位数",
+      "officialEn": "Median stability",
+      "derived": "Median stability",
+      "publicFtlEn": "Median stability"
+    },
+    {
+      "key": "记忆难点处理",
+      "id": "scheduling-leech-action",
+      "mode": "exact",
+      "zh": "记忆难点（leech）处理",
+      "officialEn": "Leech action",
+      "derived": "Leech action",
+      "publicFtlEn": null
+    },
+    {
+      "key": "记忆难点阈值",
+      "id": "scheduling-leech-threshold",
+      "mode": "exact",
+      "zh": "记忆难点（leech）阈值",
+      "officialEn": "Leech threshold",
+      "derived": "Leech threshold",
+      "publicFtlEn": null
+    },
+    {
+      "key": "记忆难点（leech）",
+      "id": "browsing-search-quick-leeches",
+      "mode": "exact",
+      "zh": "记忆难点",
+      "officialEn": "Leeches",
+      "derived": "Leeches",
+      "publicFtlEn": null
+    },
+    {
+      "key": "设置到期日…",
+      "id": "actions-set-due-date",
+      "mode": "adapt",
+      "zh": "设置到期日",
+      "officialEn": "Set Due Date",
+      "derived": "Set Due Date...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "请选择…",
+      "id": "actions-choose",
+      "mode": "adapt",
+      "zh": "选择",
+      "officialEn": "Choose",
+      "derived": "Choose...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "调整卡片模板顺序",
+      "id": "card-templates-reposition-card-type",
+      "mode": "adapt",
+      "zh": "调整卡片模板顺序…",
+      "officialEn": "Reposition Card Type...",
+      "derived": "Reposition Card Type",
+      "publicFtlEn": null
+    },
+    {
+      "key": "输入无效。",
+      "id": "errors-invalid-input-empty",
+      "mode": "exact",
+      "zh": "无效输入。",
+      "officialEn": "Invalid input.",
+      "derived": "Invalid input.",
+      "publicFtlEn": null
+    },
+    {
+      "key": "近一年",
+      "id": "statistics-true-retention-year",
+      "mode": "exact",
+      "zh": "近一年",
+      "officialEn": "Last year",
+      "derived": "Last year",
+      "publicFtlEn": "last 12 months"
+    },
+    {
+      "key": "这将删除您的现有集合，并用您正在导入的文件中的数据替换它。您确定吗？",
+      "id": "importing-this-will-delete-your-existing-collection",
+      "mode": "exact",
+      "zh": "将删除现有集合，并以导入文件中的集合替换，是否确认？",
+      "officialEn": "This will delete your existing collection and replace it with the data in the file you're importing. Are you sure?",
+      "derived": "This will delete your existing collection and replace it with the data in the file you're importing. Are you sure?",
+      "publicFtlEn": null
+    },
+    {
+      "key": "选择牌组学习...",
+      "id": "qt-misc-study-deck",
+      "mode": "exact",
+      "zh": "选择牌组学习…",
+      "officialEn": "Study Deck...",
+      "derived": "Study Deck...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "选项：",
+      "id": "actions-options",
+      "mode": "adapt",
+      "zh": "选项",
+      "officialEn": "Options",
+      "derived": "Options:",
+      "publicFtlEn": null
+    },
+    {
+      "key": "逐小时分析",
+      "id": "statistics-hours-title",
+      "mode": "exact",
+      "zh": "逐小时分析",
+      "officialEn": "Hourly Breakdown",
+      "derived": "Hourly Breakdown",
+      "publicFtlEn": "Hourly Breakdown"
+    },
+    {
+      "key": "通过",
+      "id": "statistics-true-retention-pass",
+      "mode": "exact",
+      "zh": "通过",
+      "officialEn": "Pass",
+      "derived": "Pass",
+      "publicFtlEn": "Pass"
+    },
+    {
+      "key": "遗忘次数",
+      "id": "card-stats-lapse-count",
+      "mode": "exact",
+      "zh": "遗忘次数",
+      "officialEn": "Lapses",
+      "derived": "Lapses",
+      "publicFtlEn": "lapses"
+    },
+    {
+      "key": "重命名卡片模板",
+      "id": "card-templates-rename-card-type",
+      "mode": "adapt",
+      "zh": "重命名卡片模板…",
+      "officialEn": "Rename Card Type...",
+      "derived": "Rename Card Type",
+      "publicFtlEn": null
+    },
+    {
+      "key": "重命名标签…",
+      "id": "actions-rename-tag",
+      "mode": "adapt",
+      "zh": "重命名标签",
+      "officialEn": "Rename Tag",
+      "derived": "Rename Tag...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "重命名牌组…",
+      "id": "actions-rename-deck",
+      "mode": "adapt",
+      "zh": "重命名牌组",
+      "officialEn": "Rename Deck",
+      "derived": "Rename Deck...",
+      "publicFtlEn": null
+    },
+    {
+      "key": "重学",
+      "id": "statistics-counts-relearning-cards",
+      "mode": "exact",
+      "zh": "重学中",
+      "officialEn": "Relearning",
+      "derived": "Relearning",
+      "publicFtlEn": null
+    },
+    {
+      "key": "重学中",
+      "id": "statistics-counts-relearning-cards",
+      "mode": "exact",
+      "zh": "重学中",
+      "officialEn": "Relearning",
+      "derived": "Relearning",
+      "publicFtlEn": "Relearning"
+    },
+    {
+      "key": "重新学习",
+      "id": "card-stats-review-log-type-relearn",
+      "mode": "exact",
+      "zh": "重新学习",
+      "officialEn": "Relearn",
+      "derived": "Relearn",
+      "publicFtlEn": "Relearn"
+    },
+    {
+      "key": "重来",
+      "id": "studying-again",
+      "mode": "exact",
+      "zh": "重来",
+      "officialEn": "Again",
+      "derived": "Again",
+      "publicFtlEn": "Again"
+    },
+    {
+      "key": "间隔",
+      "id": "browsing-interval",
+      "mode": "exact",
+      "zh": "间隔",
+      "officialEn": "Interval",
+      "derived": "Interval",
+      "publicFtlEn": "Interval"
+    },
+    {
+      "key": "间隔中位数",
+      "id": "statistics-median-interval",
+      "mode": "exact",
+      "zh": "间隔中位数",
+      "officialEn": "Median interval",
+      "derived": "Median interval",
+      "publicFtlEn": "Median interval"
+    },
+    {
+      "key": "间隔大于等于 1 天的卡片的通过率",
+      "id": "statistics-true-retention-subtitle",
+      "mode": "exact",
+      "zh": "间隔大于等于 1 天的卡片的通过率",
+      "officialEn": "Pass rate of cards with an interval ≥ 1 day.",
+      "derived": "Pass rate of cards with an interval ≥ 1 day.",
+      "publicFtlEn": "Pass rate of cards with an interval ≥ 1 day."
+    },
+    {
+      "key": "间隔递减",
+      "id": "decks-decreasing-intervals",
+      "mode": "exact",
+      "zh": "间隔由大到小",
+      "officialEn": "Decreasing intervals",
+      "derived": "Decreasing intervals",
+      "publicFtlEn": null
+    },
+    {
+      "key": "间隔递增",
+      "id": "decks-increasing-intervals",
+      "mode": "exact",
+      "zh": "间隔由小到大",
+      "officialEn": "Increasing intervals",
+      "derived": "Increasing intervals",
+      "publicFtlEn": null
+    },
+    {
+      "key": "随机",
+      "id": "deck-config-new-insertion-order-random",
+      "mode": "exact",
+      "zh": "随机插入",
+      "officialEn": "Random",
+      "derived": "Random",
+      "publicFtlEn": null
+    },
+    {
+      "key": "难度中位数",
+      "id": "statistics-median-difficulty",
+      "mode": "exact",
+      "zh": "难度中位数",
+      "officialEn": "Median difficulty",
+      "derived": "Median difficulty",
+      "publicFtlEn": "Median difficulty"
+    },
+    {
+      "key": "预估习得总数",
+      "id": "statistics-estimated-total-knowledge",
+      "mode": "exact",
+      "zh": "预估习得总数",
+      "officialEn": "Estimated total knowledge",
+      "derived": "Estimated total knowledge",
+      "publicFtlEn": "Estimated total knowledge"
+    },
+    {
+      "key": "预测",
+      "id": "statistics-future-due-title",
+      "mode": "exact",
+      "zh": "预测",
+      "officialEn": "Future Due",
+      "derived": "Future Due",
+      "publicFtlEn": "Future Due"
+    },
+    {
+      "key": "预览…",
+      "id": "actions-preview",
+      "mode": "adapt",
+      "zh": "预览",
+      "officialEn": "Preview",
+      "derived": "Preview…",
+      "publicFtlEn": null
+    },
+    {
+      "key": "预览新卡",
+      "id": "custom-study-preview-new-cards",
+      "mode": "exact",
+      "zh": "预览新卡片",
+      "officialEn": "Preview new cards",
+      "derived": "Preview new cards",
+      "publicFtlEn": null
+    }
+  ],
+  "suggestions": {
+    "exactZhDiffering": [
+      {
+        "key": "创建/更新此牌组，即使其为空。",
+        "shardEn": "Create/update this deck even if it is empty.",
+        "canonicalEn": null,
+        "candidates": []
+      },
+      {
+        "key": "全部",
+        "shardEn": "All",
+        "canonicalEn": "all history",
+        "candidates": [
+          {
+            "id": "statistics-range-all-history",
+            "zh": "全部",
+            "en": "all history"
+          }
+        ]
+      },
+      {
+        "key": "集合",
+        "shardEn": "Collection",
+        "canonicalEn": "collection",
+        "candidates": [
+          {
+            "id": "statistics-range-collection",
+            "zh": "集合",
+            "en": "collection"
+          },
+          {
+            "id": "exporting-collection",
+            "zh": "集合",
+            "en": "collection"
+          }
+        ]
+      },
+      {
+        "key": "卡片模板",
+        "shardEn": "Card Types",
+        "canonicalEn": "Card",
+        "candidates": [
+          {
+            "id": "browsing-card",
+            "zh": "卡片模板",
+            "en": "Card"
+          },
+          {
+            "id": "card-stats-card-template",
+            "zh": "卡片模板",
+            "en": "Card Type"
+          }
+        ]
+      },
+      {
+        "key": "删除笔记模板",
+        "shardEn": "Delete Note Type",
+        "canonicalEn": "Remove Note Type",
+        "candidates": [
+          {
+            "id": "actions-remove-notetype",
+            "zh": "删除笔记模板",
+            "en": "Remove Note Type"
+          }
+        ]
+      },
+      {
+        "key": "删除卡片模板…",
+        "shardEn": "Delete Card Type...",
+        "canonicalEn": "Remove Card Type...",
+        "candidates": [
+          {
+            "id": "card-templates-remove-card-type",
+            "zh": "删除卡片模板…",
+            "en": "Remove Card Type..."
+          }
+        ]
+      },
+      {
+        "key": "保存至所有子牌组",
+        "shardEn": "Save to all subdecks",
+        "canonicalEn": "Save to All Subdecks",
+        "candidates": [
+          {
+            "id": "deck-config-save-to-all-subdecks",
+            "zh": "保存至所有子牌组",
+            "en": "Save to All Subdecks"
+          }
+        ]
+      },
+      {
+        "key": "退出",
+        "shardEn": "Exit",
+        "canonicalEn": "Quit",
+        "candidates": [
+          {
+            "id": "profiles-quit",
+            "zh": "退出",
+            "en": "Quit"
+          }
+        ]
+      },
+      {
+        "key": "恢复备份",
+        "shardEn": "Revert to Backup",
+        "canonicalEn": "Revert to backup",
+        "candidates": [
+          {
+            "id": "qt-misc-revert-to-backup",
+            "zh": "恢复备份",
+            "en": "Revert to backup"
+          }
+        ]
+      },
+      {
+        "key": "保留无有效卡片的笔记",
+        "shardEn": "Preserve notes with no valid cards",
+        "canonicalEn": "Keep notes with no valid cards",
+        "candidates": [
+          {
+            "id": "empty-cards-preserve-notes-checkbox",
+            "zh": "保留无有效卡片的笔记",
+            "en": "Keep notes with no valid cards"
+          }
+        ]
+      },
+      {
+        "key": "账户",
+        "shardEn": "Account",
+        "canonicalEn": "Profiles",
+        "candidates": [
+          {
+            "id": "profiles-profiles",
+            "zh": "账户",
+            "en": "Profiles"
+          }
+        ]
+      }
+    ],
+    "normZh": [
+      {
+        "key": "笔记模板：",
+        "shardEn": "Note type:",
+        "suggestion": {
+          "id": "browsing-note",
+          "zh": "笔记模板",
+          "en": "Note"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "查找",
+        "shardEn": "Find",
+        "suggestion": {
+          "id": "qt-accel-find",
+          "zh": "查找(&F)",
+          "en": "&Find"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "查找：",
+        "shardEn": "Find:",
+        "suggestion": {
+          "id": "qt-accel-find",
+          "zh": "查找(&F)",
+          "en": "&Find"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "导出笔记",
+        "shardEn": "Export Notes",
+        "suggestion": {
+          "id": "qt-accel-export-notes",
+          "zh": "导出笔记(&E)",
+          "en": "&Export Notes..."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "上一张卡片",
+        "shardEn": "Previous Card",
+        "suggestion": {
+          "id": "qt-accel-previous-card",
+          "zh": "上一张卡片(&P)",
+          "en": "&Previous Card"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "缩放 ",
+        "shardEn": "Zoom ",
+        "suggestion": {
+          "id": "editing-image-occlusion-zoom-tool",
+          "zh": "缩放",
+          "en": "Zoom"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "跳转",
+        "shardEn": "Go",
+        "suggestion": {
+          "id": "qt-accel-go",
+          "zh": "跳转(&G)",
+          "en": "&Go"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "下一张卡片",
+        "shardEn": "Next Card",
+        "suggestion": {
+          "id": "qt-accel-next-card",
+          "zh": "下一张卡片(&N)",
+          "en": "&Next Card"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已更新 {0} 条笔记。",
+        "shardEn": "Updated {0} notes.",
+        "suggestion": {
+          "id": "importing-note-updated",
+          "zh": "已更新 {count} 条笔记",
+          "en": "{count} notes updated"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "重置",
+        "shardEn": "Reset",
+        "suggestion": {
+          "id": "qt-accel-forget",
+          "zh": "重置(&F)",
+          "en": "&Reset"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "重置…",
+        "shardEn": "Reset...",
+        "suggestion": {
+          "id": "qt-accel-forget",
+          "zh": "重置(&F)",
+          "en": "&Reset"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "快捷键：右方向键或 Enter 键",
+        "shardEn": "Shortcut: Right arrow or Enter",
+        "suggestion": {
+          "id": "qt-misc-shortcut-key-right-arrow-or-enter",
+          "zh": "快捷键：右方向键或Enter键",
+          "en": "Shortcut key: Right arrow or Enter"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "创建备份",
+        "shardEn": "Create Backup",
+        "suggestion": {
+          "id": "qt-accel-create-backup",
+          "zh": "创建备份(&B)",
+          "en": "Create &Backup"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "打开/关闭全屏显示",
+        "shardEn": "Toggle Full Screen",
+        "suggestion": {
+          "id": "qt-accel-full-screen",
+          "zh": "打开/关闭全屏显示(&F)",
+          "en": "Toggle &Full Screen"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "工具",
+        "shardEn": "Tools",
+        "suggestion": {
+          "id": "qt-accel-tools",
+          "zh": "工具(&T)",
+          "en": "&Tools"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "切换账户",
+        "shardEn": "Switch Profile",
+        "suggestion": {
+          "id": "qt-accel-switch-profile",
+          "zh": "切换账户(&S)",
+          "en": "&Switch Profile"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "视图",
+        "shardEn": "View",
+        "suggestion": {
+          "id": "qt-accel-view",
+          "zh": "视图(&V)",
+          "en": "&View"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "重做",
+        "shardEn": "Redo",
+        "suggestion": {
+          "id": "qt-accel-redo",
+          "zh": "重做(&R)",
+          "en": "&Redo"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已添加 ",
+        "shardEn": "Added ",
+        "suggestion": {
+          "id": "adding-added",
+          "zh": "已添加",
+          "en": "Added"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "排序字段：",
+        "shardEn": "Sort field:",
+        "suggestion": {
+          "id": "browsing-sort-field",
+          "zh": "排序字段",
+          "en": "Sort Field"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0} 个标签",
+        "shardEn": "{0} tags",
+        "suggestion": {
+          "id": "editing-tag-count",
+          "zh": "{count} 个标签",
+          "en": "{$count ->\n[one] { $count } tag\n*[other] { $count } tags"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已添加 {0} 条笔记",
+        "shardEn": "Added {0} notes",
+        "suggestion": {
+          "id": "importing-cards-added",
+          "zh": "已添加 {count} 条笔记",
+          "en": "{count} cards added."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "覆盖牌组",
+        "shardEn": "Deck override",
+        "suggestion": {
+          "id": "card-templates-deck-override",
+          "zh": "覆盖牌组…",
+          "en": "Deck Override..."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0} 张使用此卡片模板的笔记将会受影响",
+        "shardEn": "{0} notes using this card type will be affected",
+        "suggestion": {
+          "id": "card-templates-changes-will-affect-notes",
+          "zh": "{count} 张使用此卡片模板的笔记将会受影响",
+          "en": "Changes below will affect the {count} notes that use this card type."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "删除卡片模板",
+        "shardEn": "Delete Card Type",
+        "suggestion": {
+          "id": "card-templates-remove-card-type",
+          "zh": "删除卡片模板…",
+          "en": "Remove Card Type..."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "卡片…",
+        "shardEn": "Card Types…",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": " 轻松日",
+        "shardEn": " easy days",
+        "suggestion": {
+          "id": "deck-config-easy-days-title",
+          "zh": "轻松日",
+          "en": "Easy Days"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "（约）{0}/{1} 张卡片将用于优化 FSRS 参数",
+        "shardEn": "(approx.) {0}/{1} cards will be used to optimize FSRS parameters",
+        "suggestion": {
+          "id": "deck-config-ignore-before-info",
+          "zh": "（约）{included}/{totalCards} 张卡片将用于优化 FSRS 参数",
+          "en": "(Approximately) {included}/{totalCards} cards will be used to optimize the FSRS parameters."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0} 分钟",
+        "shardEn": "{0} min",
+        "suggestion": {
+          "id": "scheduling-time-span-minutes",
+          "zh": "{amount} 分钟",
+          "en": "{amount} minutes"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "不建议设置短于 6 个月的最大间隔。",
+        "shardEn": "It is not recommended to set a maximum interval shorter than 6 months.",
+        "suggestion": {
+          "id": "deck-config-too-short-maximum-interval",
+          "zh": "不建议设置短于 6 个月的最大间隔",
+          "en": "A maximum interval less than 6 months is not recommended."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "此变更需强制单向同步。如有在其他设备上的变更尚未同步至此设备，请同步后再进行变更。",
+        "shardEn": "This change requires a forced one-way sync. If changes from other devices have not been synced to this device yet, sync before making this change.",
+        "suggestion": {
+          "id": "deck-config-will-require-full-sync",
+          "zh": "此变更需强制单向同步。\n如有在其他设备上的变更尚未同步至此设备，请同步后再进行变更。",
+          "en": "The requested change will require a one-way sync. If you have made changes\non another device, and not synced them to this device yet, please do so before\nyou proceed."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "此乘数应用于所有复习卡片，微调即可使 Anki 排程更加保守或激进。更改此选项前请务必参考帮助文档。",
+        "shardEn": "This multiplier applies to all review cards; small adjustments make Anki's scheduling more conservative or aggressive. Be sure to read the manual before changing this option.",
+        "suggestion": {
+          "id": "deck-config-interval-modifier-tooltip",
+          "zh": "此乘数应用于所有复习卡片，微调即可使 Anki 排程更加保守或激进。\n更改此选项前请务必参考帮助文档。",
+          "en": "This multiplier is applied to all reviews, and minor adjustments can be used\nto make Anki more conservative or aggressive in its scheduling. Please see\nthe manual before changing this option."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "单次复习可记录的最大秒数。若回答时间超此限制（如离开屏幕前），卡片的回答时长将记录为此项设置的时长。",
+        "shardEn": "Maximum number of seconds recorded for one review. If the answer time exceeds this limit (e.g. you leave the screen), the card's answer time is recorded as this value.",
+        "suggestion": {
+          "id": "deck-config-maximum-answer-secs-tooltip",
+          "zh": "单次复习可记录的最大秒数。\n若回答时间超此限制（如离开屏幕前），\n卡片的回答时长将记录为此项设置的时长。",
+          "en": "The maximum number of seconds to record for a single review. If an answer\nexceeds this time (because you stepped away from the screen for example),\nthe time taken will be recorded as the limit you have set."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "当有新卡片可供学习时，单日可学习新卡片的最大数量。因学习新卡片会增加短期复习量，单日新卡学习上限应设为单日复习上限的 10 倍以下。",
+        "shardEn": "Maximum number of new cards you can learn in a day when new cards are available. Because learning new cards adds short-term reviews, the daily new-card limit should be at most 10× the daily review limit.",
+        "suggestion": {
+          "id": "deck-config-new-limit-tooltip",
+          "zh": "当有新卡片可供学习时，单日可学习新卡片的最大数量。\n因学习新卡片会增加短期复习量，单日新卡学习上限应设为单日复习上限的 10 倍以下。",
+          "en": "The maximum number of new cards to introduce in a day, if new cards are available.\nBecause new material will increase your short-term review workload, this should typically\nbe at least 10x smaller than your review limit."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "复习卡片间隔的最大天数。当复习卡片的间隔达到此天数时，「困难」「良好」和「简单」的间隔将会一致。此间隔越短，工作量越多。",
+        "shardEn": "Maximum interval in days for review cards. When a review card reaches this interval, the intervals for Again, Good and Easy become identical. Shorter intervals mean more workload.",
+        "suggestion": {
+          "id": "deck-config-maximum-interval-tooltip",
+          "zh": "复习卡片间隔的最大天数。\n当复习卡片的间隔达到此天数时，\n「困难」「良好」和「简单」的间隔将会一致。\n此间隔越短，工作量越多。",
+          "en": "The maximum number of days a review card will wait. When reviews have\nreached the limit, `Hard`, `Good` and `Easy` will all give the same delay.\nThe shorter you set this, the greater your workload will be."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "健康检查：FSRS 已良好适配您的记忆。",
+        "shardEn": "Health check: FSRS fits your memory well.",
+        "suggestion": {
+          "id": "deck-config-fsrs-good-fit",
+          "zh": "健康检查：\nFSRS 已良好适配您的记忆。",
+          "en": "Health Check:\nFSRS can adapt to your memory well."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "将按所选牌组设定的顺序学习，其全部子牌组的设定已被忽略。",
+        "shardEn": "Cards are studied in the order set by the selected deck; the settings of all its subdecks are ignored.",
+        "suggestion": {
+          "id": "deck-config-display-order-will-use-current-deck",
+          "zh": "将按所选牌组设定的顺序学习，\n其全部子牌组的设定已被忽略。",
+          "en": "Anki will use the display order from the deck you\nselect to study, and not any subdecks it may have."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "控制添加新卡片的位置（到期序号）。学习时将先展示到期序号较小的卡片。更改此选项将自动更新现存新卡片的位置。",
+        "shardEn": "Controls where new cards are added (due position). Cards with smaller due positions are shown first. Changing this option updates the positions of existing new cards.",
+        "suggestion": {
+          "id": "deck-config-new-insertion-order-tooltip",
+          "zh": "控制添加新卡片的位置（到期序号）。\n学习时将先展示到期序号较小的卡片。\n更改此选项将自动更新现存新卡片的位置。",
+          "en": "Controls the position (due #) new cards are assigned when you add new cards.\nCards with a lower due number will be shown first when studying. Changing\nthis option will automatically update the existing position of new cards."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "默认参数（请定期使用「优化当前预设」以便 FSRS 更好地适应您的记忆）",
+        "shardEn": "Default parameters (use “Optimize current preset” regularly so FSRS better fits your memory)",
+        "suggestion": {
+          "id": "deck-config-placeholder-parameters",
+          "zh": "默认参数\n（请定期使用「优化当前预设」以便 FSRS 更好地适应您的记忆）",
+          "en": "Default parameters\n(Press \"Optimize Current Preset\" periodically to allow FSRS to better adjust to your memory)"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "默认参数（请定期使用「优化当前预设」以便 FSRS 更好地适应您的记忆）。",
+        "shardEn": "Default parameters (use “Optimize current preset” regularly so FSRS better fits your memory).",
+        "suggestion": {
+          "id": "deck-config-placeholder-parameters",
+          "zh": "默认参数\n（请定期使用「优化当前预设」以便 FSRS 更好地适应您的记忆）",
+          "en": "Default parameters\n(Press \"Optimize Current Preset\" periodically to allow FSRS to better adjust to your memory)"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "牌组：",
+        "shardEn": "Deck: ",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "启用后，音频将不会自动播放。可通过点击音频播放按钮或使用重播动作来手动播放音频。",
+        "shardEn": "When enabled, audio will not play automatically. You can play audio manually by clicking the play button or using the replay action.",
+        "suggestion": {
+          "id": "deck-config-disable-autoplay-tooltip",
+          "zh": "启用后，音频将不会自动播放。\n可通过点击音频播放按钮或使用重播动作来手动播放音频。",
+          "en": "When enabled, Anki will not play audio automatically.\nIt can be played manually by clicking/tapping on an audio icon, or by using the Replay action."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "若每天新增 {0} 张新卡片，复习上限至少应设为 {1}。",
+        "shardEn": "If you add {0} new cards per day, the review limit should be at least {1}.",
+        "suggestion": {
+          "id": "deck-config-reviews-too-low",
+          "zh": "若每天新增 {cards} 张新卡片，复习上限至少应设为 {expected}。",
+          "en": "If adding {cards} new cards each day, your review limit should be at least {expected}."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "使界面更紧凑/简约。",
+        "shardEn": "Make the interface more compact/minimal.",
+        "suggestion": {
+          "id": "preferences-minimalist-mode-tooltip",
+          "zh": "使界面更紧凑/简约",
+          "en": "Make the interface more compact/less fancy"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "新卡片的初始简易度乘数。默认设置下，在刚学完的卡片上选择「良好」后，下次复习的间隔将为上次的 2.5 倍。",
+        "shardEn": "Multiplier for the initial ease of new cards. With the default settings, choosing Good on a newly learned card makes the next interval 2.5× the previous one.",
+        "suggestion": {
+          "id": "deck-config-starting-ease-tooltip",
+          "zh": "新卡片的初始简易度乘数。\n默认设置下，在刚学完的卡片上选择「良好」后，下次复习的间隔将为上次的 2.5 倍。",
+          "en": "The ease multiplier new cards start with. By default, the `Good` button on a\nnewly-learned card will delay the next review by 2.5x the previous delay."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "在学习界面上显示一个计时器，记录学习每张卡片所用的时间。",
+        "shardEn": "Show a timer on the review screen that records how long you spent on each card.",
+        "suggestion": {
+          "id": "deck-config-show-answer-timer-tooltip",
+          "zh": "在学习界面上显示一个计时器，\n记录学习每张卡片所用的时间。",
+          "en": "On the Study screen, show a timer that counts the time you're\ntaking to study each card."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "帮助文档",
+        "shardEn": "Help Guide",
+        "suggestion": {
+          "id": "qt-accel-guide",
+          "zh": "帮助文档(&G)",
+          "en": "&Guide"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "基于此牌组的回答情况，对卡片重新排程",
+        "shardEn": "Reschedule cards based on the answers in this deck",
+        "suggestion": {
+          "id": "decks-reschedule-cards-based-on-my-answers",
+          "zh": "基于此牌组的回答情况，对卡片重新排程。",
+          "en": "Reschedule cards based on my answers in this deck"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已撤销：{0}",
+        "shardEn": "Undid: {0}",
+        "suggestion": {
+          "id": "undo-action-undone",
+          "zh": "已撤销{action}",
+          "en": "{action} undone"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "支持 Anki",
+        "shardEn": "Support Anki",
+        "suggestion": {
+          "id": "qt-accel-support-anki",
+          "zh": "支持 Anki(&S)",
+          "en": "&Support Anki"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0}－{1} 天内",
+        "shardEn": "in {0}–{1} days",
+        "suggestion": {
+          "id": "statistics-in-days-range",
+          "zh": "{daysStart}－{daysEnd} 天内",
+          "en": "In {daysStart}-{daysEnd} days"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0}－{1} 天前",
+        "shardEn": "{0}–{1} days ago",
+        "suggestion": {
+          "id": "statistics-days-ago-range",
+          "zh": "{daysStart}－{daysEnd} 天前",
+          "en": "{daysStart}-{daysEnd} days ago"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0} 分",
+        "shardEn": "{0} min",
+        "suggestion": {
+          "id": "scheduling-answer-button-time-minutes",
+          "zh": "{amount} 分",
+          "en": "{amount}m"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0} 张卡片已删除。",
+        "shardEn": "{0} card(s) deleted.",
+        "suggestion": {
+          "id": "browsing-cards-deleted",
+          "zh": "{count} 张卡片已删除。",
+          "en": "{count} cards deleted."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "{0} 秒",
+        "shardEn": "{0} sec",
+        "suggestion": {
+          "id": "qt-misc-second",
+          "zh": "{count} 秒",
+          "en": "{count} seconds"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已为 {0} 张卡片设置到期日。",
+        "shardEn": "Set due date of {0} card(s).",
+        "suggestion": {
+          "id": "scheduling-set-due-date-done",
+          "zh": "已为 {cards} 张卡片设置到期日。",
+          "en": "Set due date of {cards} cards."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已搁置 {0} 张卡片。",
+        "shardEn": "Buried {0} card(s).",
+        "suggestion": {
+          "id": "studying-cards-buried",
+          "zh": "已搁置 {count} 张卡片。",
+          "en": "{count} cards buried."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已达到今日复习上限，但仍有卡片尚待复习。为达最佳记忆效果，可考虑在设置中提升每日上限。",
+        "shardEn": "Today's review limit has been reached, but there are still cards waiting to be reviewed. For optimum memory, consider increasing the daily limit in the options.",
+        "suggestion": {
+          "id": "scheduling-today-review-limit-reached",
+          "zh": "已达到今日复习上限，但仍有卡片尚待复习。\n为达最佳记忆效果， 可考虑在设置中提升每日上限。",
+          "en": "Today's review limit has been reached, but there are still cards\nwaiting to be reviewed. For optimum memory, consider increasing\nthe daily limit in the options."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已重置 {0} 张卡片。",
+        "shardEn": "Reset {0} card(s).",
+        "suggestion": {
+          "id": "scheduling-forgot-cards",
+          "zh": "已重置 {cards} 张卡片。",
+          "en": "Reset {cards} cards."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "在文件中找到 {0} 条笔记。其中：",
+        "shardEn": "Found {0} notes in the file. Among them:",
+        "suggestion": {
+          "id": "importing-notes-found-in-file2",
+          "zh": "在文件中找到 {notes} 条笔记。其中：",
+          "en": "{notes} notes found in file. Of those:"
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已导入 {0} 条新笔记。",
+        "shardEn": "Imported {0} new notes.",
+        "suggestion": {
+          "id": "importing-notes-added",
+          "zh": "已导入 {count} 条新笔记。",
+          "en": "{count} new notes imported."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "已更新 {0} 条现有笔记。",
+        "shardEn": "Updated {0} existing notes.",
+        "suggestion": {
+          "id": "importing-notes-updated",
+          "zh": "已更新 {count} 条现有笔记。",
+          "en": "{count} notes were used to update existing ones."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "有 {0} 条笔记已在您的集合中。",
+        "shardEn": "{0} notes are already in your collection.",
+        "suggestion": {
+          "id": "importing-existing-notes-skipped",
+          "zh": "有 {count} 条笔记已在您的集合中。",
+          "en": "{count} notes already present in your collection."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      },
+      {
+        "key": "首字段为空",
+        "shardEn": "Empty first field",
+        "suggestion": {
+          "id": "adding-the-first-field-is-empty",
+          "zh": "首字段为空。",
+          "en": "The first field is empty."
+        },
+        "reason": "zh differs only in punctuation/wording; English differs from shard"
+      }
+    ],
+    "contain": [
+      {
+        "key": " 个标签",
+        "shardEn": " tags",
+        "suggestion": {
+          "id": "browsing-more-tags",
+          "zh": "另外 {count} 个标签",
+          "en": "{count} more tags",
+          "rel": 2
+        }
+      },
+      {
+        "key": " 条）。请缩小搜索条件。",
+        "shardEn": " notes). Please narrow your search.",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": " 条笔记更改为新的笔记模板。",
+        "shardEn": " notes will be changed to the new note type.",
+        "suggestion": {
+          "id": "browsing-note",
+          "zh": "笔记模板",
+          "en": "Note",
+          "rel": 2
+        }
+      },
+      {
+        "key": " 条选中的笔记执行：",
+        "shardEn": " selected notes:",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": " 张卡片的位置：",
+        "shardEn": " cards:",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": " 张卡片选择评分：",
+        "shardEn": " cards:",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": " 张卡片重置为新卡片：",
+        "shardEn": " cards will be reset as new:",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "（不在学习中）",
+        "shardEn": " (not in learning)",
+        "suggestion": {
+          "id": "browsing-learning",
+          "zh": "（学习中）",
+          "en": "(learning)",
+          "rel": 2
+        }
+      },
+      {
+        "key": "（仅检查前 {0} 条笔记）",
+        "shardEn": " (only the first {0} notes were checked)",
+        "suggestion": {
+          "id": "browsing-note-count",
+          "zh": "{count} 条笔记",
+          "en": "{count} notes",
+          "rel": 2
+        }
+      },
+      {
+        "key": "（空，显示全部）",
+        "shardEn": "(empty, showing all)",
+        "suggestion": {
+          "id": "preferences-appearance",
+          "zh": "显示",
+          "en": "Appearance",
+          "rel": 2
+        }
+      },
+      {
+        "key": "（全部）",
+        "shardEn": "(all)",
+        "suggestion": {
+          "id": "addons-choose-update-update-all",
+          "zh": "全部更新",
+          "en": "Update All",
+          "rel": 2
+        }
+      },
+      {
+        "key": "{0}（右键选择列）",
+        "shardEn": "{0} (right-click to choose columns)",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "{0}失败：{1}",
+        "shardEn": "{0} failed: {1}",
+        "suggestion": {
+          "id": "addons-failed-to-load",
+          "zh": "下列插件加载失败。如果该问题持续出现，请在「工具」>「插件」中禁用或删除此插件。\n\n加载 {name} 时：\n{traceback}",
+          "en": "An add-on you installed failed to load. If problems persist, please go to the Tools>Add-ons menu, and disable or delete the add-on.\n\nWhen loading '{name}':\n{traceback}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "「{0}」在当前版本中暂不可用。",
+        "shardEn": "“{0}” is not available in this version.",
+        "suggestion": {
+          "id": "about-version",
+          "zh": "版本 {val}",
+          "en": "Version {val}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "版本 0.1.0",
+        "shardEn": "Version 0.1.0",
+        "suggestion": {
+          "id": "about-version",
+          "zh": "版本 {val}",
+          "en": "Version {val}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "包含 GUID",
+        "shardEn": "Include GUID",
+        "suggestion": {
+          "id": "deck-config-always-include-question-audio-tooltip",
+          "zh": "如查看答案时进行了重播操作，是否需包含问题的音频。",
+          "en": "Whether the question audio should be included when the Replay action is\nused while looking at the answer side of a card.",
+          "rel": 2
+        }
+      },
+      {
+        "key": "包含 HTML",
+        "shardEn": "Include HTML",
+        "suggestion": {
+          "id": "deck-config-always-include-question-audio-tooltip",
+          "zh": "如查看答案时进行了重播操作，是否需包含问题的音频。",
+          "en": "Whether the question audio should be included when the Replay action is\nused while looking at the answer side of a card.",
+          "rel": 2
+        }
+      },
+      {
+        "key": "包含笔记模板",
+        "shardEn": "Include note type",
+        "suggestion": {
+          "id": "browsing-note",
+          "zh": "笔记模板",
+          "en": "Note",
+          "rel": 2
+        }
+      },
+      {
+        "key": "包含牌组",
+        "shardEn": "Include deck",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "保存当前编辑失败。",
+        "shardEn": "Failed to save the current changes.",
+        "suggestion": {
+          "id": "actions-save",
+          "zh": "保存",
+          "en": "Save",
+          "rel": 2
+        }
+      },
+      {
+        "key": "保存更改 (Ctrl+Enter)",
+        "shardEn": "Save Changes (Ctrl+Enter)",
+        "suggestion": {
+          "id": "actions-save",
+          "zh": "保存",
+          "en": "Save",
+          "rel": 2
+        }
+      },
+      {
+        "key": "笔记编辑器",
+        "shardEn": "Note Editor",
+        "suggestion": {
+          "id": "adding-edit",
+          "zh": "编辑「{val}」",
+          "en": "Edit \"{val}\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "笔记的排序字段",
+        "shardEn": "The note's sort field",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "笔记列表",
+        "shardEn": "Note List",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "编辑器视图",
+        "shardEn": "Editor view",
+        "suggestion": {
+          "id": "adding-edit",
+          "zh": "编辑「{val}」",
+          "en": "Edit \"{val}\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "编辑字段",
+        "shardEn": "Edit Fields",
+        "suggestion": {
+          "id": "adding-edit",
+          "zh": "编辑「{val}」",
+          "en": "Edit \"{val}\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "编辑字段需要只选中一条笔记。可使用「笔记」或「卡片」菜单对选中的笔记进行批量操作（添加/删除标签、更改牌组、暂停/搁置、设置旗标、删除等）。",
+        "shardEn": "Editing fields requires exactly one selected note. Use the Notes or Cards menu for bulk actions on the selected notes (add/remove tags, change deck, suspend/bury, set flag, delete, etc.).",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "标记重复项",
+        "shardEn": "Tag Duplicates",
+        "suggestion": {
+          "id": "browsing-find-duplicates",
+          "zh": "查找重复",
+          "en": "Find Duplicates",
+          "rel": 3
+        }
+      },
+      {
+        "key": "标签「{0}」已存在。",
+        "shardEn": "The tag “{0}” already exists.",
+        "suggestion": {
+          "id": "browsing-sidebar-tags",
+          "zh": "标签",
+          "en": "Tags",
+          "rel": 2
+        }
+      },
+      {
+        "key": "标签名称不能为空。",
+        "shardEn": "Tag name cannot be empty.",
+        "suggestion": {
+          "id": "actions-name",
+          "zh": "名称：",
+          "en": "Name:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "标签名称无效。",
+        "shardEn": "Invalid tag name.",
+        "suggestion": {
+          "id": "actions-name",
+          "zh": "名称：",
+          "en": "Name:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "步幅必须是不小于 1 的整数。",
+        "shardEn": "Step must be an integer greater than or equal to 1.",
+        "suggestion": {
+          "id": "browsing-step",
+          "zh": "步幅：",
+          "en": "Step:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "侧边栏操作",
+        "shardEn": "Sidebar actions",
+        "suggestion": {
+          "id": "browsing-sidebar",
+          "zh": "侧边栏",
+          "en": "Sidebar",
+          "rel": 2
+        }
+      },
+      {
+        "key": "查看卡片信息需要只选中一条笔记。",
+        "shardEn": "Viewing card info requires exactly one selected note.",
+        "suggestion": {
+          "id": "actions-card-info",
+          "zh": "卡片信息",
+          "en": "Card Info",
+          "rel": 2
+        }
+      },
+      {
+        "key": "创建副本失败：{0}",
+        "shardEn": "Failed to create copy: {0}",
+        "suggestion": {
+          "id": "actions-create-copy",
+          "zh": "创建副本",
+          "en": "Create Copy",
+          "rel": 2
+        }
+      },
+      {
+        "key": "创建筛选牌组后刷新失败：{0}",
+        "shardEn": "Failed to refresh after creating the filtered deck: {0}",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "此笔记模板没有字段。",
+        "shardEn": "This note type has no fields.",
+        "suggestion": {
+          "id": "browsing-note",
+          "zh": "笔记模板",
+          "en": "Note",
+          "rel": 2
+        }
+      },
+      {
+        "key": "此卡片没有背面内容。",
+        "shardEn": "This card has no back content.",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "此卡片内容为空（空卡片）。",
+        "shardEn": "This card is empty (empty card).",
+        "suggestion": {
+          "id": "actions-empty-cards",
+          "zh": "空卡片",
+          "en": "Empty Cards",
+          "rel": 2
+        }
+      },
+      {
+        "key": "当前搜索：{0}",
+        "shardEn": "Current search: {0}",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "当前搜索结果（{0}）",
+        "shardEn": "Current search results ({0})",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "导出范围：",
+        "shardEn": "Export scope:",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "导出卡片",
+        "shardEn": "Export Cards",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "导出卡片…",
+        "shardEn": "Export Cards...",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "调整编辑器宽度",
+        "shardEn": "Resize editor",
+        "suggestion": {
+          "id": "adding-edit",
+          "zh": "编辑「{val}」",
+          "en": "Edit \"{val}\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "调整侧边栏宽度",
+        "shardEn": "Resize sidebar",
+        "suggestion": {
+          "id": "browsing-sidebar",
+          "zh": "侧边栏",
+          "en": "Sidebar",
+          "rel": 2
+        }
+      },
+      {
+        "key": "多个标签用空格分隔；已有的标签不会重复添加。",
+        "shardEn": "Separate multiple tags with spaces; existing tags will not be added again.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "多个标签用空格分隔。",
+        "shardEn": "Separate multiple tags with spaces.",
+        "suggestion": {
+          "id": "browsing-sidebar-tags",
+          "zh": "标签",
+          "en": "Tags",
+          "rel": 2
+        }
+      },
+      {
+        "key": "复习 / 遗忘",
+        "shardEn": "Reviews / Lapses",
+        "suggestion": {
+          "id": "scheduling-review",
+          "zh": "复习",
+          "en": "Review",
+          "rel": 2
+        }
+      },
+      {
+        "key": "格式",
+        "shardEn": "Format",
+        "suggestion": {
+          "id": "browsing-search-within-formatting-slow",
+          "zh": "用格式搜索（较慢）",
+          "en": "Search within formatting (slow)",
+          "rel": 2
+        }
+      },
+      {
+        "key": "更改笔记模板后刷新失败：{0}",
+        "shardEn": "Failed to refresh after changing the note type: {0}",
+        "suggestion": {
+          "id": "browsing-change-note-type",
+          "zh": "更改笔记模板",
+          "en": "Change Note Type",
+          "rel": 2
+        }
+      },
+      {
+        "key": "基于官方 Anki Rust 核心（WebAssembly）的浏览器端复刻界面。",
+        "shardEn": "A browser-based recreation of the Anki interface built on the official Anki Rust core (WebAssembly).",
+        "suggestion": {
+          "id": "qt-misc-browse",
+          "zh": "浏览",
+          "en": "Browse",
+          "rel": 2
+        }
+      },
+      {
+        "key": "集合中还没有笔记。",
+        "shardEn": "The collection has no notes yet.",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "集合中还没有卡片。",
+        "shardEn": "The collection has no cards yet.",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "将选中的 ",
+        "shardEn": "The selected ",
+        "suggestion": {
+          "id": "about-anki-is-licensed-under-the-agpl3",
+          "zh": "Anki 依据「AGPL-3.0 许可协议」发布。更多信息请参看源代码中的协议文件。",
+          "en": "Anki is licensed under the AGPL3 license. Please see the license file in the source distribution for more information.",
+          "rel": 3
+        }
+      },
+      {
+        "key": "将以纯文本 CSV（.txt）导出；浏览器会下载生成的文件。",
+        "shardEn": "Will be exported as plain-text CSV (.txt); your browser will download the generated file.",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "结果较多，仅加载前 ",
+        "shardEn": "Many results; only the first ",
+        "suggestion": {
+          "id": "addons-failed-to-load",
+          "zh": "下列插件加载失败。如果该问题持续出现，请在「工具」>「插件」中禁用或删除此插件。\n\n加载 {name} 时：\n{traceback}",
+          "en": "An add-on you installed failed to load. If problems persist, please go to the Tools>Add-ons menu, and disable or delete the add-on.\n\nWhen loading '{name}':\n{traceback}",
+          "rel": 3
+        }
+      },
+      {
+        "key": "卡片/笔记切换",
+        "shardEn": "Cards/Notes toggle",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "卡片背面预览",
+        "shardEn": "Card back preview",
+        "suggestion": {
+          "id": "actions-preview",
+          "zh": "预览",
+          "en": "Preview",
+          "rel": 2
+        }
+      },
+      {
+        "key": "卡片操作",
+        "shardEn": "Card actions",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "卡片模板映射",
+        "shardEn": "Card type mapping",
+        "suggestion": {
+          "id": "browsing-card",
+          "zh": "卡片模板",
+          "en": "Card",
+          "rel": 2
+        }
+      },
+      {
+        "key": "卡片正面预览",
+        "shardEn": "Card front preview",
+        "suggestion": {
+          "id": "actions-preview",
+          "zh": "预览",
+          "en": "Preview",
+          "rel": 2
+        }
+      },
+      {
+        "key": "开始位置必须是不小于 0 的整数。",
+        "shardEn": "Start position must be an integer greater than or equal to 0.",
+        "suggestion": {
+          "id": "browsing-start-position",
+          "zh": "开始位置：",
+          "en": "Start position:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "可使用 :: 表示层级；会同时重命名其子标签。",
+        "shardEn": "Use :: to separate levels; child tags are renamed as well.",
+        "suggestion": {
+          "id": "actions-rename",
+          "zh": "重命名",
+          "en": "Rename",
+          "rel": 2
+        }
+      },
+      {
+        "key": "可使用 :: 表示层级；牌组内的子牌组会一并更新。",
+        "shardEn": "Use :: to separate levels; subdecks inside the deck are updated as well.",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "例如：3",
+        "shardEn": "e.g. 3",
+        "suggestion": {
+          "id": "deck-config-bury-priority-tooltip",
+          "zh": "Anki 归集卡片的顺序为：当日学习卡片→隔日学习卡片→复习卡片→新卡片。\n该顺序将影响卡片搁置的处理方式：\n- 如果启用了所有搁置选项，将会显示列表中最前的关联卡片。例如：复习卡片将优先于新卡片展示。\n- 顺序靠后的关联卡片无法搁置顺序较前的卡片类型。例如：当禁用「搁置新卡片」，学习新卡片时将不会搁置关联的隔天学习卡片和复习卡片。因此，关联的新卡片和复习卡片可能会在一次练习中同时出现。",
+          "en": "When Anki gathers cards, it first gathers intraday learning cards, then\ninterday learning cards, then review cards, and finally new cards. This affects\nhow burying works:\n\n- If you have all burying options enabled, the sibling that comes earliest in\nthat list will be shown. For example, a review card will be shown in preference\nto a new card.\n- Siblings later in the list can not bury earlier card types. For example, if you\ndisable burying of new cards, and study a new card, it will not bury any interday\nlearning or review cards, and you may see both a review sibling and new sibling in the\nsame session.",
+          "rel": 2
+        }
+      },
+      {
+        "key": "例如：今天到期的 N2 动词",
+        "shardEn": "e.g. N2 verbs due today",
+        "suggestion": {
+          "id": "browsing-sidebar-due-today",
+          "zh": "今天到期的",
+          "en": "Due",
+          "rel": 2
+        }
+      },
+      {
+        "key": "例如：日语::N2",
+        "shardEn": "e.g. Japanese::N2",
+        "suggestion": {
+          "id": "preferences-default-search-text-example",
+          "zh": "例如：'deck:current '",
+          "en": "e.g. \"deck:current\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "例如：deck:日语",
+        "shardEn": "e.g. deck:Japanese",
+        "suggestion": {
+          "id": "preferences-default-search-text-example",
+          "zh": "例如：'deck:current '",
+          "en": "e.g. \"deck:current\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "例如：deck:日语 is:due",
+        "shardEn": "e.g. deck:Japanese is:due",
+        "suggestion": {
+          "id": "preferences-default-search-text-example",
+          "zh": "例如：'deck:current '",
+          "en": "e.g. \"deck:current\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "例如：N2 动词",
+        "shardEn": "e.g. N2 verbs",
+        "suggestion": {
+          "id": "preferences-default-search-text-example",
+          "zh": "例如：'deck:current '",
+          "en": "e.g. \"deck:current\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "浏览器菜单栏",
+        "shardEn": "Browser menu bar",
+        "suggestion": {
+          "id": "qt-misc-browse",
+          "zh": "浏览",
+          "en": "Browse",
+          "rel": 2
+        }
+      },
+      {
+        "key": "留空则检查全部笔记，可填写如 deck:当前牌组 或 tag:N2。",
+        "shardEn": "Leave empty to check all notes; you can enter a filter such as deck:current or tag:N2.",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "没有符合搜索条件的笔记",
+        "shardEn": "No notes match this search",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "没有可导出的笔记。",
+        "shardEn": "There are no notes to export.",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "没有可导出的卡片。",
+        "shardEn": "There are no cards to export.",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "没有可预览的内容。",
+        "shardEn": "There is nothing to preview.",
+        "suggestion": {
+          "id": "actions-preview",
+          "zh": "预览",
+          "en": "Preview",
+          "rel": 2
+        }
+      },
+      {
+        "key": "没有找到该字段内容重复的笔记。",
+        "shardEn": "No notes with duplicate values in this field were found.",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "模板：{0}",
+        "shardEn": "Template: {0}",
+        "suggestion": {
+          "id": "actions-add-notetype",
+          "zh": "添加笔记模板",
+          "en": "Add Note Type",
+          "rel": 2
+        }
+      },
+      {
+        "key": "默认使用浏览器当前的搜索条件，可自行修改。",
+        "shardEn": "Uses the browser's current search by default; you can edit it.",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "排序方式：",
+        "shardEn": "Order:",
+        "suggestion": {
+          "id": "browsing-search-facet-starters",
+          "zh": "筛选方式",
+          "en": "Filter by",
+          "rel": 3
+        }
+      },
+      {
+        "key": "牌组名称：",
+        "shardEn": "Deck name:",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "评分中…",
+        "shardEn": "Grading...",
+        "suggestion": {
+          "id": "card-stats-review-log-rating",
+          "zh": "评分",
+          "en": "Rating",
+          "rel": 2
+        }
+      },
+      {
+        "key": "清除侧边栏筛选",
+        "shardEn": "Clear sidebar filter",
+        "suggestion": {
+          "id": "actions-filter",
+          "zh": "筛选",
+          "en": "Filter",
+          "rel": 2
+        }
+      },
+      {
+        "key": "清除旗标",
+        "shardEn": "Clear Flag",
+        "suggestion": {
+          "id": "actions-flag-number",
+          "zh": "旗标 {number}",
+          "en": "Flag {number}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "请输入名称。",
+        "shardEn": "Please enter a name.",
+        "suggestion": {
+          "id": "actions-name",
+          "zh": "名称：",
+          "en": "Name:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "请输入内容。",
+        "shardEn": "Please enter a value.",
+        "suggestion": {
+          "id": "adding-discard-current-input",
+          "zh": "是否放弃当前输入？",
+          "en": "Discard current input?",
+          "rel": 3
+        }
+      },
+      {
+        "key": "请输入天数。",
+        "shardEn": "Please enter a number of days.",
+        "suggestion": {
+          "id": "adding-discard-current-input",
+          "zh": "是否放弃当前输入？",
+          "en": "Discard current input?",
+          "rel": 3
+        }
+      },
+      {
+        "key": "请输入要查找的内容。",
+        "shardEn": "Please enter the text to find.",
+        "suggestion": {
+          "id": "browsing-find",
+          "zh": "<b>查找</b>",
+          "en": "<b>Find</b>:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "区分大小写",
+        "shardEn": "Match case",
+        "suggestion": {
+          "id": "fields-size",
+          "zh": "大小：",
+          "en": "Size:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "取消暂停",
+        "shardEn": "Unsuspend",
+        "suggestion": {
+          "id": "actions-cancel",
+          "zh": "取消",
+          "en": "Cancel",
+          "rel": 2
+        }
+      },
+      {
+        "key": "确定要从所有笔记中删除标签「{0}」及其子标签吗？",
+        "shardEn": "Remove the tag “{0}” and its child tags from all notes?",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "确定要删除集合中未使用的标签吗？",
+        "shardEn": "Delete unused tags from the collection?",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "确定要删除牌组「{0}」吗？其所有子牌组和其中的卡片都会被删除（筛选牌组中的卡片会返回原牌组）。",
+        "shardEn": "Delete the deck “{0}”? All of its subdecks and their cards will be deleted (cards in filtered decks will be returned to their original decks).",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "确定要删除选中的 {0} 条笔记吗？其所有卡片也会被删除。",
+        "shardEn": "Delete the {0} selected notes? All of their cards will also be deleted.",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "确定要移除选中的 {0} 张卡片吗？笔记本身会保留。",
+        "shardEn": "Remove the {0} selected cards? The notes themselves will be kept.",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "删除已保存的搜索",
+        "shardEn": "Delete saved search",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "删除已保存的搜索 {0}",
+        "shardEn": "Delete saved search {0}",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "输入标签后按回车添加，点击 × 移除标签。",
+        "shardEn": "Type a tag and press Enter to add it; click × to remove a tag.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "数据源未就绪。",
+        "shardEn": "The data source is not ready.",
+        "suggestion": {
+          "id": "card-stats-custom-data",
+          "zh": "自定义数据",
+          "en": "Custom Data",
+          "rel": 3
+        }
+      },
+      {
+        "key": "刷新列表",
+        "shardEn": "Refresh list",
+        "suggestion": {
+          "id": "browsing-card-list",
+          "zh": "卡片列表",
+          "en": "Card List",
+          "rel": 3
+        }
+      },
+      {
+        "key": "刷新牌组",
+        "shardEn": "Refresh decks",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "搜索结果",
+        "shardEn": "Search results",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "搜索卡片或笔记",
+        "shardEn": "Search cards or notes",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "搜索历史",
+        "shardEn": "Search history",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "搜索历史与已保存的搜索",
+        "shardEn": "Search history and saved searches",
+        "suggestion": {
+          "id": "actions-save",
+          "zh": "保存",
+          "en": "Save",
+          "rel": 2
+        }
+      },
+      {
+        "key": "搜索条件名称：",
+        "shardEn": "Search name:",
+        "suggestion": {
+          "id": "actions-name",
+          "zh": "名称：",
+          "en": "Name:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "搜索条件无效：",
+        "shardEn": "Invalid search: ",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "替换为：",
+        "shardEn": "Replace with:",
+        "suggestion": {
+          "id": "browsing-replace-with",
+          "zh": "<b>替换</b>：",
+          "en": "<b>Replace With</b>:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "添加笔记后刷新失败：{0}",
+        "shardEn": "Failed to refresh after adding the note: {0}",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "填空题或新模板不支持卡片映射，卡片将根据新模板重新生成。",
+        "shardEn": "Cloze note types or new note types do not support card type mapping; cards will be regenerated from the new note type.",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "条笔记",
+        "shardEn": "notes",
+        "suggestion": {
+          "id": "browsing-note-count",
+          "zh": "{count} 条笔记",
+          "en": "{count} notes",
+          "rel": 2
+        }
+      },
+      {
+        "key": "拖动调整编辑器宽度",
+        "shardEn": "Drag to resize the editor",
+        "suggestion": {
+          "id": "adding-edit",
+          "zh": "编辑「{val}」",
+          "en": "Edit \"{val}\"",
+          "rel": 2
+        }
+      },
+      {
+        "key": "拖动调整侧边栏宽度",
+        "shardEn": "Drag to resize the sidebar",
+        "suggestion": {
+          "id": "browsing-sidebar",
+          "zh": "侧边栏",
+          "en": "Sidebar",
+          "rel": 2
+        }
+      },
+      {
+        "key": "为选中的 ",
+        "shardEn": "Choose a rating for the selected ",
+        "suggestion": {
+          "id": "about-anki-is-licensed-under-the-agpl3",
+          "zh": "Anki 依据「AGPL-3.0 许可协议」发布。更多信息请参看源代码中的协议文件。",
+          "en": "Anki is licensed under the AGPL3 license. Please see the license file in the source distribution for more information.",
+          "rel": 3
+        }
+      },
+      {
+        "key": "未选择",
+        "shardEn": "None selected",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "未选中笔记。",
+        "shardEn": "No notes selected.",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "未选中卡片。",
+        "shardEn": "No cards selected.",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "未找到匹配内容。",
+        "shardEn": "No matches found.",
+        "suggestion": {
+          "id": "addons-please-report-this-to-the-respective",
+          "zh": "请将此内容反馈给相应的插件开发者。",
+          "en": "Please report this to the respective add-on author(s).",
+          "rel": 3
+        }
+      },
+      {
+        "key": "未找到重复项。",
+        "shardEn": "No duplicates found.",
+        "suggestion": {
+          "id": "browsing-find-duplicates",
+          "zh": "查找重复",
+          "en": "Find Duplicates",
+          "rel": 3
+        }
+      },
+      {
+        "key": "未知",
+        "shardEn": "Unknown",
+        "suggestion": {
+          "id": "addons-unknown-error",
+          "zh": "未知错误：{val}",
+          "en": "Unknown error: {val}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "无法打开笔记模板管理器。",
+        "shardEn": "Unable to open the note type manager.",
+        "suggestion": {
+          "id": "actions-manage",
+          "zh": "管理…",
+          "en": "Manage...",
+          "rel": 2
+        }
+      },
+      {
+        "key": "无法完成搜索",
+        "shardEn": "Search failed",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "无法渲染卡片：",
+        "shardEn": "Unable to render card: ",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "新标签名称：",
+        "shardEn": "New tag name:",
+        "suggestion": {
+          "id": "actions-name",
+          "zh": "名称：",
+          "en": "Name:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "新名称与当前名称相同。",
+        "shardEn": "The new name is the same as the current name.",
+        "suggestion": {
+          "id": "actions-name",
+          "zh": "名称：",
+          "en": "Name:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "选择列",
+        "shardEn": "Choose columns",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "选择字段：",
+        "shardEn": "In:",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "选择字段后点击「搜索」，查找该字段内容相同的笔记。",
+        "shardEn": "Choose a field and click “Search” to find notes with identical content in that field.",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "选中的{0}（{1}）",
+        "shardEn": "Selected {0} ({1})",
+        "suggestion": {
+          "id": "actions-all-selected",
+          "zh": "所有选中的",
+          "en": "All selected",
+          "rel": 2
+        }
+      },
+      {
+        "key": "演示数据",
+        "shardEn": "Demo data",
+        "suggestion": {
+          "id": "card-stats-custom-data",
+          "zh": "自定义数据",
+          "en": "Custom Data",
+          "rel": 3
+        }
+      },
+      {
+        "key": "移除",
+        "shardEn": "Remove",
+        "suggestion": {
+          "id": "browsing-toggle-mark",
+          "zh": "添加/移除标记",
+          "en": "Toggle Mark",
+          "rel": 2
+        }
+      },
+      {
+        "key": "移除标记",
+        "shardEn": "Unmark Note",
+        "suggestion": {
+          "id": "browsing-toggle-mark",
+          "zh": "添加/移除标记",
+          "en": "Toggle Mark",
+          "rel": 2
+        }
+      },
+      {
+        "key": "移除卡片",
+        "shardEn": "Remove Cards",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "移动中…",
+        "shardEn": "Moving...",
+        "suggestion": {
+          "id": "browsing-cards-cant-be-manually-moved-into",
+          "zh": "不能手动移动卡片到筛选牌组",
+          "en": "Cards can't be manually moved into a filtered deck.",
+          "rel": 3
+        }
+      },
+      {
+        "key": "已保存搜索条件「{0}」。",
+        "shardEn": "Saved search “{0}”.",
+        "suggestion": {
+          "id": "actions-save",
+          "zh": "保存",
+          "en": "Save",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已创建笔记副本。",
+        "shardEn": "Note copy created.",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已创建筛选牌组「{0}」。",
+        "shardEn": "Created filtered deck “{0}”.",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已从 {0} 条笔记中删除标签「{1}」。",
+        "shardEn": "Removed tag from {0} notes: “{1}”.",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已导出 {0} {1}（{2}）。",
+        "shardEn": "Exported {0} {1} ({2}).",
+        "suggestion": {
+          "id": "actions-export",
+          "zh": "导出",
+          "en": "Export",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已更改所属牌组。",
+        "shardEn": "Deck changed.",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已将「{0}」更新为当前搜索条件。",
+        "shardEn": "Updated “{0}” to the current search.",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已清除旗标。",
+        "shardEn": "Flag cleared.",
+        "suggestion": {
+          "id": "actions-flag-number",
+          "zh": "旗标 {number}",
+          "en": "Flag {number}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已取消搁置。",
+        "shardEn": "Unburied.",
+        "suggestion": {
+          "id": "actions-cancel",
+          "zh": "取消",
+          "en": "Cancel",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已取消暂停。",
+        "shardEn": "Unsuspended.",
+        "suggestion": {
+          "id": "actions-cancel",
+          "zh": "取消",
+          "en": "Cancel",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已删除 {0} 条笔记。",
+        "shardEn": "Deleted {0} notes.",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已删除标签。",
+        "shardEn": "Tags removed.",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已删除标签「{0}」。",
+        "shardEn": "Deleted tag “{0}”.",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已删除未使用的标签。",
+        "shardEn": "Deleted unused tags.",
+        "suggestion": {
+          "id": "actions-delete",
+          "zh": "删除",
+          "en": "Delete",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已设置旗标：{0}。",
+        "shardEn": "Flag set: {0}.",
+        "suggestion": {
+          "id": "actions-flag-number",
+          "zh": "旗标 {number}",
+          "en": "Flag {number}",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已替换 {0} 处。",
+        "shardEn": "Replaced {0} occurrences.",
+        "suggestion": {
+          "id": "browsing-replace-with",
+          "zh": "<b>替换</b>：",
+          "en": "<b>Replace With</b>:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已添加 1 条笔记。",
+        "shardEn": "Added 1 note.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已添加标记。",
+        "shardEn": "Note marked.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已添加标签。",
+        "shardEn": "Tags added.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已为 {0} 条笔记添加标签「{1}」。",
+        "shardEn": "Tagged {0} notes with “{1}”.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已为 {0} 条笔记添加标签「复制」。",
+        "shardEn": "Added the tag “Duplicate” to {0} notes.",
+        "suggestion": {
+          "id": "actions-add",
+          "zh": "添加",
+          "en": "Add",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已修改",
+        "shardEn": "Modified",
+        "suggestion": {
+          "id": "importing-change",
+          "zh": "修改",
+          "en": "Change",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已选择 {0} {1}",
+        "shardEn": "Selected {0} {1}",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已选择 1 {0}",
+        "shardEn": "Selected 1 {0}",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已选中 ",
+        "shardEn": "Selected ",
+        "suggestion": {
+          "id": "addons-delete-the-numd-selected-addon",
+          "zh": "确定要删除已选中的 {count} 个插件吗？",
+          "en": "Delete the {count} selected add-ons?",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已移除 {0} 张卡片。",
+        "shardEn": "Removed {0} cards.",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "已移除标记。",
+        "shardEn": "Note unmarked.",
+        "suggestion": {
+          "id": "actions-remove-tag",
+          "zh": "删除标签",
+          "en": "Remove Tag",
+          "rel": 3
+        }
+      },
+      {
+        "key": "已重命名牌组为「{0}」。",
+        "shardEn": "Renamed deck to “{0}”.",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "右键选择列",
+        "shardEn": "Right-click to choose columns",
+        "suggestion": {
+          "id": "actions-choose",
+          "zh": "选择",
+          "en": "Choose",
+          "rel": 2
+        }
+      },
+      {
+        "key": "语法示例：deck:牌组 · tag:标签 · is:new/learn/review/due/suspended/buried · flag:1-7 · added:1 · rated:1",
+        "shardEn": "Syntax: deck:Deck · tag:Tag · is:new/learn/review/due/suspended/buried · flag:1-7 · added:1 · rated:1",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "预览此卡片",
+        "shardEn": "Preview This Card",
+        "suggestion": {
+          "id": "actions-preview",
+          "zh": "预览",
+          "en": "Preview",
+          "rel": 2
+        }
+      },
+      {
+        "key": "在 {0} 条笔记中找到 {1} 种组合。",
+        "shardEn": "Checked {0} notes and found {1} groups.",
+        "suggestion": {
+          "id": "browsing-group",
+          "zh": "{count} 种组合",
+          "en": "{count} groups",
+          "rel": 2
+        }
+      },
+      {
+        "key": "在浏览器中搜索这 {0} 条笔记",
+        "shardEn": "Search the browser for these {0} notes",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无笔记",
+        "shardEn": "No notes yet",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无笔记模板",
+        "shardEn": "No note types yet",
+        "suggestion": {
+          "id": "browsing-note",
+          "zh": "笔记模板",
+          "en": "Note",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无标签",
+        "shardEn": "No tags yet",
+        "suggestion": {
+          "id": "browsing-sidebar-tags",
+          "zh": "标签",
+          "en": "Tags",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无可选牌组",
+        "shardEn": "No decks available",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无牌组",
+        "shardEn": "No decks yet",
+        "suggestion": {
+          "id": "actions-decks",
+          "zh": "牌组",
+          "en": "Decks",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无搜索历史",
+        "shardEn": "No search history yet",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "暂无已保存的搜索条件",
+        "shardEn": "No saved searches yet",
+        "suggestion": {
+          "id": "actions-save",
+          "zh": "保存",
+          "en": "Save",
+          "rel": 2
+        }
+      },
+      {
+        "key": "整个集合",
+        "shardEn": "Entire collection",
+        "suggestion": {
+          "id": "deck-config-affects-entire-collection",
+          "zh": "该设置将影响整个集合。",
+          "en": "Affects the entire collection.",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在查找…",
+        "shardEn": "Searching...",
+        "suggestion": {
+          "id": "browsing-find",
+          "zh": "<b>查找</b>",
+          "en": "<b>Find</b>:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在查找重复项…",
+        "shardEn": "Finding duplicates...",
+        "suggestion": {
+          "id": "browsing-find",
+          "zh": "<b>查找</b>",
+          "en": "<b>Find</b>:",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在从 Anki 核心读取卡片信息",
+        "shardEn": "Loading card info from the Anki core",
+        "suggestion": {
+          "id": "actions-card-info",
+          "zh": "卡片信息",
+          "en": "Card Info",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在读取字段…",
+        "shardEn": "Loading fields...",
+        "suggestion": {
+          "id": "editing-fields",
+          "zh": "字段",
+          "en": "Fields",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在读取字段映射…",
+        "shardEn": "Loading field mapping...",
+        "suggestion": {
+          "id": "editing-fields",
+          "zh": "字段",
+          "en": "Fields",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在更改…",
+        "shardEn": "Changing...",
+        "suggestion": {
+          "id": "actions-processing",
+          "zh": "正在处理…",
+          "en": "Processing...",
+          "rel": 3
+        }
+      },
+      {
+        "key": "正在加载笔记…",
+        "shardEn": "Loading notes...",
+        "suggestion": {
+          "id": "browsing-note-initial",
+          "zh": "笔记",
+          "en": "N",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在加载笔记模板…",
+        "shardEn": "Loading note types...",
+        "suggestion": {
+          "id": "browsing-note",
+          "zh": "笔记模板",
+          "en": "Note",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在加载卡片…",
+        "shardEn": "Loading cards...",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在搜索…",
+        "shardEn": "Searching...",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在渲染卡片…",
+        "shardEn": "Rendering card...",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "正在重排…",
+        "shardEn": "Repositioning...",
+        "suggestion": {
+          "id": "actions-processing",
+          "zh": "正在处理…",
+          "en": "Processing...",
+          "rel": 3
+        }
+      },
+      {
+        "key": "正在重置…",
+        "shardEn": "Resetting...",
+        "suggestion": {
+          "id": "qt-accel-forget",
+          "zh": "重置(&F)",
+          "en": "&Reset",
+          "rel": 2
+        }
+      },
+      {
+        "key": "重排选中的 ",
+        "shardEn": "Reposition the selected ",
+        "suggestion": {
+          "id": "about-anki-is-licensed-under-the-agpl3",
+          "zh": "Anki 依据「AGPL-3.0 许可协议」发布。更多信息请参看源代码中的协议文件。",
+          "en": "Anki is licensed under the AGPL3 license. Please see the license file in the source distribution for more information.",
+          "rel": 3
+        }
+      },
+      {
+        "key": "最近搜索",
+        "shardEn": "Recent searches",
+        "suggestion": {
+          "id": "actions-search",
+          "zh": "搜索",
+          "en": "Search",
+          "rel": 2
+        }
+      },
+      {
+        "key": "Anki 核心未加载，当前显示内置演示数据",
+        "shardEn": "Anki core is not loaded; showing built-in demo data",
+        "suggestion": {
+          "id": "preferences-appearance",
+          "zh": "显示",
+          "en": "Appearance",
+          "rel": 2
+        }
+      },
+      {
+        "key": "Anki Web NG · 浏览器",
+        "shardEn": "Anki Web NG · Browser",
+        "suggestion": {
+          "id": "browsing-browser-appearance",
+          "zh": "浏览器外观",
+          "en": "Browser Appearance",
+          "rel": 2
+        }
+      },
+      {
+        "key": "编号列表",
+        "shardEn": "Numbered list",
+        "suggestion": {
+          "id": "browsing-card-list",
+          "zh": "卡片列表",
+          "en": "Card List",
+          "rel": 3
+        }
+      },
+      {
+        "key": "侧边栏工具",
+        "shardEn": "Sidebar tools",
+        "suggestion": {
+          "id": "browsing-sidebar",
+          "zh": "侧边栏",
+          "en": "Sidebar",
+          "rel": 2
+        }
+      },
+      {
+        "key": "当前显示笔记，点击切换为卡片",
+        "shardEn": "Showing notes; click to switch to cards",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "当前显示卡片，点击切换为笔记",
+        "shardEn": "Showing cards; click to switch to notes",
+        "suggestion": {
+          "id": "browsing-card-initial",
+          "zh": "卡片",
+          "en": "C",
+          "rel": 2
+        }
+      },
+      {
+        "key": "高亮颜色",
+        "shardEn": "Highlight color",
+        "suggestion": {
+          "id": "editing-change-color",
+          "zh": "更改颜色",
+          "en": "Change color",
+          "rel": 3
+        }
+      },
+      {
+        "key": "仅显示背面 (B)",
+        "shardEn": "Back side only (B)",
+        "suggestion": {
+          "id": "notetypes-back-field",
+          "zh": "背面",
+          "en": "Back",
+          "rel": 2
+        }
+      },
+      {
+        "key": "卡片预览",
+        "shardEn": "Card preview",
+        "suggestion": {
+          "id": "actions-preview",
+          "zh": "预览",
+          "en": "Preview",
+          "rel": 2
+        }
+      }
+    ]
+  }
+}
