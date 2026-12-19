@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/vite-env.d.ts",
+    "src/main.tsx",
+    "src/app",
+    "src/ui",
+    "src/shell",
+    "src/features",
+    "src/locales",
+    "src/styles"
+  ],
+  "exclude": [
+    "src/core",
+    "src/runtime",
+    "src/workers"
+  ]
+}

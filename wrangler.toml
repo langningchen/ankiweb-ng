@@ -1,0 +1,38 @@
+# Cloudflare Workers 配置：静态应用（dist/）与同步转发（worker/index.mjs）同源部署
+#
+# 部署：pnpm build && pnpm deploy:cloudflare（= node worker/prepare-assets.mjs && wrangler deploy）
+# 线上：https://anki.langningchen.com（自定义域，自动 DNS/TLS）与 https://ankiweb-ng.langningchen.workers.dev
+# 本地：wrangler dev（默认 http://127.0.0.1:8787）
+# 说明：docs/CLOUDFLARE.md
+name = "ankiweb-ng"
+main = "worker/index.mjs"
+# 使用本机 wrangler 4.171.0 内置 workerd 支持的最新兼容日期（该二进制最高支持 2026-12-15）
+compatibility_date = "2026-12-15"
+workers_dev = true
+
+# 自定义域：Workers Domains 自动为 anki.langningchen.com 创建/管理 DNS 记录并签发 TLS 证书，
+# 与 workers.dev 地址（https://ankiweb-ng.langningchen.workers.dev）同时可用。
+# 若账号/API 权限不足，wrangler deploy 会在绑定自定义域时报错；可改用 Workers Domains API（见 docs/CLOUDFLARE.md）。
+routes = [
+  { pattern = "anki.langningchen.com", custom_domain = true },
+]
+
+# 静态资产 + SPA 回退；/t/*、/relay/t/*、/health 与 /anki_core.wasm 先进入 Worker，
+# 其余由 Cloudflare 直接提供 dist/ 文件。
+# 注意：原始 dist/anki_core.wasm 约 35 MiB，超过 Workers 单文件 25 MiB 上限，部署前必须运行
+# worker/prepare-assets.mjs（生成 dist/anki_core.wasm.gz 并通过 dist/.assetsignore 排除原始 wasm）。
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/t/*", "/relay/t/*", "/health", "/anki_core.wasm"]
+
+[vars]
+# 逗号分隔的上游 host 白名单；留空 = 允许任意 http/https 目标（自建同步服务器需要公网可达）。
+# 公网/私有部署建议设置为 "sync.ankiweb.net" 或你的自建同步服务器 host（改后重新 wrangler deploy）。
+RELAY_ALLOWED_HOSTS = ""
+# 单个请求体上限（字节）。注意 Cloudflare 平台本身对入站请求体有上限（Free/Pro 100MB、Business 200MB，
+# 以 Cloudflare 文档为准）；超限时平台会在到达 Worker 前返回 413。
+RELAY_MAX_BODY_BYTES = "268435456"
+# 上游请求超时（毫秒）；0 = 不限制。
+RELAY_UPSTREAM_TIMEOUT_MS = "120000"

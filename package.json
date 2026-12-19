@@ -1,0 +1,47 @@
+{
+  "name": "ankiweb-ng",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser-based recreation of the Anki desktop app UI with the official Rust core",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/gen-i18n-reuse.mjs --ensure --quiet && node scripts/copy-public-docs.mjs && tsc -p tsconfig.app.json --noEmit && vite build",
+    "preview": "node server/app.mjs",
+    "preview:vite": "vite preview",
+    "dev:cloudflare": "node worker/prepare-assets.mjs && wrangler dev",
+    "deploy:cloudflare": "node worker/prepare-assets.mjs && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "test:e2e": "playwright test",
+    "test:core": "node --test tests/core/*.test.ts",
+    "smoke:wasm": "node scripts/smoke-wasm.mjs",
+    "smoke:browser": "node scripts/browser-smoke.mjs",
+    "visual": "node e2e/scenarios.mjs",
+    "relay": "node server/relay.mjs",
+    "test:relay": "node server/test.mjs",
+    "i18n:ftl": "node scripts/i18n-ftl.mjs",
+    "i18n:extract": "node scripts/i18n-extract.mjs",
+    "i18n:verify": "node scripts/i18n-verify.mjs",
+    "i18n:reuse": "node scripts/gen-i18n-reuse.mjs",
+    "i18n:reuse:check": "node scripts/gen-i18n-reuse.mjs --check",
+    "smoke:sync": "node scripts/sync-smoke.mjs",
+    "smoke:multitab": "node scripts/multitab-smoke.mjs",
+    "constants:gen": "python3 scripts/gen-original-constants.py"
+  },
+  "dependencies": {
+    "protobufjs": "^8.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.4"
+  }
+}

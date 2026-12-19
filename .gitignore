@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.toolchains/
+.cargo-target/
+core/target/
+.reference-anki/
+.wrangler/
+*.log
+.DS_Store
+test-results/
+playwright-report/
+coverage/
+core/out/

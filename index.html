@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Anki</title>
+    <script>
+      // Apply the saved appearance + language before first paint (prevents flashing).
+      (function () {
+        try {
+          var pref = localStorage.getItem("ankiweb-ng.theme") || "system";
+          var dark =
+            pref === "dark" ||
+            (pref !== "light" &&
+              typeof window.matchMedia === "function" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var root = document.documentElement;
+          root.dataset.theme = dark ? "dark" : "light";
+          root.style.colorScheme = dark ? "dark" : "light";
+          var lang = localStorage.getItem("ankiweb-ng.lang") || "zh-CN";
+          if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) lang = "zh-CN";
+          root.lang = lang;
+          root.dataset.lang = lang;
+          var rtl = { ar: 1, fa: 1, he: 1, ug: 1, ur: 1, yi: 1 };
+          root.dir = rtl[lang.split("-")[0]] ? "rtl" : "ltr";
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
