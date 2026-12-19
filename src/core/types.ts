@@ -6,7 +6,7 @@ export type { ProfileRecord };
 export interface InitOptions {
   /** URL of anki_core.wasm. Defaults to <document.baseURI>/anki_core.wasm in the browser. */
   wasmUrl?: string;
-  /** Locale preference order passed to anki_init. Defaults to ['zh-CN']. */
+  /** Locale preference order passed to anki_init. Defaults to the resolved UI language (en-US unless overridden). */
   preferredLangs?: string[];
   /** Passed to anki_init; always false for the pure browser build. */
   server?: boolean;

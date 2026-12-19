@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { addNote, openMenuItem, trackErrors, waitForCore, type ErrorTracker } from "./helpers";
+import { addNote, openMenuItem, trackErrors, waitForCore, zhStorageState, type ErrorTracker } from "./helpers";
 
 /**
  * Real sync end-to-end: browser wasm core -> syncAction() (global flow) -> relay
@@ -267,8 +267,8 @@ test.describe("sync via relay and local upstream fixture", () => {
 
     test("wrong password, first full upload, second device download, incremental both ways, media sync and logout", async ({ browser }) => {
         test.setTimeout(240_000);
-        const ctxA = await browser.newContext({ viewport: { width: 1280, height: 840 } });
-        const ctxB = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+        const ctxA = await browser.newContext({ viewport: { width: 1280, height: 840 }, storageState: zhStorageState() });
+        const ctxB = await browser.newContext({ viewport: { width: 1280, height: 840 }, storageState: zhStorageState() });
         const a = await openSyncContext(ctxA);
         const b = await openSyncContext(ctxB);
         try {

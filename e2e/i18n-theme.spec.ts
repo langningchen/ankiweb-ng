@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { trackErrors, waitForCore } from "./helpers";
+import { E2E_ORIGIN, trackErrors, waitForCore } from "./helpers";
 
 /** Seed the stored UI language once, before the first document script runs. */
 async function seedLanguage(page: Page, code: string): Promise<void> {
@@ -36,6 +36,33 @@ async function expectHtmlLang(page: Page, lang: string): Promise<void> {
 }
 
 test.describe("language and theme", () => {
+    test("fresh default: no stored preference -> English UI and English core locale", async ({ browser }) => {
+        test.setTimeout(120_000);
+        const context = await browser.newContext({
+            viewport: { width: 1280, height: 840 },
+            storageState: { cookies: [], origins: [] },
+        });
+        const page = await context.newPage();
+        const tracker = trackErrors(page);
+        try {
+            // No storageState / no seeded language: this is the real first-visit default.
+            await page.goto(`${E2E_ORIGIN}/?windows=inapp`, { waitUntil: "domcontentloaded" });
+            await waitReady(page);
+            await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+            await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+            await expect(page.getByTestId("app-menubar")).toContainText("File");
+            await expect(page.getByTestId("app-menubar")).not.toContainText("文件");
+            await expect(page.getByTestId("top-toolbar")).toContainText("Decks");
+            await expect(page.getByTestId("deck-table")).toContainText("Default", { timeout: 20_000 });
+            await expect(page.getByTestId("deck-table")).not.toContainText("系统默认");
+            await expect(page.getByTestId("studied-today")).toContainText("Studied 0 cards in 0 seconds today", { timeout: 20_000 });
+            expect(await page.evaluate(() => localStorage.getItem("ankiweb-ng.lang"))).toBeNull();
+            tracker.expectClean();
+        } finally {
+            await context.close();
+        }
+    });
+
     test("fresh en-US: core deck/notetypes/studied-today plus menus, add, browse, stats, deck options and preferences are English", async ({ page }) => {
         const tracker = trackErrors(page);
         await seedLanguage(page, "en-US");

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en-US" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -19,8 +19,8 @@
           var root = document.documentElement;
           root.dataset.theme = dark ? "dark" : "light";
           root.style.colorScheme = dark ? "dark" : "light";
-          var lang = localStorage.getItem("ankiweb-ng.lang") || "zh-CN";
-          if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) lang = "zh-CN";
+          var lang = localStorage.getItem("ankiweb-ng.lang") || "en-US";
+          if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) lang = "en-US";
           root.lang = lang;
           root.dataset.lang = lang;
           var rtl = { ar: 1, fa: 1, he: 1, ug: 1, ur: 1, yi: 1 };

@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { addNote, trackErrors, waitForCore, type ErrorTracker } from "./helpers";
+import { addNote, trackErrors, waitForCore, zhStorageState, type ErrorTracker } from "./helpers";
 
 /**
  * Merged service (server/app.mjs): static dist + same-origin /t/ sync relay + /health.
@@ -261,8 +261,8 @@ test.describe("merged server: static dist + same-origin /t/ relay", () => {
 
     test("browser boots from a merged-server deep link and syncs between two contexts through same-origin /t/", async ({ browser }) => {
         test.setTimeout(180_000);
-        const ctxA = await browser.newContext({ viewport: { width: 1280, height: 840 } });
-        const ctxB = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+        const ctxA = await browser.newContext({ viewport: { width: 1280, height: 840 }, storageState: zhStorageState(new URL(MERGED_URL).origin) });
+        const ctxB = await browser.newContext({ viewport: { width: 1280, height: 840 }, storageState: zhStorageState(new URL(MERGED_URL).origin) });
         const a = await openClient(ctxA, "/add?windows=inapp");
         const b = await openClient(ctxB, "/?windows=inapp");
         try {
@@ -308,7 +308,7 @@ test.describe("merged server: static dist + same-origin /t/ relay", () => {
 
     test("login preflight: an unreachable sync target shows the relay-unreachable error, keeps the login dialog and stores no account", async ({ browser }) => {
         test.setTimeout(120_000);
-        const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 }, storageState: zhStorageState(new URL(MERGED_URL).origin) });
         const page = await ctx.newPage();
         const tracker = trackErrors(page);
         try {

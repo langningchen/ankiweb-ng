@@ -1,13 +1,14 @@
 /**
  * i18n runtime: dictionary lookup, pattern matching and the __t() helper.
  *
- * Language switching reloads the page (the Anki core fixes its language at
- * init), so dictionaries are loaded once in initI18n() before the app modules
- * are imported. zh-CN is the source language: __t() returns its input
- * unchanged, which keeps every zh-CN string and test byte-identical.
+* Language switching reloads the page (the Anki core fixes its language at
+* init), so dictionaries are loaded once in initI18n() before the app modules
+ * are imported. English (en-US) is the default interface language; zh-CN
+ * remains the source language: for zh-CN, __t() returns its input unchanged,
+ * which keeps every zh-CN string and test byte-identical.
  */
 export const LANGUAGE_STORAGE_KEY = "ankiweb-ng.lang";
-export const DEFAULT_LANGUAGE = "zh-CN";
+export const DEFAULT_LANGUAGE = "en-US";
 export const FALLBACK_LANGUAGE = "en-US";
 
 export type MessageDict = Record<string, string>;
@@ -43,7 +44,7 @@ let ready = false;
 let currentDict: CompiledDict = EMPTY_COMPILED;
 let fallbackDict: CompiledDict = EMPTY_COMPILED;
 const resultCache = new Map<string, string>();
-let currentIsZh = true;
+let currentIsZh = false; // English is the default; initI18n() sets the real value
 
 const HAN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 // Placeholders in dictionary keys/targets: {name} for explicit __t(text, vars)

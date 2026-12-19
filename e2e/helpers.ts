@@ -1,5 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 
+/** Origin used by the e2e preview server (E2E_PORT overrides it). */
+export const E2E_ORIGIN = `http://127.0.0.1:${process.env.E2E_PORT || 4190}`;
+
+/** Storage state that seeds the Chinese UI for legacy e2e assertions. */
+export function zhStorageState(origin: string = E2E_ORIGIN) {
+    return {
+        cookies: [],
+        origins: [{ origin, localStorage: [{ name: "ankiweb-ng.lang", value: "zh-CN" }] }],
+    };
+}
+
 /** Console / page errors that are environment noise and not product defects. */
 export const HARMLESS_ERROR_PATTERNS: RegExp[] = [
     // Missing favicon or other static asset probes from the browser.

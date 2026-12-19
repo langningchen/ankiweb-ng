@@ -36,11 +36,11 @@ export interface LocaleInfo {
 }
 
 const PINNED_LOCALES: LocaleInfo[] = [
-    { code: "zh-CN", nativeName: "简体中文", englishName: "Chinese (Simplified)", coreCode: "zh-CN", rtl: false },
     { code: "en-US", nativeName: "English", englishName: "English", coreCode: "en", rtl: false },
+    { code: "zh-CN", nativeName: "简体中文", englishName: "Chinese (Simplified)", coreCode: "zh-CN", rtl: false },
 ];
 
-/** All selectable interface languages: 简体中文, English, then official FTL languages. */
+/** All selectable interface languages: English (default), 简体中文, then official FTL languages. */
 export const LOCALES: LocaleInfo[] = [
     ...PINNED_LOCALES,
     ...GENERATED_LOCALES.filter((l) => l.code !== "zh-CN" && l.code !== "en-US"),
@@ -67,7 +67,7 @@ export function getLanguage(): string {
     return readStoredLanguage();
 }
 
-/** Locale metadata for a code (falls back to zh-CN). */
+/** Locale metadata for a code (falls back to the default language, en-US). */
 export function getLocaleInfo(code?: string): LocaleInfo {
     return LOCALE_BY_CODE.get(code ?? getLanguage()) ?? LOCALE_BY_CODE.get(DEFAULT_LANGUAGE)!;
 }

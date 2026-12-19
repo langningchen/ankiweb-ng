@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { addNote, gotoApp, openDeckMenu, trackErrors } from "./helpers";
+import { addNote, gotoApp, openDeckMenu, trackErrors, zhStorageState } from "./helpers";
 
 /** Export 系统默认 as .apkg through the real export dialog and return the saved path. */
 async function exportDefaultDeck(page: Page, testInfo: TestInfo): Promise<string> {
@@ -70,7 +70,7 @@ test.describe("import / export", () => {
     // importing into a fresh collection must map it back onto the default deck
     // instead of creating a duplicate "Default" deck and a second card.
     test("importing the exported .apkg into a fresh collection merges into 系统默认 without a stray Default deck", async ({ browser }, testInfo) => {
-        const sourceContext = await browser.newContext({ viewport: { width: 1280, height: 840 }, acceptDownloads: true });
+        const sourceContext = await browser.newContext({ viewport: { width: 1280, height: 840 }, acceptDownloads: true, storageState: zhStorageState() });
         const sourcePage = await sourceContext.newPage();
         await gotoApp(sourcePage);
         await addNote(sourcePage, "日本的首都是？", "东京");
@@ -78,7 +78,7 @@ test.describe("import / export", () => {
         const apkg = await exportDefaultDeck(sourcePage, testInfo);
         await sourceContext.close();
 
-        const targetContext = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+        const targetContext = await browser.newContext({ viewport: { width: 1280, height: 840 }, storageState: zhStorageState() });
         const targetPage = await targetContext.newPage();
         await gotoApp(targetPage);
         const result = await importPackage(targetPage, apkg);

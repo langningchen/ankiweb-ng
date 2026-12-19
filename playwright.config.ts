@@ -46,6 +46,12 @@ export default defineConfig({
         trace: "retain-on-failure",
         screenshot: "only-on-failure",
         viewport: { width: 1280, height: 840 },
+        // Most legacy e2e cases assert the Chinese UI; English is the product
+        // default (covered separately by the fresh-default i18n test).
+        storageState: {
+            cookies: [],
+            origins: [{ origin: BASE_URL, localStorage: [{ name: "ankiweb-ng.lang", value: "zh-CN" }] }],
+        },
         launchOptions: {
             args: ["--no-sandbox"],
             ...(chromiumExecutable ? { executablePath: chromiumExecutable } : {}),
