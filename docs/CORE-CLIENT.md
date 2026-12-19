@@ -107,7 +107,7 @@ await anki.closeProfile();                                   // automatically at
 
 **Language (preferredLangs)**: `init` no longer hardcodes the language; when `preferredLangs` is omitted/empty, the core falls back (via the `LANG=C.UTF-8` environment).
 `install()` in `bootstrap.ts` resolves in this priority order: `options.preferredLangs` > `localStorage['ankiweb-ng.lang']`
-(consistent with `LANGUAGE_STORAGE_KEY` in `src/i18n/runtime.ts`; the value may be `"zh-CN"` or a JSON array) > `<html lang>` > `navigator.languages` > `[]`;
+ (consistent with `LANGUAGE_STORAGE_KEY` in `src/i18n/runtime.ts`; the value may be `"en-US"` (default), `"zh-CN"` or a JSON array) > `<html lang="en-US">` > `navigator.languages` > `[]`;
 `main.tsx` passes `preferredLangs` explicitly. Switching language requires re-`init` (a page reload takes effect).
 
 **Multi-window shared core (SharedWorker by default)**: the main window and popups opened via `window.open` (`/add`, `/browse`, `/stats`, `/deck-options?popup=1`) share the same origin,
