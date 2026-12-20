@@ -65,7 +65,7 @@ export function useStudyTooltip(): { notify: Notify; tooltip: ReactNode } {
 /** True when a menu/dialog (or a focused child window) should own the keyboard. */
 export function hasBlockingOverlay(): boolean {
     if (typeof document === "undefined") return false;
-    if (document.querySelector(".ui-menu, .ui-dialog-layer")) return true;
+    if (document.querySelector(".ui-menu, .ui-dialog-layer, .sync-status-layer.is-blocking")) return true;
     const active = document.activeElement;
     if (active instanceof Element && active.closest(".ui-window")) return true;
     return false;

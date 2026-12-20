@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAppStore } from "./store";
 import * as actions from "./actions";
 import { triggerSync } from "./syncBridge";
+import { getSyncRuntimeState } from "@/features/sync";
 
 function isTypingTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
@@ -27,6 +28,9 @@ export function useAppHotkeys(): void {
             if (e.defaultPrevented) return;
             const state = useAppStore.getState();
             if (state.exited) return;
+            // Anki blocks interaction with the main window while the modal
+            // sync progress is shown; only its Abort button/dialogs handle keys.
+            if (getSyncRuntimeState().syncing) return;
             const typing = isTypingTarget(e.target);
             const menuOpen = document.querySelector(".ui-menu") !== null;
             const ctrl = e.ctrlKey || e.metaKey;

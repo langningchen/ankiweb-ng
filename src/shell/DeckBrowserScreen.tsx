@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useAppStore } from "@/app/store";
-import { SyncStatusIndicator } from "./StatusBar";
 import type { DeckTreeNode } from "@/app/backend";
 import { zhCN } from "@/locales";
 import { ContextMenu } from "@/ui";
@@ -79,7 +78,6 @@ export function DeckBrowserScreen() {
                 }}
                 onCreateDeck={() => openDialog("createDeck")}
                 onImportFile={() => openDialog("import")}
-                statusSlot={<SyncStatusIndicator />}
             />
             <ContextMenu
                 open={menu !== null && menuDeck !== null}

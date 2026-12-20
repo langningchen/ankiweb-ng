@@ -431,19 +431,6 @@
     gap: 11px;
 }
 
-.deck-browser__bottom .status-text {
-    position: absolute;
-    right: 16px;
-    bottom: 14px;
-}
-
-/* Reference 01/03: the idle main window shows no sync text; the indicator only
-   appears while syncing / needing sync / error (progress + abort live here). */
-.deck-browser__bottom .status-text[data-status="idle"]:not([data-phase]) {
-    visibility: hidden;
-    pointer-events: none;
-}
-
 /* ---- Pill buttons (bottom action bars) ----------------------------------- */
 .pill-btn {
     appearance: none;

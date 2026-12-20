@@ -1,24 +1,68 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/app/store";
 import { cancelSync, useSyncRuntime } from "@/features/sync";
 import { zhCN } from "@/locales";
 import { cn } from "@/ui";
 import "@/features/sync/sync.css";
 
+/** How long the completion / failure notice stays on screen (Qt tooltip: 3s). */
+const NOTICE_MS = 3000;
+
 /**
- * Sync state shown in the bottom-right status area of the main window.
- *
- * Mirrors desktop Anki's status-bar progress: while syncing it shows the
- * current stage / progress text, a small indeterminate bar and an "中止"
- * (Abort) button wired to cancelSync(). After a sync finishes the completion
- * message stays visible briefly as the "同步完成。" notice. When idle it falls
- * back to the previous store-driven label (hidden by shell.css for idle).
+ * Main-window sync progress, centred like desktop Anki's application-modal
+ * progress dialog (aqt/progress.py). While syncing, the layer dims the window,
+ * blocks all interaction (MainWindow marks its regions inert) and shows the
+ * current stage, an indeterminate bar and an Abort button wired to
+ * cancelSync(). After a run finishes the completion or failure notice stays
+ * centred for a few seconds, then hides. The node remains mounted in idle so
+ * `data-status` / `data-phase` transitions stay observable.
  */
 export function SyncStatusIndicator({ className }: { className?: string }) {
     const sync = useAppStore((s) => s.sync);
     const runtime = useSyncRuntime();
     const syncing = runtime.syncing;
-    const mediaProgress = runtime.phase === "media" ? runtime.progress?.text ?? null : null;
+    const phase = runtime.phase;
+    const mediaProgress = phase === "media" ? runtime.progress?.text ?? null : null;
+    const layerRef = useRef<HTMLDivElement>(null);
+    const previousFocusRef = useRef<HTMLElement | null>(null);
+    const [doneVisible, setDoneVisible] = useState(false);
+
+    useEffect(() => {
+        if (syncing || phase !== "done" || !runtime.message) {
+            setDoneVisible(false);
+            return;
+        }
+        setDoneVisible(true);
+        const timer = window.setTimeout(() => setDoneVisible(false), NOTICE_MS);
+        return () => window.clearTimeout(timer);
+    }, [syncing, phase, runtime.message]);
+
+    // Move keyboard focus into the modal progress layer as soon as sync starts;
+    // the main-window regions become inert so no underlying control can run.
+    // When the run ends, return focus to the control that had it before sync.
+    useEffect(() => {
+        if (!syncing) return;
+        previousFocusRef.current =
+            document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+                ? document.activeElement
+                : null;
+        layerRef.current?.focus({ preventScroll: true });
+        return () => {
+            const layer = layerRef.current;
+            const previous = previousFocusRef.current;
+            const active = document.activeElement;
+            // Don't steal focus from a dialog (full-sync prompt, etc.) opened meanwhile.
+            if (
+                previous &&
+                previous.isConnected &&
+                !(previous instanceof HTMLButtonElement && previous.disabled) &&
+                (!active || active === document.body || active === layer)
+            ) {
+                previous.focus({ preventScroll: true });
+            }
+            previousFocusRef.current = null;
+        };
+    }, [syncing]);
 
     const storeLabel =
         sync.status === "syncing"
@@ -36,9 +80,9 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
         // Phase/detail text (e.g. "正在同步…", "正在上传到 AnkiWeb…",
         // "正在中止同步…"); media phases also show the core progress counts.
         label = runtime.detail ?? mediaProgress ?? (runtime.message || "正在同步…");
-    } else if (runtime.phase === "done" && runtime.message) {
+    } else if (phase === "done" && runtime.message) {
         label = runtime.message;
-    } else if (runtime.phase === "error" && runtime.error) {
+    } else if (phase === "error" && runtime.error) {
         label = "同步失败";
     } else {
         label = storeLabel;
@@ -46,51 +90,72 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
 
     const title = syncing
         ? runtime.detail ?? mediaProgress ?? (runtime.message || label)
-        : runtime.phase === "error" && runtime.error
+        : phase === "error" && runtime.error
           ? runtime.error
-          : runtime.phase === "done" && runtime.message
+          : phase === "done" && runtime.message
             ? runtime.message
             : sync.message ?? label;
 
-    const phaseAttr = runtime.phase === "idle" ? undefined : runtime.phase;
+    const showError = !syncing && phase === "error";
+    const showDone = !syncing && phase === "done" && doneVisible;
+    const notice = showError || showDone;
+    const active = syncing || notice;
+    const phaseAttr = phase === "idle" ? undefined : phase;
 
     return (
         <div
-            className={cn("status-text", "sync-indicator", `is-${sync.status}`, className)}
-            data-testid="sync-status"
-            data-status={sync.status}
-            data-phase={phaseAttr}
-            role="status"
-            aria-live="polite"
-            aria-busy={syncing || undefined}
-            title={title}
+            ref={layerRef}
+            className={cn(
+                "sync-status-layer",
+                syncing && "is-blocking",
+                notice && "is-notice",
+                !active && "is-idle",
+            )}
+            data-testid="sync-status-layer"
+            role={syncing ? "dialog" : undefined}
+            aria-modal={syncing ? true : undefined}
+            aria-label={syncing ? zhCN.actions.sync : undefined}
+            aria-hidden={!active || undefined}
+            tabIndex={syncing ? -1 : undefined}
         >
-            <span className="status-text__dot" aria-hidden="true" />
-            <span className="status-text__label">{label}</span>
-            {syncing ? (
-                <span
-                    className="sync-indicator__bar"
-                    data-testid="sync-progress-bar"
-                    role="progressbar"
-                    aria-label="同步进度"
-                >
-                    <span aria-hidden="true" />
-                </span>
-            ) : null}
-            {syncing ? (
-                <button
-                    type="button"
-                    className="sync-indicator__abort"
-                    data-testid="sync-abort"
-                    onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        void cancelSync();
-                    }}
-                >
-                    中止
-                </button>
-            ) : null}
+            <div className="sync-status-backdrop" aria-hidden="true" />
+            <div
+                className={cn("status-text", "sync-indicator", `is-${sync.status}`, className, syncing && "is-modal")}
+                data-testid="sync-status"
+                data-status={sync.status}
+                data-phase={phaseAttr}
+                role="status"
+                aria-live="polite"
+                aria-busy={syncing || undefined}
+                title={title}
+            >
+                <span className="status-text__dot" aria-hidden="true" />
+                <span className="status-text__label">{label}</span>
+                {syncing ? (
+                    <span
+                        className="sync-indicator__bar"
+                        data-testid="sync-progress-bar"
+                        role="progressbar"
+                        aria-label="同步进度"
+                    >
+                        <span aria-hidden="true" />
+                    </span>
+                ) : null}
+                {syncing ? (
+                    <button
+                        type="button"
+                        className="sync-indicator__abort"
+                        data-testid="sync-abort"
+                        onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            void cancelSync();
+                        }}
+                    >
+                        中止
+                    </button>
+                ) : null}
+            </div>
         </div>
     );
 }

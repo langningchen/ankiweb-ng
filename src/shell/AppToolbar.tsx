@@ -7,7 +7,7 @@ import { RefreshIcon, ShortcutTooltip, cn } from "@/ui";
  * Anki's centred top navigation pill: 牌组 / 添加 / 浏览 / 统计 / 同步.
  * Styled after the "fancy" Anki 25+ toolbar (white, rounded bottom corners).
  */
-export function AppToolbar() {
+export function AppToolbar({ inert }: { inert?: boolean } = {}) {
     const setView = useAppStore((s) => s.setView);
     const openWindow = useAppStore((s) => s.openWindow);
     const syncStatus = useAppStore((s) => s.sync.status);
@@ -20,7 +20,7 @@ export function AppToolbar() {
     ];
 
     return (
-        <div className="top-toolbar" data-testid="top-toolbar">
+        <div className="top-toolbar" data-testid="top-toolbar" inert={inert || undefined}>
             <nav className="top-toolbar__bar" aria-label="主导航">
                 {links.map((link) => (
                     <ShortcutTooltip key={link.id} shortcut={link.shortcut}>

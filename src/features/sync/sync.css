@@ -666,12 +666,107 @@
     color: var(--fg-subtle);
 }
 
-/* ---- Main-window status area indicator (SyncStatusIndicator) ------------- */
+/* ---- Centred sync progress and notice (SyncStatusIndicator) -------------- */
+.sync-status-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.sync-status-layer:focus {
+    outline: none;
+}
+
+.sync-status-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease-out;
+}
+
+.sync-status-layer.is-blocking .sync-status-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+}
+
 .sync-indicator {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     max-width: 520px;
+}
+
+.sync-status-layer.is-idle .sync-indicator {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Modal progress card (syncing) and centred completion/error notice. */
+.sync-status-layer.is-blocking .sync-indicator,
+.sync-status-layer.is-notice .sync-indicator {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 10px;
+    width: min(360px, calc(100vw - 32px));
+    max-width: 420px;
+    padding: 18px 20px;
+    color: var(--fg);
+    background: var(--dialog-bg);
+    border: 1px solid var(--dialog-border);
+    border-radius: 7px;
+    box-shadow: var(--dialog-shadow), 0 0 0 1px var(--dialog-inner-border) inset;
+    white-space: normal;
+    pointer-events: auto;
+    animation: sync-progress-in 140ms ease-out;
+}
+
+.sync-status-layer.is-notice .sync-indicator {
+    grid-template-columns: auto minmax(0, 1fr);
+    width: auto;
+    min-width: 180px;
+    max-width: 420px;
+    padding: 14px 18px;
+    pointer-events: none;
+}
+
+@keyframes sync-progress-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.sync-status-layer.is-blocking .status-text__dot,
+.sync-status-layer.is-notice .status-text__dot {
+    grid-column: 1;
+    grid-row: 1;
+    width: 8px;
+    height: 8px;
+}
+
+.sync-status-layer.is-blocking .sync-indicator .status-text__label,
+.sync-status-layer.is-notice .sync-indicator .status-text__label {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: none;
+    overflow: visible;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .sync-indicator .status-text__label {
@@ -688,6 +783,14 @@
     border-radius: 2px;
     background: var(--border);
     overflow: hidden;
+}
+
+.sync-status-layer.is-blocking .sync-indicator__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
 }
 
 .sync-indicator__bar > span {
@@ -732,6 +835,15 @@
     cursor: pointer;
 }
 
+.sync-status-layer.is-blocking .sync-indicator__abort {
+    grid-column: 3;
+    grid-row: 1;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 5px;
+}
+
 .sync-indicator__abort:hover:not(:disabled) {
     border-color: var(--border-focus);
 }
@@ -744,16 +856,4 @@
 .sync-indicator__abort:disabled {
     opacity: 0.5;
     cursor: default;
-}
-
-/* The reference idle main window hides the sync text (shell.css); keep the
-   "同步完成。" completion notice visible after a finished sync. */
-.deck-browser__bottom .status-text[data-testid="sync-status"][data-phase="done"] {
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.main-bottom-bar .status-text[data-testid="sync-status"][data-phase="done"] {
-    visibility: visible;
-    pointer-events: auto;
 }

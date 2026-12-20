@@ -311,7 +311,53 @@ test.describe("sync via relay and local upstream fixture", () => {
             await expect(a.page.getByTestId("preferences-dialog")).toHaveCount(0, { timeout: 20_000 });
 
             // Logged in: toolbar 同步 runs in the background with NO dialog; nothing to change.
-            await runSync(a.page, async () => { await a.page.getByTestId("toolbar-sync").click(); }, "upload");
+            // Hold the first /sync/ request so the centred, application-modal progress
+            // can be inspected while the sync is in flight.
+            let releaseHold: (() => void) | null = null;
+            let held = false;
+            const hold = new Promise<void>((resolve) => {
+                releaseHold = resolve;
+            });
+            // The main-thread relay preflight health probe runs after the runtime
+            // enters the syncing state; holding it keeps the modal on screen without
+            // touching the core worker's own network requests.
+            const syncRoute = "**/t/**/health";
+            await a.page.route(syncRoute, async (route) => {
+                if (!held) {
+                    held = true;
+                    await hold;
+                }
+                await route.continue();
+            });
+            await armSyncDoneCounter(a.page);
+            await a.page.getByTestId("toolbar-sync").click();
+            const modalStatus = syncStatus(a.page);
+            await expect(modalStatus).toBeVisible({ timeout: 15_000 });
+            await expect(a.page.getByTestId("sync-status-layer")).toHaveClass(/is-blocking/);
+            await expect(a.page.getByTestId("sync-abort")).toBeVisible();
+            await expect(a.page.getByTestId("sync-progress-bar")).toBeVisible();
+            const statusBox = await modalStatus.boundingBox();
+            const viewport = a.page.viewportSize();
+            expect(statusBox).not.toBeNull();
+            expect(viewport).not.toBeNull();
+            expect(Math.abs(statusBox!.x + statusBox!.width / 2 - viewport!.width / 2)).toBeLessThan(4);
+            expect(Math.abs(statusBox!.y + statusBox!.height / 2 - viewport!.height / 2)).toBeLessThan(4);
+            // Main-window regions are inert and pointer/keyboard shortcuts are ignored.
+            await expect(a.page.getByTestId("main-content")).toHaveAttribute("inert", "");
+            await expect(a.page.getByTestId("top-toolbar")).toHaveAttribute("inert", "");
+            await expect(a.page.getByTestId("app-menubar")).toHaveAttribute("inert", "");
+            await a.page.keyboard.press("b");
+            await a.page.waitForTimeout(150);
+            const browseBox = await a.page.getByTestId("toolbar-browse").boundingBox();
+            expect(browseBox).not.toBeNull();
+            await a.page.mouse.click(browseBox!.x + browseBox!.width / 2, browseBox!.y + browseBox!.height / 2);
+            await a.page.waitForTimeout(150);
+            expect(new URL(a.page.url()).pathname).toBe("/");
+            await expect(a.page.getByTestId("main-window")).toBeVisible();
+            await expect(modalStatus).toBeVisible();
+            releaseHold!();
+            await settleSync(a.page, "upload");
+            await a.page.unroute(syncRoute);
             await expect(a.page.getByTestId("dialog-sync")).toHaveCount(0);
             await expect(a.page.getByTestId("sync-full-prompt")).toHaveCount(0);
 
