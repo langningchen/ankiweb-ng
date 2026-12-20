@@ -12,6 +12,7 @@ import { GENERATED_LOCALES } from "./locales.generated";
 // Loaded after the FTL dictionary and before the hand-written shards, so a
 // pruned shard entry keeps its exact official English and manual overrides win.
 import reuseEnUS from "./generated/en-US-reuse.json";
+import { detectSystemLanguage as detectSystemLanguageFrom } from "./language-detect";
 import {
     __t,
     __tEn,
@@ -40,13 +41,14 @@ const PINNED_LOCALES: LocaleInfo[] = [
     { code: "zh-CN", nativeName: "简体中文", englishName: "Chinese (Simplified)", coreCode: "zh-CN", rtl: false },
 ];
 
-/** All selectable interface languages: English (default), 简体中文, then official FTL languages. */
+/** All selectable interface languages: English (fallback), 简体中文, then official FTL languages. */
 export const LOCALES: LocaleInfo[] = [
     ...PINNED_LOCALES,
     ...GENERATED_LOCALES.filter((l) => l.code !== "zh-CN" && l.code !== "en-US"),
 ];
 
 const LOCALE_BY_CODE = new Map(LOCALES.map((l) => [l.code, l]));
+const SUPPORTED_LANGUAGE_CODES = LOCALES.map((l) => l.code);
 
 export { LANGUAGE_STORAGE_KEY, DEFAULT_LANGUAGE, FALLBACK_LANGUAGE };
 export { __t, __tEn, translate, translate as t };
@@ -59,7 +61,14 @@ function readStoredLanguage(): string {
     } catch {
         /* storage unavailable (private mode / SSR) */
     }
-    return DEFAULT_LANGUAGE;
+    // No explicit choice yet: follow the browser/system language list,
+    // falling back to English when none of them is supported.
+    return detectSystemLanguage();
+}
+
+/** Resolve the system/browser language to a supported UI locale (fallback en-US). */
+export function detectSystemLanguage(languages?: readonly string[]): string {
+    return detectSystemLanguageFrom(SUPPORTED_LANGUAGE_CODES, DEFAULT_LANGUAGE, languages);
 }
 
 /** Current interface language code (e.g. "zh-CN" / "en-US" / "ja"). */
@@ -178,6 +187,7 @@ export async function initI18n(): Promise<LocaleInfo> {
 export const i18nDebug = {
     LOCALES,
     getLanguage,
+    detectSystemLanguage,
     setLanguage,
     corePreferredLangs,
     getLocaleInfo,

@@ -11,7 +11,7 @@
 - Desktop-style Decks, Browse, Add/Edit, Study, Statistics, Options, Import/Export and Sync.
 - Official Anki Rust backend built for `wasm32-wasip1`: FSRS, search, scheduling, syncing and media.
 - Fully browser-side runtime: SharedWorker core, IndexedDB profiles, offline MathJax and a plugin API.
-- Multi-window / multi-tab, light/dark themes, English by default and 70+ UI languages driven by official FTL translations.
+- Multi-window / multi-tab, light/dark themes, automatic UI language from the system/browser language (English fallback) and 70+ UI languages driven by official FTL translations.
 - Syncs with AnkiWeb or self-hosted sync servers, directly or through a built-in relay.
 
 ## Quick Start

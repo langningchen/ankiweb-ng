@@ -107,8 +107,8 @@ await anki.closeProfile();                                   // automatically at
 
 **Language (preferredLangs)**: `init` no longer hardcodes the language; when `preferredLangs` is omitted/empty, the core falls back (via the `LANG=C.UTF-8` environment).
 `install()` in `bootstrap.ts` resolves in this priority order: `options.preferredLangs` > `localStorage['ankiweb-ng.lang']`
- (consistent with `LANGUAGE_STORAGE_KEY` in `src/i18n/runtime.ts`; the value may be `"en-US"` (default), `"zh-CN"` or a JSON array) > `<html lang="en-US">` > `navigator.languages` > `[]`;
-`main.tsx` passes `preferredLangs` explicitly. Switching language requires re-`init` (a page reload takes effect).
+ (consistent with `LANGUAGE_STORAGE_KEY` in `src/i18n/runtime.ts`; the value may be `"en-US"`, `"zh-CN"` or a JSON array) > `<html lang="en-US">` > `navigator.languages` > `[]`;
+`main.tsx` passes `preferredLangs` explicitly from `corePreferredLangs()`. When no valid stored choice exists, the UI's `getLanguage()` auto-detects the first supported locale from `navigator.languages` (exact tag → base language → Chinese script/region mapping `zh-Hans`→`zh-CN`, `zh-Hant`/`zh-TW`/`zh-HK`/`zh-MO`→`zh-TW`; unsupported entries are skipped; fallback `en-US`), so the core receives the same locale. Switching language requires re-`init` (a page reload takes effect).
 
 **Multi-window shared core (SharedWorker by default)**: the main window and popups opened via `window.open` (`/add`, `/browse`, `/stats`, `/deck-options?popup=1`) share the same origin,
 so by default they connect to the same SharedWorker (same URL+name) and thus share one `AnkiEngine`: the same collection, the same in-memory VFS, and the same set of serial queues. Key points:
@@ -309,7 +309,7 @@ try {
 ## 4. Integration with the UI Shell (`src/core/bootstrap.ts` / `backendAdapter.ts`)
 
 - `main.tsx`'s `import.meta.glob('/src/core/bootstrap.{ts,tsx}')` finds `src/core/bootstrap.ts` and `await install()`s it.
-- `install()` resolves `preferredLangs` (`options.preferredLangs` > `localStorage['ankiweb-ng.lang']` > `<html lang>` > `navigator.languages` > `[]`),
+- `install()` resolves `preferredLangs` (`options.preferredLangs` > `localStorage['ankiweb-ng.lang']` > `<html lang>` > `navigator.languages` > `[]`; with no stored preference the app resolves the system language to a supported UI locale first),
   `LANGUAGE_STORAGE_KEY = 'ankiweb-ng.lang'` (consistent with `src/i18n/runtime.ts`; also accepts the aliases `ankiweb-ng:language` and `ankiweb-ng.language`).
 - After `install()` succeeds:
   1. `setBackend(backend)` registers with `src/app/backend.ts`;

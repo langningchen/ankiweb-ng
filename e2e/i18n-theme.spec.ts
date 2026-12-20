@@ -36,10 +36,11 @@ async function expectHtmlLang(page: Page, lang: string): Promise<void> {
 }
 
 test.describe("language and theme", () => {
-    test("fresh default: no stored preference -> English UI and English core locale", async ({ browser }) => {
+    test("fresh default (system en-US): no stored preference -> English UI and English core locale", async ({ browser }) => {
         test.setTimeout(120_000);
         const context = await browser.newContext({
             viewport: { width: 1280, height: 840 },
+            locale: "en-US",
             storageState: { cookies: [], origins: [] },
         });
         const page = await context.newPage();
@@ -56,6 +57,76 @@ test.describe("language and theme", () => {
             await expect(page.getByTestId("deck-table")).toContainText("Default", { timeout: 20_000 });
             await expect(page.getByTestId("deck-table")).not.toContainText("系统默认");
             await expect(page.getByTestId("studied-today")).toContainText("Studied 0 cards in 0 seconds today", { timeout: 20_000 });
+            expect(await page.evaluate(() => localStorage.getItem("ankiweb-ng.lang"))).toBeNull();
+            tracker.expectClean();
+        } finally {
+            await context.close();
+        }
+    });
+
+    test("fresh system locale zh-CN: no stored preference -> Chinese UI and Chinese core locale", async ({ browser }) => {
+        test.setTimeout(120_000);
+        const context = await browser.newContext({
+            viewport: { width: 1280, height: 840 },
+            locale: "zh-CN",
+            storageState: { cookies: [], origins: [] },
+        });
+        const page = await context.newPage();
+        const tracker = trackErrors(page);
+        try {
+            await page.goto(`${E2E_ORIGIN}/?windows=inapp`, { waitUntil: "domcontentloaded" });
+            await waitReady(page);
+            await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+            await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+            await expect(page.getByTestId("app-menubar")).toContainText("文件");
+            await expect(page.getByTestId("app-menubar")).not.toContainText("File");
+            await expect(page.getByTestId("deck-table")).toContainText("系统默认", { timeout: 20_000 });
+            await expect(page.getByTestId("studied-today")).toContainText("学习了 0 张卡片", { timeout: 20_000 });
+            // Auto-detection does not persist a choice: the stored preference stays unset.
+            expect(await page.evaluate(() => localStorage.getItem("ankiweb-ng.lang"))).toBeNull();
+            tracker.expectClean();
+        } finally {
+            await context.close();
+        }
+    });
+
+    test("fresh system locale ja-JP: region variant falls back to base locale ja", async ({ browser }) => {
+        test.setTimeout(120_000);
+        const context = await browser.newContext({
+            viewport: { width: 1280, height: 840 },
+            locale: "ja-JP",
+            storageState: { cookies: [], origins: [] },
+        });
+        const page = await context.newPage();
+        const tracker = trackErrors(page);
+        try {
+            await page.goto(`${E2E_ORIGIN}/?windows=inapp`, { waitUntil: "domcontentloaded" });
+            await waitReady(page);
+            await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+            await expect(page.getByTestId("top-toolbar")).toContainText("デッキ");
+            await expect(page.getByTestId("studied-today")).toContainText("今日は 0 枚のカードを 0 秒で学習しています", { timeout: 20_000 });
+            expect(await page.evaluate(() => localStorage.getItem("ankiweb-ng.lang"))).toBeNull();
+            tracker.expectClean();
+        } finally {
+            await context.close();
+        }
+    });
+
+    test("fresh unsupported system locale (cy-GB): falls back to English UI and core locale", async ({ browser }) => {
+        test.setTimeout(120_000);
+        const context = await browser.newContext({
+            viewport: { width: 1280, height: 840 },
+            locale: "cy-GB",
+            storageState: { cookies: [], origins: [] },
+        });
+        const page = await context.newPage();
+        const tracker = trackErrors(page);
+        try {
+            await page.goto(`${E2E_ORIGIN}/?windows=inapp`, { waitUntil: "domcontentloaded" });
+            await waitReady(page);
+            await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+            await expect(page.getByTestId("app-menubar")).toContainText("File");
+            await expect(page.getByTestId("deck-table")).toContainText("Default", { timeout: 20_000 });
             expect(await page.evaluate(() => localStorage.getItem("ankiweb-ng.lang"))).toBeNull();
             tracker.expectClean();
         } finally {
