@@ -1284,7 +1284,7 @@ export async function cancelSync(): Promise<void> {
  * syncAction() is the unified entry point for the toolbar / hotkey / menu:
  *   - logged in  -> start sync in the background (no dialog); full-sync
  *                   choices/confirmations are shown by <SyncOverlay/>.
- *   - not logged -> open the 250x203 login dialog (SyncOverlay); after a
+ *   - not logged -> open the 280x203 login dialog (SyncOverlay); after a
  *                   successful login it closes and the sync starts immediately.
  * ========================================================================== */
 
@@ -1375,7 +1375,7 @@ export function dismissSyncOverlay(): void {
   closeSyncOverlay();
 }
 
-/** Open the 250x203 login dialog (e.g. from Preferences / explicit entry). */
+/** Open the 280x203 login dialog (e.g. from Preferences / explicit entry). */
 export function openSyncLoginOverlay(): void {
   const client = defaultSyncClient();
   const profileId = getProfileId(client);

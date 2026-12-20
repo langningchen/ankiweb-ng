@@ -22,7 +22,6 @@
  *   - Probe timeout -> { ok: false } with a "连接到同步服务器超时" message.
  */
 import { buildRelayEndpoint, normalizeTargetBase, tryNormalizeTargetBase } from "./endpoint.ts";
-import { isAnkiWebTarget } from "./format.ts";
 import type { RelayFailureLike } from "./types.ts";
 
 export interface RelayFailureInfo {
@@ -414,11 +413,9 @@ export interface DirectProbeResult {
 export const DIRECT_PROBE_TIMEOUT_MS = 5000;
 
 /** Probe failure copy (stand-alone constants so the i18n extractor wraps them). */
-const DIRECT_PROBE_MIXED_FAILURE =
-  "直连测试未通过：可能是混合内容拦截（HTTPS 页面直连 HTTP 目标），也可能是目标未允许跨域访问。请改用 HTTPS 同步服务器（或 Cloudflare Tunnel），或在本地 HTTP 页面/允许不安全内容的浏览器设置下使用直连；并确认目标已允许 CORS 预检（OPTIONS → 204 + Access-Control-Allow-*）、POST 响应带 Access-Control-Allow-Origin 与 Access-Control-Expose-Headers: anki-original-size, location, content-type，或浏览器扩展/环境已生效。";
+const DIRECT_PROBE_MIXED_FAILURE = "直连失败：混合内容或跨域被拦截。";
 
-const DIRECT_PROBE_NETWORK_FAILURE =
-  "直连测试未通过：浏览器无法读取同步服务器的响应。可能原因：① 目标未允许跨域（需要对 OPTIONS /sync/*、/msync/* 返回 204 + Access-Control-Allow-*，且 POST 响应带 Access-Control-Allow-Origin 与 Access-Control-Expose-Headers: anki-original-size, location, content-type）；② 浏览器扩展/环境未生效；③ 网络不可达或证书无效。若 /health 未放行跨域但 /sync/* 已允许，仍可能可以同步，请以实际登录结果为准。";
+const DIRECT_PROBE_NETWORK_FAILURE = "直连失败：跨域被拦截或网络不可达。";
 
 /** Loopback hosts are potentially trustworthy, so HTTPS pages may fetch them. */
 function isLoopbackHost(hostname: string): boolean {
@@ -468,24 +465,17 @@ export async function probeDirectTarget(
 ): Promise<DirectProbeResult> {
   const base = tryNormalizeTargetBase(targetUrl);
   if (!base) {
-    return { kind: "invalid", message: "请输入有效的同步服务器地址（http(s)://…）。" };
+    return { kind: "invalid", message: "地址无效。" };
   }
   const normalized = normalizeTargetBase(targetUrl);
   const fetchImpl =
     options.fetchImpl ?? (typeof fetch === "function" ? fetch.bind(globalThis) : undefined);
   if (!fetchImpl) {
-    return { kind: "network", message: "当前环境无法发起网络请求。" };
+    return { kind: "network", message: "无法发起请求。" };
   }
   const mixedRisk = isMixedContentRisk(normalized);
-  const ankiWeb = isAnkiWebTarget(normalized);
-  const ankiHint = ankiWeb
-    ? "提示：AnkiWeb 官方服务器不支持从浏览器直接访问（未允许跨域预检），请保持使用服务器转发。"
-    : "";
   const failureMessage = () => {
-    if (mixedRisk) {
-      return DIRECT_PROBE_MIXED_FAILURE + ankiHint;
-    }
-    return DIRECT_PROBE_NETWORK_FAILURE + ankiHint;
+    return mixedRisk ? DIRECT_PROBE_MIXED_FAILURE : DIRECT_PROBE_NETWORK_FAILURE;
   };
 
   const timeoutMs = Math.max(50, options.timeoutMs ?? DIRECT_PROBE_TIMEOUT_MS);
@@ -514,7 +504,7 @@ export async function probeDirectTarget(
     } catch (err) {
       const name = err && typeof err === "object" ? String((err as { name?: unknown }).name ?? "") : "";
       if (name === "AbortError" || name === "TimeoutError") {
-        return { kind: "timeout", message: "连接超时：请检查同步服务器地址与网络连接。" };
+        return { kind: "timeout", message: "连接超时。" };
       }
       return { kind: mixedRisk ? "mixed-content" : "network", message: failureMessage() };
     }
@@ -523,23 +513,10 @@ export async function probeDirectTarget(
       return {
         kind: "http-error",
         status,
-        message: `已连接到同步服务器，但服务器返回 HTTP ${status}；请检查同步服务器状态与日志。`,
+        message: `服务器返回 HTTP ${status}。`,
       };
     }
-    let message = `直连可达：同步服务器返回 HTTP ${status}。`;
-    if (status === 404 || status === 405) {
-      message += "（/health 不可用不影响同步；请以实际登录结果为准。）";
-    } else if (status === 401 || status === 403) {
-      message += "（浏览器已能跨域读取该服务器响应；/health 返回此状态不影响同步。）";
-    }
-    message += "（提示：登录/同步还要求目标在 POST 响应中暴露 anki-original-size 头：Access-Control-Expose-Headers: anki-original-size, location, content-type。）";
-    if (mixedRisk) {
-      message += "（注意：HTTPS 页面直连 HTTP 目标属于混合内容，当前环境已允许；其他浏览器或环境可能被拦截。）";
-    }
-    if (ankiWeb) {
-      message += "（AnkiWeb 官方服务器不支持浏览器直连；请保持使用服务器转发。）";
-    }
-    return { kind: "ok", status, message };
+    return { kind: "ok", status, message: `连接成功（HTTP ${status}）。` };
   } finally {
     if (timer) clearTimeout(timer);
   }

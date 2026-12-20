@@ -94,7 +94,7 @@ async function fillLoginForm(page: Page, username: string, password: string): Pr
 
 /**
  * Wait for the background sync started by syncAction() to finish.
- * Login closes the 250x203 dialog and runs the sync in the background: full-sync
+ * Login closes the 280x203 dialog and runs the sync in the background: full-sync
  * choices/confirmations appear as overlay dialogs, progress/done live in the
  * main-window status indicator. A MutationObserver counts "done" transitions so
  * a stale done from a previous run is never mistaken for the new one.

@@ -4,7 +4,7 @@
  * The sync flow no longer depends on SyncDialog being mounted: toolbar/hotkey
  * sync is driven by the controller, and <SyncOverlay/> (mounted once at the App
  * root) renders the transient dialogs:
- *   - login:          250x203 "需要账号" dialog (via SyncDialog login view)
+ *   - login:          280x203 "需要账号" dialog (via SyncDialog login view)
  *   - full-choice:    FULL_SYNC conflict dialog (upload / download / cancel)
  *   - full-confirm:   FULL_DOWNLOAD / FULL_UPLOAD confirmation (yes / no)
  *   - server-message: server_message rich-text dialog

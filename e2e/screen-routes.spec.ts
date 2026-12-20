@@ -232,7 +232,7 @@ test.describe("screen routes and responsive dialog sizes (real core)", () => {
         await expect(imp).toHaveCount(0, { timeout: 15_000 });
         await expect(page.getByTestId("main-window")).toBeVisible();
 
-        // Sync login stays the compact 250x203 client area, still inside the responsive bounds, no OS chrome.
+        // Sync login stays a compact client area (slightly wider than the original 250), still inside the responsive bounds, no OS chrome.
         await page.getByTestId("toolbar-sync").click();
         const sync = page.getByTestId("dialog-sync");
         await expect(sync).toBeVisible({ timeout: 20_000 });
@@ -243,7 +243,7 @@ test.describe("screen routes and responsive dialog sizes (real core)", () => {
         await expect.poll(async () => {
             const box = await sync.boundingBox();
             return box ? `${Math.round(box.width)}x${Math.round(box.height)}` : "no-box";
-        }, { timeout: 10_000 }).toBe("250x203");
+        }, { timeout: 10_000 }).toBe("280x203");
         await expect(page.getByTestId("sync-servers-open")).toBeVisible();
         await page.getByTestId("sync-servers-open").click();
         await expect(page.getByTestId("sync-servers-view")).toBeVisible({ timeout: 15_000 });
@@ -255,6 +255,10 @@ test.describe("screen routes and responsive dialog sizes (real core)", () => {
         await expect(page.getByTestId("sync-target-url")).toBeVisible();
         await expect(page.getByTestId("sync-direct-hint")).toHaveCount(0);
         await expect(page.getByTestId("sync-direct-test")).toHaveCount(0);
+        // Custom server view copy stays very short (no long hint paragraphs).
+        const relayCopy = await page.getByTestId("sync-servers-view").innerText();
+        expect(relayCopy).not.toContain("不存储");
+        expect(relayCopy.length).toBeLessThan(130);
         // Switch to direct: the relay-server input is removed, the sync server + direct hints/测试直连 appear.
         await page.getByTestId("sync-mode-direct").evaluate((el) => (el as HTMLElement).click());
         await expect(page.getByTestId("sync-mode-direct")).toBeChecked({ timeout: 10_000 });
@@ -264,6 +268,10 @@ test.describe("screen routes and responsive dialog sizes (real core)", () => {
         await expect(page.getByTestId("sync-direct-hint")).toBeVisible();
         await expect(page.getByTestId("sync-direct-test")).toBeVisible();
         await expect(page.getByTestId("sync-direct-test-result")).toHaveCount(0);
+        const directCopy = await page.getByTestId("sync-servers-view").innerText();
+        expect(directCopy).not.toContain("Access-Control-Expose-Headers");
+        expect(directCopy).not.toContain("面向专业人员");
+        expect(directCopy.length).toBeLessThan(170);
         // Switch back to relay: relay-server input returns and the direct section is gone.
         await page.getByTestId("sync-mode-relay").evaluate((el) => (el as HTMLElement).click());
         await expect(page.getByTestId("sync-mode-relay")).toBeChecked({ timeout: 10_000 });

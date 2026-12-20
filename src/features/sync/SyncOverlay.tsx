@@ -3,7 +3,7 @@
  *
  * Renders the transient sync dialogs without requiring SyncDialog to be
  * mounted:
- *   - login           250x203 "需要账号" dialog (reuses SyncDialog's login view)
+ *   - login           280x203 "需要账号" dialog (reuses SyncDialog's login view)
  *   - full-choice     FULL_SYNC conflict explanation (official wording)
  *   - full-confirm    FULL_DOWNLOAD / FULL_UPLOAD confirmation (是 / 否)
  *   - server-message  server_message rich-text dialog

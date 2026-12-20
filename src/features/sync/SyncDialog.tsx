@@ -2,7 +2,7 @@
  * SyncDialog — aligned with desktop Anki's sync UI (core/qt/aqt/sync.py +
  * core/ftl/core/sync.ftl):
  *
- *  - Not signed in: 250x203 "需要账号" login dialog (heading, sign-up link,
+ *  - Not signed in: 280x203 "需要账号" login dialog (heading, sign-up link,
  *    "AnkiWeb 账号：" / "密码：" fields, 取消/确定). Relay/target server settings
  *    are moved out of the main flow into a secondary "服务器…" view.
  *  - Signed in: compact sync panel with account summary, last sync time,
@@ -16,7 +16,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Dialog, Input, cn, useFieldId } from "@/ui";
-import { LOCALES, getLanguage, setLanguage } from "@/i18n";
 import { DEFAULT_RELAY_URL, DEFAULT_TARGET_URL } from "./endpoint.ts";
 import { getLastEndpointSettings, getSyncAccount } from "./account.ts";
 import { isMixedContentRisk, probeDirectTarget, type DirectProbeResult } from "./preflight.ts";
@@ -187,9 +186,6 @@ export function SyncDialog({
   const [serverView, setServerView] = useState(false);
   const [pending, setPending] = useState<"login" | "sync" | null>(null);
   const [fullPrompt, setFullPrompt] = useState<FullPromptState | null>(null);
-  // Language can be switched before signing in (persisted + reload so the
-  // whole page and the core pick up the new locale).
-  const [loginLanguage, setLoginLanguage] = useState(() => getLanguage());
   const promptRef = useRef<FullPromptState | null>(null);
   const onSyncedRef = useRef(onSynced);
   onSyncedRef.current = onSynced;
@@ -407,13 +403,8 @@ export function SyncDialog({
   const mediaWarning =
     runtime.phase !== "error" && runtime.lastResult?.media?.error ? runtime.lastResult.media.error : null;
 
-  const handleLoginLanguageChange = (code: string) => {
-    setLoginLanguage(code);
-    if (setLanguage(code)) window.location.reload();
-  };
-
   /* ---------------------------------------------------------------------- */
-  /* 需要账号 (login) — 250x203, matches 25-sync-login.png                   */
+  /* 需要账号 (login) — 280x203 (slightly wider than the original 250)        */
   /* ---------------------------------------------------------------------- */
   const loginBody: ReactNode = (
     <div className="sync-login" data-testid="sync-login-view">
@@ -498,11 +489,11 @@ export function SyncDialog({
       <h1 className="sync-h1">同步服务器</h1>
       {mode === "direct" ? (
         <p className="sync-servers__intro">
-          同步请求会由浏览器直接发送到同步服务器，不经过转发服务器。此模式面向专业人员，属于实验性功能。
+          浏览器直连同步服务器（实验性）。
         </p>
       ) : (
         <p className="sync-servers__intro">
-          同步请求会先发送到转发服务器，再由转发服务器转发到你配置的同步服务器。转发服务器只转发请求，不存储任何数据。
+          经转发服务器转发同步请求。
         </p>
       )}
       <div className="sync-mode" data-testid="sync-connection-mode" role="radiogroup" aria-label="连接方式">
@@ -563,7 +554,7 @@ export function SyncDialog({
                 disabled={busy}
               />
               <div className="sync-hint">
-                只转发请求，不存储数据。默认使用当前站点地址（本机开发时为本机 8081 端口）；只填协议、主机和端口，不要带路径。
+                只填协议、主机和端口。
               </div>
             </div>
           </>
@@ -589,26 +580,23 @@ export function SyncDialog({
             disabled={busy}
           />
           <div className="sync-hint">
-            实际保存数据的同步服务。默认 AnkiWeb，也可填写自建同步服务器地址（如 http://localhost:27701/）。
+            默认 AnkiWeb；也可填自建地址。
           </div>
         </div>
       </div>
       {mode === "direct" ? (
         <div className="sync-direct" data-testid="sync-direct-hint">
           <div className="sync-hint sync-hint--warning">
-            客户端直连（高级，面向专业人员/实验性功能）：同步服务器需允许跨域访问（CORS，含 OPTIONS 预检），并在响应中暴露 anki-original-size 头（Access-Control-Expose-Headers）；或由浏览器扩展/本地 HTTP 页面等环境配合。默认建议使用服务器转发。
-          </div>
-          <div className="sync-hint sync-hint--warning">
-            HTTPS 页面直连 HTTP 目标会被浏览器混合内容策略拦截；仅 HTTPS 目标、本地 HTTP 页面或允许不安全内容的浏览器设置下可用。
+            需目标允许跨域（CORS）。
           </div>
           {directMixedRisk ? (
             <div className="sync-hint sync-hint--warning" data-testid="sync-direct-mixed-warning">
-              当前页面为 HTTPS，而同步服务器是 HTTP：浏览器会拦截该直连请求。请改用 HTTPS 同步服务器，或在本地 HTTP 页面/允许不安全内容的环境中使用。
+              HTTPS 页面不能直连 HTTP 目标。
             </div>
           ) : null}
           {directAnkiWeb ? (
             <div className="sync-hint sync-hint--warning" data-testid="sync-direct-ankiweb-warning">
-              当前为 AnkiWeb 官方服务器：官方不支持从浏览器直接连接（实验性功能）。如遇预检/CORS 失败，请保持使用服务器转发。
+              AnkiWeb 不支持浏览器直连。
             </div>
           ) : null}
           <div className="sync-direct__test">
@@ -754,20 +742,6 @@ export function SyncDialog({
     </>
   ) : !account ? (
     <>
-      <select
-        className="sync-login__lang"
-        data-testid="sync-login-language"
-        aria-label="界面语言"
-        title="界面语言"
-        value={loginLanguage}
-        onChange={(event) => handleLoginLanguageChange(event.target.value)}
-      >
-        {LOCALES.map((locale) => (
-          <option key={locale.code} value={locale.code}>
-            {locale.nativeName}
-          </option>
-        ))}
-      </select>
       <Button icon={<CancelGlyph />} onClick={handleClose} data-testid="sync-dialog-close">
         取消
       </Button>
@@ -807,7 +781,7 @@ export function SyncDialog({
     </>
   );
 
-  const dialogWidth = showServers ? 420 : !account ? 250 : 400;
+  const dialogWidth = showServers ? 420 : !account ? 280 : 400;
   return (
     <Dialog
       open={open}

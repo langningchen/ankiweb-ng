@@ -85,7 +85,7 @@
     color: var(--accent-hover);
 }
 
-/* ---- 需要账号 (login) — 250x203 ---------------------------------------- */
+/* ---- 需要账号 (login) — 280x203 (slightly wider than original 250) ------ */
 .sync-panel--login .ui-window__body {
     padding: 9px 10px 0;
     overflow: visible;
@@ -127,20 +127,6 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 8px;
-}
-
-.sync-login__lang {
-    width: 64px;
-    height: 20px;
-    margin-right: auto;
-    padding: 0 2px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 3px;
-    background: var(--canvas);
-    color: var(--fg-subtle);
-    font-family: var(--font-ui);
-    font-size: 10.5px;
-    line-height: 16px;
 }
 
 .sync-sublink {

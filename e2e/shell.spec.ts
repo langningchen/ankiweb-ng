@@ -99,20 +99,6 @@ test.describe("main window", () => {
         await expect(menubar).toBeVisible();
     });
 
-    test("login dialog offers language selection and switching reloads into English", async ({ page }) => {
-        await openApp(page);
-        await page.evaluate(() => (window as unknown as { __ankiUi?: { openDialog?: (kind: string) => void } }).__ankiUi?.openDialog?.("sync"));
-        await expect(page.getByTestId("dialog-sync")).toBeVisible({ timeout: 10_000 });
-        const language = page.getByTestId("sync-login-language");
-        await expect(language).toBeVisible();
-        await expect(language).toHaveValue("zh-CN");
-        await language.selectOption("en-US");
-        await expect(page.locator("html")).toHaveAttribute("lang", "en-US", { timeout: 15_000 });
-        await expect(page.getByTestId("main-window")).toBeVisible({ timeout: 15_000 });
-        await page.evaluate(() => (window as unknown as { __ankiUi?: { openDialog?: (kind: string) => void } }).__ankiUi?.openDialog?.("sync"));
-        await expect(page.getByTestId("dialog-sync")).toContainText("Account Required", { timeout: 10_000 });
-        await expect(page.getByTestId("sync-login-language")).toHaveValue("en-US");
-    });
 });
 
 test.describe("menus", () => {

@@ -2116,8 +2116,7 @@ test("probeDirectTarget reports reachable, http-error, timeout, mixed-content, n
   });
   assert.equal(ok.kind, "ok");
   assert.equal(ok.status, 200);
-  assert.match(ok.message, /HTTP 200/);
-  assert.match(ok.message, /Access-Control-Expose-Headers: anki-original-size/);
+  assert.equal(ok.message, "连接成功（HTTP 200）。");
   assert.equal(calls[0].url, "http://192.0.2.10:8080/health");
   assert.equal(calls[0].init.method, "GET");
   assert.equal(calls[0].init.cache, "no-store");
@@ -2127,20 +2126,19 @@ test("probeDirectTarget reports reachable, http-error, timeout, mixed-content, n
     fetchImpl: (async () => ({ status: 404 })) as any,
   });
   assert.equal(nf.kind, "ok");
-  assert.match(nf.message, /HTTP 404/);
-  assert.match(nf.message, /health 不可用不影响同步/);
+  assert.equal(nf.message, "连接成功（HTTP 404）。");
   const na = await preflight.probeDirectTarget("http://192.0.2.10:8080/", {
     fetchImpl: (async () => ({ status: 405 })) as any,
   });
   assert.equal(na.kind, "ok");
-  assert.match(na.message, /HTTP 405/);
+  assert.equal(na.message, "连接成功（HTTP 405）。");
 
   const he = await preflight.probeDirectTarget("http://192.0.2.10:8080/", {
     fetchImpl: (async () => ({ status: 503 })) as any,
   });
   assert.equal(he.kind, "http-error");
   assert.equal(he.status, 503);
-  assert.match(he.message, /HTTP 503/);
+  assert.equal(he.message, "服务器返回 HTTP 503。");
 
   const net = await preflight.probeDirectTarget("http://192.0.2.10:8080/", {
     fetchImpl: (async () => {
@@ -2148,9 +2146,8 @@ test("probeDirectTarget reports reachable, http-error, timeout, mixed-content, n
     }) as any,
   });
   assert.equal(net.kind, "network");
-  assert.match(net.message, /未允许跨域|CORS|跨域/);
-  assert.match(net.message, /浏览器扩展/);
-  assert.match(net.message, /Access-Control-Expose-Headers: anki-original-size/);
+  assert.equal(net.message, "直连失败：跨域被拦截或网络不可达。");
+  assert.ok(net.message.length < 30);
 
   const to = await preflight.probeDirectTarget("http://192.0.2.10:8080/", {
     timeoutMs: 60,
@@ -2164,12 +2161,13 @@ test("probeDirectTarget reports reachable, http-error, timeout, mixed-content, n
       })) as any,
   });
   assert.equal(to.kind, "timeout");
-  assert.match(to.message, /超时/);
+  assert.equal(to.message, "连接超时。");
 
   const bad = await preflight.probeDirectTarget("ftp://bad", {
     fetchImpl: (async () => ({ status: 200 })) as any,
   });
   assert.equal(bad.kind, "invalid");
+  assert.equal(bad.message, "地址无效。");
 
   const anki = await preflight.probeDirectTarget("https://sync.ankiweb.net/", {
     fetchImpl: (async () => {
@@ -2177,7 +2175,7 @@ test("probeDirectTarget reports reachable, http-error, timeout, mixed-content, n
     }) as any,
   });
   assert.equal(anki.kind, "network");
-  assert.match(anki.message, /AnkiWeb 官方服务器不支持/);
+  assert.equal(anki.message, "直连失败：跨域被拦截或网络不可达。");
 
   // HTTPS page + HTTP non-loopback target: mixed-content is reported.
   const prevWindow = (globalThis as any).window;
@@ -2189,18 +2187,17 @@ test("probeDirectTarget reports reachable, http-error, timeout, mixed-content, n
       }) as any,
     });
     assert.equal(mixed.kind, "mixed-content");
-    assert.match(mixed.message, /混合内容/);
-    assert.match(mixed.message, /CORS|跨域/);
+    assert.equal(mixed.message, "直连失败：混合内容或跨域被拦截。");
     const okRisk = await preflight.probeDirectTarget("http://192.0.2.10:8080/", {
       fetchImpl: (async () => ({ status: 200 })) as any,
     });
     assert.equal(okRisk.kind, "ok");
-    assert.match(okRisk.message, /混合内容/);
+    assert.equal(okRisk.message, "连接成功（HTTP 200）。");
     const loop = await preflight.probeDirectTarget("http://127.0.0.1:27701/", {
       fetchImpl: (async () => ({ status: 200 })) as any,
     });
     assert.equal(loop.kind, "ok");
-    assert.ok(!/混合内容/.test(loop.message));
+    assert.equal(loop.message, "连接成功（HTTP 200）。");
   } finally {
     if (prevWindow === undefined) delete (globalThis as any).window;
     else (globalThis as any).window = prevWindow;

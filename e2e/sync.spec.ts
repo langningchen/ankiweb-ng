@@ -10,7 +10,7 @@ import { addNote, openMenuItem, trackErrors, waitForCore, zhStorageState, type E
  * (8092) -> upstream sync fixture (27712). Uses its own ports and a unique temp
  * data directory so the lead's relay/fixture on 8081/27701 are never touched.
  *
- * 26.11 flow: toolbar-sync while logged out opens the 250x203 login dialog; a
+ * 26.11 flow: toolbar-sync while logged out opens the 280x203 login dialog; a
  * successful login closes it and starts the sync in the background. Full-sync
  * choices/confirmations are overlay dialogs (dialog-sync-full / dialog-sync-confirm),
  * progress and completion live in the main-window status indicator
@@ -170,7 +170,7 @@ async function runSync(page: Page, trigger: () => Promise<void>, choice: "upload
     await settleSync(page, choice, timeoutMs);
 }
 
-/** Toolbar 同步 while logged out: opens the 250x203 login dialog. */
+/** Toolbar 同步 while logged out: opens the 280x203 login dialog. */
 async function openSync(page: Page): Promise<void> {
     await page.getByTestId("toolbar-sync").click();
     await expect(page.getByTestId("dialog-sync")).toBeVisible({ timeout: 20_000 });
@@ -472,7 +472,7 @@ test.describe("sync via relay and local upstream fixture", () => {
             await a.page.getByTestId("preferences-close").click();
             await expect(a.page.getByTestId("preferences-dialog")).toHaveCount(0, { timeout: 20_000 });
 
-            // toolbar 同步 now opens the login dialog again (250x203 “需要账号”, empty password).
+            // toolbar 同步 now opens the login dialog again (280x203 “需要账号”, empty password).
             await a.page.getByTestId("toolbar-sync").click();
             await expect(a.page.getByTestId("dialog-sync")).toBeVisible({ timeout: 20_000 });
             await expect(a.page.getByTestId("sync-login-view")).toBeVisible({ timeout: 15_000 });
