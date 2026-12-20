@@ -61,6 +61,23 @@ test.describe("main window", () => {
         await page.getByTestId("deck-collapse-21").click();
         await expect(page.getByTestId("deck-row-20")).toHaveCount(0);
     });
+
+    test("fullscreen hides the simulated menu bar and restores it on exit", async ({ page }) => {
+        await openApp(page);
+        const root = page.getByTestId("app-root");
+        const menubar = page.getByTestId("app-menubar");
+        await expect(menubar).toBeVisible();
+
+        await page.keyboard.press("F11");
+        await expect(root).toHaveClass(/is-fullscreen/);
+        await expect(menubar).toBeHidden();
+        // The navigation pill stays at the top of the fullscreen window.
+        await expect(page.getByTestId("top-toolbar")).toBeVisible();
+
+        await page.keyboard.press("F11");
+        await expect(root).not.toHaveClass(/is-fullscreen/);
+        await expect(menubar).toBeVisible();
+    });
 });
 
 test.describe("menus", () => {

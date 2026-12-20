@@ -34,6 +34,12 @@
     user-select: none;
 }
 
+/* Anki's F11/fullscreen mode hides the menu bar (aqt/main.py hide_menubar);
+   the centred navigation pill stays visible at the top of the window. */
+.app-root.is-fullscreen .main-window__menubar {
+    display: none;
+}
+
 /* ---- Top toolbar (centred white pill) ------------------------------------ */
 .top-toolbar {
     flex: 0 0 auto;
