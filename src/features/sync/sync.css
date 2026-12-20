@@ -200,7 +200,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    /* Fixed reserve height so switching relay/direct does not resize the dialog. */
+    /* Fixed reserve height so switching relay/direct never resizes/shifts the dialog. */
     min-height: 200px;
 }
 
@@ -299,35 +299,27 @@
 
 .sync-direct__test {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     margin-top: 4px;
 }
 
 .sync-direct__result {
     max-width: 100%;
-    padding: 6px 8px;
-    border-radius: 6px;
+    padding: 0;
+    border-radius: 0;
     font-size: 11px;
     line-height: 15px;
     color: var(--fg);
-    background: rgba(0, 0, 0, 0.04);
+    background: none;
     overflow-wrap: anywhere;
     word-break: break-word;
 }
 
-:root[data-theme="dark"] .sync-direct__result {
-    background: rgba(255, 255, 255, 0.06);
-}
-
 .sync-direct__result[data-status="ok"] {
     color: var(--sync-ok-fg);
-    background: rgba(6, 118, 71, 0.08);
-}
-
-:root[data-theme="dark"] .sync-direct__result[data-status="ok"] {
-    background: rgba(117, 224, 167, 0.12);
 }
 
 .sync-direct__result[data-status="http-error"],
@@ -336,7 +328,6 @@
 .sync-direct__result[data-status="timeout"],
 .sync-direct__result[data-status="invalid"] {
     color: var(--sync-error-fg);
-    background: var(--sync-error-bg);
 }
 
 /* ---- 已登录同步面板 ------------------------------------------------------ */

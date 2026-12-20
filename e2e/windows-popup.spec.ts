@@ -200,7 +200,7 @@ test.describe("browser windows (popup) for add / browse / stats / deck options",
         tracker.expectClean();
     });
 
-    test("fullscreen + b opens Browse in-page and stays fullscreen (no popup)", async ({ page, context }) => {
+    test("fullscreen + b opens Browse in-page, stays fullscreen and closes via Windows-style ×", async ({ page, context }) => {
         const tracker = trackErrors(page);
         await gotoApp(page, "/");
         await page.keyboard.press("F11");
@@ -214,6 +214,37 @@ test.describe("browser windows (popup) for add / browse / stats / deck options",
         await expect(page.getByTestId("app-root")).toHaveClass(/is-fullscreen/);
         expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
         expect(context.pages().length).toBe(1);
+
+        // In fullscreen the back control is a Windows-caption-style × in the top-right corner.
+        await expect(page.getByTestId("screen-title")).toContainText("浏览");
+        await expect(page.getByTestId("screen-title").locator("img")).toBeVisible();
+        const barColors = await page.evaluate(() => {
+            const nav = document.querySelector('[data-testid="screen-nav"]');
+            const frame = document.querySelector('[data-testid="screen-layer"]');
+            return {
+                nav: nav ? getComputedStyle(nav).backgroundColor : "",
+                canvas: frame ? getComputedStyle(frame).backgroundColor : "",
+            };
+        });
+        expect(barColors.nav).not.toBe(barColors.canvas);
+        const close = page.getByTestId("screen-back");
+        await expect(close).toBeVisible();
+        await expect(close).toHaveText("");
+        const closeBox = await close.boundingBox();
+        expect(closeBox).not.toBeNull();
+        expect(Math.round(closeBox!.x + closeBox!.width)).toBe(1280);
+        expect(closeBox!.y).toBeLessThan(2);
+        expect(Math.round(closeBox!.width)).toBe(46);
+        await expect(close.locator("svg")).toBeVisible();
+        await close.hover();
+        await expect.poll(() => close.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(196, 43, 28)");
+        await expect.poll(() => close.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+
+        await close.click();
+        await expect(page.getByTestId("window-browse")).toHaveCount(0);
+        await expect(page.getByTestId("main-window")).toBeVisible();
+        await expect(page.getByTestId("app-root")).toHaveClass(/is-fullscreen/);
         tracker.expectClean();
     });
+
 });

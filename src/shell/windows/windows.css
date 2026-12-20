@@ -60,6 +60,75 @@
     outline-offset: 1px;
 }
 
+/* Fullscreen in-page screens: Windows-caption-style close button in the
+   top-right corner (thin glyph, transparent background, red hover). */
+.screen-nav--fullscreen {
+    justify-content: space-between;
+    padding-right: 0;
+    background: var(--screen-titlebar-bg);
+    border-bottom-color: var(--border-subtle);
+}
+
+.screen-nav__caption {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding-left: 10px;
+    color: var(--fg);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.screen-nav__icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+}
+
+.screen-nav__title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.screen-nav__close {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 34px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: var(--fg);
+    cursor: pointer;
+}
+
+.screen-nav__close:hover {
+    background: #c42b1c;
+    color: #ffffff;
+}
+
+.screen-nav__close:active {
+    background: #b22a1e;
+    color: #ffffff;
+}
+
+.screen-nav__close:focus-visible {
+    outline: 2px solid var(--focus-border);
+    outline-offset: -2px;
+}
+
+.screen-nav__close svg {
+    display: block;
+}
+
 .screen-stage {
     flex: 1 1 auto;
     display: flex;

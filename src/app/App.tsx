@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, cn } from "@/ui";
+import { Button, WinCloseIcon, cn } from "@/ui";
+import { __t } from "@/i18n";
 import { MainWindow } from "@/shell/MainWindow";
 import { windowRegistry } from "@/shell/windows/registry";
 import { useAppStore } from "./store";
@@ -17,6 +18,7 @@ import {
     screenPath,
 } from "./screenRoutes";
 import ankiLogo from "@/assets/anki-logo-thin.png";
+import ankiIcon from "@/assets/anki.png";
 import "./app.css";
 import "@/shell/windows/windows.css";
 
@@ -35,6 +37,7 @@ function ScreenLayer() {
     const windows = useAppStore((s) => s.windows);
     const activeWindowId = useAppStore((s) => s.activeWindowId);
     const standalone = useAppStore((s) => s.standalone);
+    const fullscreen = useAppStore((s) => s.fullscreen);
     const closeWindow = useAppStore((s) => s.closeWindow);
     const active = windows.find((w) => w.id === activeWindowId) ?? windows[windows.length - 1] ?? null;
 
@@ -68,15 +71,40 @@ function ScreenLayer() {
             data-standalone={standalone ? "1" : undefined}
         >
             {standalone ? null : (
-                <div className="screen-nav" data-testid="screen-nav">
-                    <button
-                        type="button"
-                        className="screen-nav__back"
-                        data-testid="screen-back"
-                        onClick={() => closeWindow(active.id)}
-                    >
-                        <span aria-hidden="true">←</span> 返回
-                    </button>
+                <div className={cn("screen-nav", fullscreen && "screen-nav--fullscreen")} data-testid="screen-nav">
+                    {fullscreen ? (
+                        <>
+                            <div className="screen-nav__caption" data-testid="screen-title">
+                                <img
+                                    className="screen-nav__icon"
+                                    src={ankiIcon}
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable={false}
+                                />
+                                <span className="screen-nav__title">{__t(title)}</span>
+                            </div>
+                            <button
+                                type="button"
+                                className="screen-nav__close"
+                                data-testid="screen-back"
+                                aria-label="返回"
+                                title="返回"
+                                onClick={() => closeWindow(active.id)}
+                            >
+                                <WinCloseIcon size={10} />
+                            </button>
+                        </>
+                    ) : (
+                        <button
+                            type="button"
+                            className="screen-nav__back"
+                            data-testid="screen-back"
+                            onClick={() => closeWindow(active.id)}
+                        >
+                            <span aria-hidden="true">←</span> 返回
+                        </button>
+                    )}
                 </div>
             )}
             <div className="screen-stage">
