@@ -12,6 +12,7 @@
     "preview:vite": "vite preview",
     "dev:cloudflare": "node worker/prepare-assets.mjs && wrangler dev",
     "deploy:cloudflare": "node worker/prepare-assets.mjs && wrangler deploy",
+    "build:cloudflare": "pnpm run build && node worker/prepare-assets.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test:e2e": "playwright test",
     "test:core": "node --test tests/core/*.test.ts",

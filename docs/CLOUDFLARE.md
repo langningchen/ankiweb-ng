@@ -79,6 +79,20 @@ pnpm build && node worker/prepare-assets.mjs && wrangler deploy
 1. The raw `dist/anki_core.wasm` is about **35.3 MiB**, exceeding the Cloudflare Workers static asset **25 MiB single-file** limit (without this, `wrangler deploy` reports `Asset too large`). The script generates `dist/anki_core.wasm.gz` using maximum gzip compression (about **10.07 MiB**).
 2. Writes `dist/.assetsignore` to exclude the raw `dist/anki_core.wasm` from the asset upload.
 
+### Cloudflare Workers Builds (Git integration)
+
+When the Worker is connected to the GitHub repository (Workers & Pages → `ankiweb-ng` → Settings → Build), use:
+
+| Setting | Value |
+| --- | --- |
+| Git account / repository | `81672884` / `ankiweb-ng` |
+| Production branch | `master` |
+| Build command | `pnpm run build:cloudflare` (same as `pnpm run build && node worker/prepare-assets.mjs`) |
+| Deploy command | `npx wrangler deploy` |
+| Preview command (Enable Preview builds) | `npx wrangler preview` (default) |
+
+Builds installs dependencies automatically (`pnpm install --frozen-lockfile`; lockfile v9 works with the build image's default pnpm 9.10). **The build command must include `worker/prepare-assets.mjs`**, otherwise `wrangler deploy` fails with `Asset too large` for the raw 35.3 MiB `dist/anki_core.wasm`. A successful build log contains `[cf-assets] raw wasm ... -> gz ...; wrote dist/.assetsignore`. `npx wrangler preview` is the Preview command, not the Deploy command; preview builds run for non-`master` branches and do not promote the production custom domain.
+
 The Worker intercepts `/anki_core.wasm` in `run_worker_first`, reads `/anki_core.wasm.gz` from `ASSETS`, and serves it with `Content-Type: application/wasm` + `Content-Encoding: gzip` + `encodeBody: "manual"` (`manual` prevents the runtime from compressing it again and double-gzipping). Browser `fetch` decompresses automatically to the raw wasm bytes; the Cloudflare edge also negotiates via `Accept-Encoding` (transfers about 10.1 MiB when gzip is supported, otherwise returns 37,032,378 decoded bytes). The local Node combined service still serves the raw `dist/anki_core.wasm` directly.
 
 Local Worker development/verification:
@@ -433,4 +447,3 @@ Deploy command: `pnpm build && pnpm deploy:cloudflare` (250 modules transformed;
 - Default UI language changed from `zh-CN` to `en-US`: `src/i18n/runtime.ts` (`DEFAULT_LANGUAGE`), `index.html` (`<html lang="en-US">` and pre-paint fallback), `PINNED_LOCALES` (English first), and `corePreferredLangs()` now resolves to `["en"]` for the core. An explicit stored `localStorage['ankiweb-ng.lang']` is still respected, so users who previously chose Chinese keep `zh-CN`; a fresh visit without storage defaults to English and does not write the key.
 - Verification: online `GET /` serves `<html lang="en-US">`; a fresh Playwright context shows `File/Edit/View/Tools/Help`, `Decks/Add/Browse/Stats/Sync`, `Deck list`, `Default`, `Studied 0 cards in 0 seconds today`, and `localStorage['ankiweb-ng.lang'] === null`; a context seeded with `zh-CN` still shows `文件(F)/编辑(E)/…` and `系统默认`. No console/page errors in either check.
 - e2e: Playwright `use.storageState` seeds `zh-CN` for the existing Chinese-asserting cases; custom contexts in `merged-server`, `sync` and `transfer` pass `zhStorageState(origin)`; `e2e/i18n-theme.spec.ts` gained a fresh-default English case (5 cases in that file, 62 total). QA ran the full suite twice: **62 passed (59.1 s / 58.7 s)** including build, no flaky. See `docs/QA-REPORT.md`.
-
