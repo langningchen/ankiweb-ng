@@ -9,7 +9,7 @@
 toolbar-sync / Y shortcut / menu
         │  triggerSync() (src/app/syncBridge.tsx)
         ▼
-syncAction()  ── not logged in ──▶ <SyncOverlay/> login dialog (SyncDialog 250×203)
+syncAction()  ── not logged in ──▶ <SyncOverlay/> login dialog (SyncDialog 280×203)
         │                        │ Login succeeded (SyncLogin)
         │                        ▼
         │                 Close login dialog → start syncing immediately
@@ -47,7 +47,7 @@ src/features/sync/
   controller.ts      login/syncNow/cancel/checkSyncStatus/syncAction/auto/events/runtime store
   overlay-store.ts   overlay state store
   SyncOverlay.tsx    Global overlay: login/conflict/confirmation/server messages/media log
-  SyncDialog.tsx     250×203 login view + "Server..." secondary view + signed-in manual panel
+  SyncDialog.tsx     280×203 login view (slightly wider than original 250) + "Server..." secondary view + signed-in manual panel
   hooks.ts           useSyncRuntime / useSyncOverlayState / useSyncPrefs / useAutoSyncPrefs
   sync.css           Dialog/overlay/rich-text/media-log/bottom-bar indicator styles
   index.ts           Public exports
@@ -186,12 +186,12 @@ All copy has English versions in `src/i18n/dict/en-US/sync.json` (89 entries in 
 **Entry points and testids ("Server..." view of the login dialog only, `SyncDialog`)**:
 - `sync-servers-view` adds `data-mode="relay"|"direct"`; the `sync-direct-hint` block is rendered only in direct mode.
 - Connection-mode radio group (radiogroup `sync-connection-mode`): `sync-mode-relay` "Forward via server (default)" / `sync-mode-direct` "Client direct connection (advanced)". Default relay; switching clears errors and direct-test results.
-- relay mode: `sync-relay-url`, `sync-target-url`, help text, and existing buttons/behavior are completely unchanged (e2e unaffected).
+- relay mode: `sync-relay-url`, `sync-target-url`, buttons/behavior unchanged; hints are one short line each (“只填协议、主机和端口。” / “默认 AnkiWeb；也可填自建地址。”).
 - direct mode: hides `sync-relay-url` (retaining its value for switching back to relay), keeps `sync-target-url` (target may be HTTP/HTTPS; only target format is validated); shows:
-  - `sync-direct-hint`: notes for experts/experimental feature + CORS requirements (OPTIONS preflight + POST response with `Access-Control-Allow-Origin` and `Access-Control-Expose-Headers: anki-original-size, location, content-type`) + mixed-content warning (an HTTPS page connecting directly to an HTTP target is blocked; only HTTPS targets, local HTTP pages, or browsers configured to allow insecure content work). Does not list specific browser-extension steps.
-  - `sync-direct-mixed-warning`: shown only when the current page is HTTPS and the target is an HTTP non-loopback address.
-  - `sync-direct-ankiweb-warning`: shown when the target is AnkiWeb/official servers: "Official servers do not support direct browser connections (experimental feature)"; entering it is allowed, not blocked (AnkiWeb OPTIONS was measured as 405 with no CORS headers, so it usually needs an extension/environment setup).
-  - `sync-direct-test` button ("Test Direct" / "Testing...") + `sync-direct-test-result` (`data-status` = `ok` | `http-error` | `timeout` | `mixed-content` | `network` | `invalid`, `role=status`): `GET <target>/health` (no-store, omit, 5s timeout); does not block saving/login, diagnostics only.
+  - `sync-direct-hint`: one short line only (“需目标允许跨域（CORS）。”); long CORS/Expose-Headers/mixed-content paragraphs are intentionally not rendered in the UI.
+  - `sync-direct-mixed-warning`: short line (“HTTPS 页面不能直连 HTTP 目标。”), shown only when the current page is HTTPS and the target is an HTTP non-loopback address.
+  - `sync-direct-ankiweb-warning`: short line (“AnkiWeb 不支持浏览器直连。”), shown when the target is AnkiWeb/official servers; entering it is allowed, not blocked.
+  - `sync-direct-test` button ("Test Direct" / "Testing...") + `sync-direct-test-result` (`data-status` = `ok` | `http-error` | `timeout` | `mixed-content` | `network` | `invalid`, `role=status`): `GET <target>/health` (no-store, omit, 5s timeout); result copy is very short ("连接成功（HTTP {0}）。" / "服务器返回 HTTP {0}。" / "连接超时。" / "直连失败：混合内容或跨域被拦截。" / "直连失败：跨域被拦截或网络不可达。" / "地址无效。"); does not block saving/login, diagnostics only.
   - "Restore default addresses" keeps the current mode and only resets addresses (target back to AnkiWeb); existing buttons such as `sync-servers-back`/`sync-login` are unchanged.
 - Login success/logout/auth expiry: the form pre-fills mode/relay/target from account → lastEndpoint → defaults; a direct account that expires keeps direct/target after re-login.
 
@@ -245,7 +245,7 @@ server {
 Caddy can use the `header` directive to return 204 for OPTIONS on `/sync/*`, `/msync/*` with the same headers and reverse-proxy the rest to the sync server. Cloudflare Tunnel only turns an HTTP target into an HTTPS domain and **does not add CORS headers automatically**; the reverse-proxy/server configuration above or a browser extension is still required. When the target itself supports CORS (self-hosted/modified sync server), no reverse proxy is needed. **Browser extension (secondary path, for experts)**: merely "modifying response headers" is usually not enough—official/default servers return 405 for OPTIONS, so an extension/environment that can simulate/intercept the OPTIONS preflight (return 204 + the CORS/Expose headers above) and inject `Access-Control-Allow-Origin` + `Access-Control-Expose-Headers` into actual responses is needed; also extensions generally cannot bypass mixed content; whether different extensions take effect on Worker requests must be self-tested. This document does not bind/recommend any specific extension; header-editor-style tools that only modify request/response headers are basically not viable. The official AnkiWeb server does not support direct browser connections (OPTIONS 405); please keep using server forwarding.
 
 **Direct-mode diagnostics and error mapping (`preflight.ts` + `errors.ts`)**:
-- "Test Direct" results: `ok` (HTTP 2xx/3xx/401/403/404/405 and the browser can read the response cross-origin; a 404/405 hint that /health is unavailable does not affect sync; an ok hint still requires `Access-Control-Expose-Headers`); `http-error` (HTTP 5xx); `timeout` (connection timeout); `mixed-content` (HTTPS page + non-loopback HTTP + fetch failure); `network` (TypeError: cross-origin/preflight/extension/network/certificate; includes an extra AnkiWeb hint); `invalid` (invalid address). If `/health` is not allowed cross-origin but `/sync/*` is, sync may still work.
+- "Test Direct" results (short UI copy only; long technical hints are not rendered in the dialog): `ok` → "连接成功（HTTP {0}）。" (HTTP 2xx/3xx/401/403/404/405 readable cross-origin); `http-error` → "服务器返回 HTTP {0}。" (HTTP 5xx); `timeout` → "连接超时。"; `mixed-content` → "直连失败：混合内容或跨域被拦截。" (HTTPS page + non-loopback HTTP + fetch failure); `network` → "直连失败：跨域被拦截或网络不可达。"; `invalid` → "地址无效。". If `/health` is not allowed cross-origin but `/sync/*` is, sync may still work.
 - Login/sync (direct, skipping relay preflight):
   - 403/auth → official credential copy (same as relay); rules for clearing hkey/not saving accounts are unchanged.
   - Core `NETWORK_ERROR` or message with network/CORS hints → title "Cannot connect to the sync server", detail = direct hints (HTTPS/mixed content, OPTIONS preflight, ACAO, `Access-Control-Expose-Headers: anki-original-size, location, content-type`, extensions/local HTTP pages) + original error; **no** forward-server/Cloudflare copy; does not clear a signed-in hkey, does not open the login dialog.
@@ -274,8 +274,8 @@ Fields: `classifySyncError(err, "login"|"sync"|"media", { mode?: "relay"|"direct
 
 ## 8. UI / testid / Behavior
 
-### 8.1 Login Dialog (not logged in, `dialog-sync`, 250×203)
-- `sync-login-view`, `sync-username` (autofocus), `sync-password`, `sync-login` ("OK", green check, `.is-default`; while logging in "Logging in..."), `sync-dialog-close` ("Cancel" red X), `sync-login-language` (language selector in the login footer: persists `ankiweb-ng.lang` + reloads before sign-in); Enter submits; Esc closes.
+### 8.1 Login Dialog (not logged in, `dialog-sync`, 280×203)
+- `sync-login-view`, `sync-username` (autofocus), `sync-password`, `sync-login` ("OK", green check, `.is-default`; while logging in "Logging in..."), `sync-dialog-close` ("Cancel" red X); Enter submits; Esc closes.
 - Help text: `You need a free account to sync your collection. Please ` + link "Sign up" (`https://ankiweb.net/account/signup`, new tab) + `, then log in below.`; title "Account required" 24px bold.
 - `sync-error`: validation/login/relay/auth errors show below the help text; cleared on edit; field values are kept.
 - Top-right "Server..." (`sync-servers-open`) → `sync-servers-view`: `sync-relay-url`, `sync-target-url`, help text, "Restore default addresses" `sync-reset-endpoints`, "Back" `sync-servers-back` (420 wide).
@@ -300,7 +300,7 @@ Esc/close all go through `dismissSyncOverlay()`; the conflict/confirmation choic
 - Sources: `.sync-status-layer*`, `.sync-indicator*` in `src/features/sync/sync.css`; `syncStatus` wait helpers in `e2e/sync.spec.ts` / `e2e/merged-server.spec.ts` still select `main-window [data-testid="sync-status"]`.
 
 ### 8.4 Direct Connection Options in the Server View (`SyncDialog` server view)
-- `sync-servers-view[data-mode]`, `sync-connection-mode`, `sync-mode-relay`, `sync-mode-direct`, `sync-direct-hint`, `sync-direct-mixed-warning`, `sync-direct-ankiweb-warning`, `sync-direct-test`, `sync-direct-test-result[data-status]` (details in §6.4). In relay mode these direct-only elements are not rendered, and `sync-relay-url`/`sync-target-url`/button behavior is unchanged; the login dialog body (250×203) is untouched, and the signed-in manual panel is untouched (still shows only the forward-server row, no mode controls).
+- `sync-servers-view[data-mode]`, `sync-connection-mode`, `sync-mode-relay`, `sync-mode-direct`, `sync-direct-hint`, `sync-direct-mixed-warning`, `sync-direct-ankiweb-warning`, `sync-direct-test`, `sync-direct-test-result[data-status]` (details in §6.4). In relay mode these direct-only elements are not rendered, and `sync-relay-url`/`sync-target-url`/button behavior is unchanged; the login dialog body (280×203) is untouched, and the signed-in manual panel is untouched (still shows only the forward-server row, no mode controls).
 
 ### 8.5 Safe Rich Text for Server Messages (`rich-text.tsx`)
 `DOMParser` parse → allowlisted tags: b/strong/i/em/u/s/p/br/div/span/ul/ol/li/a/code/pre/h1-h4/blockquote; `script/style/iframe/object/embed` dropped; unknown tags unwrapped to text; `a` only http/https/mailto with `target="_blank" rel="noopener noreferrer"`, other protocols (such as `javascript:`) degrade to plain text; non-HTML/parse failure→plain text. Never uses `dangerouslySetInnerHTML`.
@@ -341,10 +341,10 @@ Retained testids: `sync-signed-in-view`, `sync-account-card`, `sync-account`, `s
 - **Real wasm + local Node relay(:8137) + fixture preflight integration** (`/tmp/sync-preflight-real-check.mjs`, all pass):
   - target `http://127.0.0.1:1/` (relay upstream ECONNREFUSED → 502 JSON `upstream-unreachable`): the login dialog shows "Forward server cannot access the sync server / Forward server cannot connect to the target sync server (ECONNREFUSED)...", **no "Incorrect username or password"**, stays in the login dialog, neither `SyncLogin` nor `SyncCollection` is called, no account saved, no page error (only the browser's network log for the 502);
   - normal target (fixture): preflight passes→SyncLogin→FULL_DOWNLOAD confirmation→download succeeds→account saved; after changing the saved account target to unreachable, click sync: hkey kept, no SyncLogin/SyncCollection, no login dialog, error event, runtime error is relay unreachable rather than auth.
-- **Original global flow real integration** (relay :8137 + script-managed fixture :27739; `/tmp/sync-global-real-check.mjs`) still all pass: login overlay (250×203)→wrong password official message→FULL_UPLOAD confirmation (custom copy)→incremental+media log→new context FULL_DOWNLOAD confirmation→schema bump triggers real FULL_SYNC conflict overlay (custom copy/default cancel)→download→auth expiry re-login auto-resumes sync→autoSyncOnOpen on/off; no page error throughout.
+- **Original global flow real integration** (relay :8137 + script-managed fixture :27739; `/tmp/sync-global-real-check.mjs`) still all pass: login overlay (280×203)→wrong password official message→FULL_UPLOAD confirmation (custom copy)→incremental+media log→new context FULL_DOWNLOAD confirmation→schema bump triggers real FULL_SYNC conflict overlay (custom copy/default cancel)→download→auth expiry re-login auto-resumes sync→autoSyncOnOpen on/off; no page error throughout.
 - **Main window App integration** (`/tmp/sync-app-global-check.mjs`) still all pass: `toolbar-sync`→login overlay→confirmation→done; bottom-bar indicator state sequence (syncing/login/collection/full-choice/full-upload/media + abort + bar → idle/done "Sync complete." visible); deck row refreshes after normal sync (0→1); signed-in `toolbar-sync` syncs directly without dialogs; reload with account auto-syncs (SyncCollection→done, lastSyncAt updated); `?popup=1` does not auto-sync.
 - **mock preview**: `__preview__-overlay.html` (11 groups) and `__preview__.html` (18 groups) all pass (preflight in mock preview, due to same-origin Vite proxy having no relay, returns 502 empty body→falls back to normal flow by design; the script ignores the browser's network log for the failed probe).
-- **Static/build**: `pnpm typecheck` passes; `pnpm build` succeeds; temporary preview verified the sync flow with build artifacts (login overlay 250×203→FULL_UPLOAD confirmation→done→bottom bar "Sync complete."→deck row 1). `node scripts/i18n-extract.mjs --area sync` missing 0 (`en-US/sync.json` 89 entries; 121 entries after direct-connection additions).
+- **Static/build**: `pnpm typecheck` passes; `pnpm build` succeeds; temporary preview verified the sync flow with build artifacts (login overlay 280×203→FULL_UPLOAD confirmation→done→bottom bar "Sync complete."→deck row 1). `node scripts/i18n-extract.mjs --area sync` missing 0 (`en-US/sync.json` 89 entries; 121 entries after direct-connection additions).
 - **Not done**: end-to-end with a real user's self-hosted server and credentials (not written into repo/tests/docs per security requirements; to be verified by the user or lead with temporary environment variables); post-deployment Cloudflare Worker testing (cloudflare/lead responsible; the client is covered by unit tests for new worker/relay-core error codes/headers and old Worker behavior).
 - Screenshots: `docs/audit/shots/sync/08..18` (including 18-relay-unreachable.png).
 
