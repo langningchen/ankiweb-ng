@@ -164,6 +164,74 @@ export function isAllowedHost(target, allowedHosts) {
   return allowedHosts.includes(target.host.toLowerCase()) || allowedHosts.includes(target.hostname.toLowerCase());
 }
 
+/* ---- Upstream redirect handling ------------------------------------------
+ * Sync servers may answer a protocol request with 308 + Location pointing at
+ * a different server base (AnkiWeb: https://sync.ankiweb.net/ -> https://sync26.ankiweb.net/).
+ * The desktop core handles that by re-targeting its endpoint, but browser XHR
+ * auto-follows 3xx responses; an absolute cross-origin Location would bypass
+ * the relay and fail CORS (or hit the new host's root path). The relay keeps
+ * the redirect same-origin instead: Location is rewritten to /t/<new base>/<same rest path>,
+ * and the server base mapping is cached so later protocol requests skip the
+ * extra redirect round trip. */
+
+const REDIRECT_BASE_CACHE_TTL_MS = 10 * 60 * 1000;
+const REDIRECT_BASE_CACHE_MAX = 64;
+const redirectBaseCache = new Map();
+
+function base64UrlEncode(value) {
+  return Buffer.from(value, 'utf8').toString('base64url');
+}
+
+function lookupCachedRedirectBase(base) {
+  const entry = redirectBaseCache.get(base);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    redirectBaseCache.delete(base);
+    return null;
+  }
+  return entry.base;
+}
+
+function rememberCachedRedirectBase(fromBase, toBase) {
+  if (!fromBase || !toBase || fromBase === toBase) return;
+  redirectBaseCache.delete(fromBase);
+  redirectBaseCache.set(fromBase, { base: toBase, expiresAt: Date.now() + REDIRECT_BASE_CACHE_TTL_MS });
+  while (redirectBaseCache.size > REDIRECT_BASE_CACHE_MAX) {
+    const oldest = redirectBaseCache.keys().next().value;
+    if (oldest === undefined) break;
+    redirectBaseCache.delete(oldest);
+  }
+}
+
+/** Rewrite an upstream 307/308 Location to a same-origin relay URL. */
+function rewriteRedirectLocation({ location, upstreamUrl, restPath, search, pathname, allowedHosts }) {
+  if (typeof location !== 'string' || location.trim() === '') return null;
+  let resolved;
+  try {
+    resolved = new URL(location.trim(), upstreamUrl);
+  } catch {
+    return null;
+  }
+  if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
+  if (resolved.username || resolved.password) return null;
+  // A bare server base (e.g. https://sync26.ankiweb.net/) means "use this server"
+  // for the same protocol path (core meta_with_redirect re-joins sync/<method>).
+  const isServerBase =
+    (resolved.pathname === '/' || resolved.pathname === '') && !resolved.search && !resolved.hash;
+  const newTarget = parseTargetBase(resolved.origin);
+  if (newTarget.error) return null;
+  const newRestPath = isServerBase ? restPath || '/' : resolved.pathname || '/';
+  const newSearch = isServerBase ? search || '' : resolved.search || '';
+  let prefix = '';
+  const marker = typeof pathname === 'string' ? pathname.indexOf('/t/') : -1;
+  if (marker > 0) prefix = pathname.slice(0, marker);
+  let rewritten =
+    prefix + '/t/' + base64UrlEncode(newTarget.base) + (newRestPath.startsWith('/') ? newRestPath : '/' + newRestPath);
+  if (newSearch) rewritten += newSearch.startsWith('?') ? newSearch : '?' + newSearch;
+  const cacheBase = isServerBase && isAllowedHost(newTarget, allowedHosts) ? newTarget.base : null;
+  return { location: rewritten, cacheBase };
+}
+
 export function corsHeaders(req) {
   const headers = {
     'access-control-allow-origin': '*',
@@ -360,6 +428,14 @@ export function handleRelayRequest(req, res, cfg = {}) {
     return;
   }
 
+  // Follow a previously seen server-base redirect directly (skip the extra 307/308 round trip).
+  const requestedTargetBase = target.base;
+  const cachedRedirectBase = lookupCachedRedirectBase(target.base);
+  if (cachedRedirectBase) {
+    const redirected = parseTargetBase(cachedRedirectBase);
+    if (!redirected.error && isAllowedHost(redirected, allowedHosts)) target = redirected;
+  }
+
   // 2) CORS 预检：不转发上游，直接 204（上面已完成 target 合法性校验）
   const isPreflight =
     req.method === 'OPTIONS' &&
@@ -379,6 +455,7 @@ export function handleRelayRequest(req, res, cfg = {}) {
   // 3) 构造上游请求
   const finalPath = `${target.basePath}${restPath}` || '/';
   const upstreamPath = finalPath + search;
+  const upstreamUrl = `${target.protocol}//${target.host}${upstreamPath}`;
 
   const outHeaders = {};
   for (const [rawName, rawValue] of Object.entries(req.headers)) {
@@ -506,6 +583,26 @@ export function handleRelayRequest(req, res, cfg = {}) {
       if (isCorsHeader(name)) continue; // 统一由 relay 注入，避免重复
       if (rawValue === undefined) continue;
       responseHeaders[name] = rawValue;
+    }
+    if ((res.statusCode === 307 || res.statusCode === 308) && upstreamResponse.headers.location !== undefined) {
+      const rawLocation = Array.isArray(upstreamResponse.headers.location)
+        ? upstreamResponse.headers.location[0]
+        : upstreamResponse.headers.location;
+      const rewritten = rewriteRedirectLocation({
+        location: rawLocation,
+        upstreamUrl,
+        restPath,
+        search,
+        pathname,
+        allowedHosts,
+      });
+      if (rewritten) {
+        responseHeaders.location = rewritten.location;
+        if (rewritten.cacheBase) {
+          rememberCachedRedirectBase(requestedTargetBase, rewritten.cacheBase);
+          rememberCachedRedirectBase(target.base, rewritten.cacheBase);
+        }
+      }
     }
     Object.assign(responseHeaders, corsHeaders(req));
     // 上游若未给 content-length（chunked），Node 会自动重新使用 chunked 编码。

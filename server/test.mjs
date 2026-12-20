@@ -480,7 +480,7 @@ test('RELAY_ALLOWED_HOSTS 白名单：拒绝返回 403，命中返回 200', asyn
   }
 });
 
-test('上游 308 重定向原样返回（保留 Location，不跟随）', async () => {
+test('上游 308 重定向改写为同源 relay Location（保留路径与 body，不跟随）', async () => {
   const upstream = await startMockUpstream((req, res) => {
     res.writeHead(308, {
       location: 'https://sync.example.com/new-location',
@@ -494,13 +494,58 @@ test('上游 308 重定向原样返回（保留 Location，不跟随）', async 
     const token = b64url(upstream.url);
     const res = await httpRequest(`${relay.baseUrl}/t/${token}/sync/meta`, { method: 'POST' });
     assert.equal(res.status, 308);
-    assert.equal(res.headers.location, 'https://sync.example.com/new-location');
+    assert.equal(res.headers.location, `/t/${b64url('https://sync.example.com')}/new-location`);
     assert.equal(res.body.toString(), 'redirect!');
     assertCors(res.headers);
     assert.equal(upstream.requests.length, 1, 'relay 不应自动跟随重定向');
   } finally {
     await relay.stop();
     await upstream.close();
+  }
+});
+
+test('上游 308 指向新服务器根地址：Location 保留原协议路径，并缓存服务器映射', async () => {
+  const upstreamB = await startMockUpstream((req, res) => {
+    const body = Buffer.from(JSON.stringify({ ok: true, path: req.url }));
+    res.writeHead(200, {
+      'content-type': 'application/json',
+      'content-length': String(body.length),
+      'anki-original-size': String(body.length),
+    });
+    res.end(body);
+  });
+  const upstreamA = await startMockUpstream((req, res) => {
+    res.writeHead(308, { location: upstreamB.url + '/', 'content-length': '0' });
+    res.end();
+  });
+  const relay = await startRelay();
+  try {
+    const tokenA = b64url(upstreamA.url);
+    const tokenB = b64url(upstreamB.url);
+    let res = await httpRequest(`${relay.baseUrl}/t/${tokenA}/sync/meta?v=1`, { method: 'POST', body: 'payload' });
+    assert.equal(res.status, 308);
+    assert.equal(res.headers.location, `/t/${tokenB}/sync/meta?v=1`);
+    assertCors(res.headers);
+    assert.equal(upstreamA.requests.length, 1, '第一次请求命中旧服务器');
+    assert.equal(upstreamB.requests.length, 0, 'relay 不跟随重定向');
+
+    // 浏览器跟随改写后的同源 Location（POST body 由 308 保留）
+    res = await httpRequest(`${relay.baseUrl}${res.headers.location}`, { method: 'POST', body: 'payload' });
+    assert.equal(res.status, 200);
+    assert.equal(upstreamB.requests.length, 1);
+    assert.equal(upstreamB.requests[0].url, '/sync/meta?v=1');
+
+    // 旧目标再次请求时直接命中缓存的 sync26 基址，不再多一次 308 往返
+    upstreamA.reset();
+    res = await httpRequest(`${relay.baseUrl}/t/${tokenA}/sync/meta?v=2`, { method: 'POST', body: 'payload' });
+    assert.equal(res.status, 200);
+    assert.equal(upstreamA.requests.length, 0);
+    assert.equal(upstreamB.requests.length, 2);
+    assert.equal(upstreamB.requests[1].url, '/sync/meta?v=2');
+  } finally {
+    await relay.stop();
+    await upstreamA.close();
+    await upstreamB.close();
   }
 });
 
@@ -945,6 +990,18 @@ test('Worker handler：裸 IP/Cloudflare 边缘错误归一为 502 JSON；真实
         headers: { 'content-type': 'text/plain; charset=utf-8', 'content-length': '3' },
       });
     }
+    if (u.hostname === 'old-sync.example.com' && u.pathname === '/sync/meta') {
+      return new Response(null, {
+        status: 308,
+        headers: { location: 'http://sync26.example.com/' },
+      });
+    }
+    if (u.hostname === 'sync26.example.com' && u.pathname === '/sync/meta') {
+      return new Response('shard-meta', {
+        status: 200,
+        headers: { 'content-type': 'application/octet-stream', 'anki-original-size': '10' },
+      });
+    }
     if (u.pathname === '/sync/meta') {
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
@@ -1155,6 +1212,37 @@ test('Worker handler：裸 IP/Cloudflare 边缘错误归一为 502 JSON；真实
     assert.equal(res.headers.get('x-anki-relay-error'), 'invalid-target');
     json = await res.json();
     assert.equal(json.code, 'invalid-target');
+
+    // 上游 308 指向新服务器根地址：Location 改写为同源 relay 路径（保留原协议路径与 query）
+    const oldToken = b64url('http://old-sync.example.com');
+    const newToken = b64url('http://sync26.example.com');
+    calls.length = 0;
+    res = await worker.default.fetch(
+      new Request(`https://anki.langningchen.com/t/${oldToken}/sync/meta?k=1`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream', 'anki-sync': '{"v":11}' },
+        body: 'abc',
+      }),
+      env,
+    );
+    assert.equal(res.status, 308);
+    assert.equal(res.headers.get('location'), `/t/${newToken}/sync/meta?k=1`);
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'http://old-sync.example.com/sync/meta?k=1');
+
+    // 旧目标再次请求时使用缓存的 sync26 基址，直接返回最终 200
+    res = await worker.default.fetch(
+      new Request(`https://anki.langningchen.com/t/${oldToken}/sync/meta?k=2`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream', 'anki-sync': '{"v":11}' },
+        body: 'abc',
+      }),
+      env,
+    );
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), 'shard-meta');
+    assert.equal(calls[calls.length - 1].url, 'http://sync26.example.com/sync/meta?k=2');
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1587,11 +1675,11 @@ test('合并服务：/t/ 与 /relay/t/ 转发（mock 上游）、308 透传、�
     assert.equal(upstream.requests.length, 1);
     assert.equal(upstream.requests[0].url, '/sync/meta?y=2');
 
-    // 308 重定向不跟随，Location 原样返回
+    // 308 重定向不跟随，Location 改写为同源 relay URL
     upstream.reset();
     res = await httpRequest(app.baseUrl + '/t/' + token + '/redirect', { method: 'POST', body: 'abc' });
     assert.equal(res.status, 308);
-    assert.equal(res.headers.location, 'https://sync.example/shard');
+    assert.equal(res.headers.location, `/t/${b64url('https://sync.example')}/shard`);
     assertCors(res.headers);
     assert.equal(upstream.requests.length, 1);
 

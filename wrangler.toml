@@ -29,7 +29,8 @@ run_worker_first = ["/t/*", "/relay/t/*", "/health", "/anki_core.wasm"]
 
 [vars]
 # 逗号分隔的上游 host 白名单；留空 = 允许任意 http/https 目标（自建同步服务器需要公网可达）。
-# 公网/私有部署建议设置为 "sync.ankiweb.net" 或你的自建同步服务器 host（改后重新 wrangler deploy）。
+# 公网/私有部署建议设置为你的自建同步服务器 host；若允许官方 AnkiWeb，注意它会 308 重定向到编号分片
+# （如 sync26.ankiweb.net），需同时把分片 host 加入白名单（或保持留空）。（改后重新 wrangler deploy）
 RELAY_ALLOWED_HOSTS = ""
 # 单个请求体上限（字节）。注意 Cloudflare 平台本身对入站请求体有上限（Free/Pro 100MB、Business 200MB，
 # 以 Cloudflare 文档为准）；超限时平台会在到达 Worker 前返回 413。

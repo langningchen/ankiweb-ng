@@ -144,6 +144,70 @@ function isAllowedHost(target, allowedHosts) {
   return allowedHosts.includes(target.host.toLowerCase()) || allowedHosts.includes(target.hostname.toLowerCase());
 }
 
+/* ---- Upstream redirect handling (same semantics as server/relay-core.mjs) --
+ * Upstream 307/308 server-base redirects (AnkiWeb shards: sync.ankiweb.net ->
+ * sync26.ankiweb.net) are rewritten to same-origin /t/<new base>/<rest> URLs
+ * so browser XHR follows them through the relay instead of failing CORS.
+ * The base mapping is cached per isolate; correctness does not depend on it. */
+
+const REDIRECT_BASE_CACHE_TTL_MS = 10 * 60 * 1000;
+const REDIRECT_BASE_CACHE_MAX = 64;
+const redirectBaseCache = new Map();
+
+function base64UrlEncode(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function lookupCachedRedirectBase(base) {
+  const entry = redirectBaseCache.get(base);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    redirectBaseCache.delete(base);
+    return null;
+  }
+  return entry.base;
+}
+
+function rememberCachedRedirectBase(fromBase, toBase) {
+  if (!fromBase || !toBase || fromBase === toBase) return;
+  redirectBaseCache.delete(fromBase);
+  redirectBaseCache.set(fromBase, { base: toBase, expiresAt: Date.now() + REDIRECT_BASE_CACHE_TTL_MS });
+  while (redirectBaseCache.size > REDIRECT_BASE_CACHE_MAX) {
+    const oldest = redirectBaseCache.keys().next().value;
+    if (oldest === undefined) break;
+    redirectBaseCache.delete(oldest);
+  }
+}
+
+function rewriteRedirectLocation({ location, upstreamUrl, restPath, search, pathname, allowedHosts }) {
+  if (typeof location !== 'string' || location.trim() === '') return null;
+  let resolved;
+  try {
+    resolved = new URL(location.trim(), upstreamUrl);
+  } catch {
+    return null;
+  }
+  if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
+  if (resolved.username || resolved.password) return null;
+  const isServerBase =
+    (resolved.pathname === '/' || resolved.pathname === '') && !resolved.search && !resolved.hash;
+  const newTarget = parseTargetBase(resolved.origin);
+  if (newTarget.error) return null;
+  const newRestPath = isServerBase ? restPath || '/' : resolved.pathname || '/';
+  const newSearch = isServerBase ? search || '' : resolved.search || '';
+  let prefix = '';
+  const marker = typeof pathname === 'string' ? pathname.indexOf('/t/') : -1;
+  if (marker > 0) prefix = pathname.slice(0, marker);
+  let rewritten =
+    prefix + '/t/' + base64UrlEncode(newTarget.base) + (newRestPath.startsWith('/') ? newRestPath : '/' + newRestPath);
+  if (newSearch) rewritten += newSearch.startsWith('?') ? newSearch : '?' + newSearch;
+  const cacheBase = isServerBase && isAllowedHost(newTarget, allowedHosts) ? newTarget.base : null;
+  return { location: rewritten, cacheBase };
+}
+
 function corsHeaders(request) {
   const headers = new Headers();
   headers.set('access-control-allow-origin', '*');
@@ -457,6 +521,14 @@ async function handleRelay(request, env, url) {
     });
   }
 
+  // Follow a previously seen server-base redirect directly (skip the extra 307/308 round trip).
+  const requestedTargetBase = target.base;
+  const cachedRedirectBase = lookupCachedRedirectBase(target.base);
+  if (cachedRedirectBase) {
+    const redirected = parseTargetBase(cachedRedirectBase);
+    if (!redirected.error && isAllowedHost(redirected, config.allowedHosts)) target = redirected;
+  }
+
   // CORS 预检：不转发上游，直接 204（上面已完成 target 合法性校验）
   const isPreflight =
     request.method === 'OPTIONS' &&
@@ -647,6 +719,23 @@ async function handleRelay(request, env, url) {
     if (HOP_BY_HOP.has(lower)) continue;
     if (lower.startsWith('access-control-')) continue;
     responseHeaders.set(name, value);
+  }
+  if ((upstream.status === 307 || upstream.status === 308) && upstream.headers.has('location')) {
+    const rewritten = rewriteRedirectLocation({
+      location: upstream.headers.get('location'),
+      upstreamUrl,
+      restPath,
+      search,
+      pathname,
+      allowedHosts: config.allowedHosts,
+    });
+    if (rewritten) {
+      responseHeaders.set('location', rewritten.location);
+      if (rewritten.cacheBase) {
+        rememberCachedRedirectBase(requestedTargetBase, rewritten.cacheBase);
+        rememberCachedRedirectBase(target.base, rewritten.cacheBase);
+      }
+    }
   }
   const cors = corsHeaders(request);
   for (const [name, value] of cors) responseHeaders.set(name, value);

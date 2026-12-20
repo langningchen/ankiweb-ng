@@ -61,7 +61,7 @@ Optional environment variables (equivalent to command-line flags):
 | `RELAY_HOST` | `127.0.0.1` | Listen address; keep default for local-only use; set `0.0.0.0` for container/LAN deployments |
 | `RELAY_PORT` | `8081` | Listen port; `0` means a random port (the actual address is printed in the startup log) |
 | `RELAY_TARGET` | empty | Default upstream URL (absolute `http://`/`https://` URL, may include a path prefix such as `https://example.com/anki`); when empty, requests without a target return `400` |
-| `RELAY_ALLOWED_HOSTS` | empty (any http/https allowed) | Comma-separated upstream host allowlist, e.g. `sync.ankiweb.net,sync.example.com` or `127.0.0.1:27701`; matches `host` (including non-default port) or `hostname`; not in the allowlist returns `403` |
+| `RELAY_ALLOWED_HOSTS` | empty (any http/https allowed) | Comma-separated upstream host allowlist, e.g. `sync.ankiweb.net,sync26.ankiweb.net,sync.example.com` or `127.0.0.1:27701`; matches `host` (including non-default port) or `hostname` (exact match, no wildcards); not in the allowlist returns `403`. AnkiWeb may redirect a login to a numbered shard host (`sync26.ankiweb.net`, etc.), so with an allowlist include those shard hosts (or narrow it to `sync*.ankiweb.net` by other means / leave it empty) |
 | `RELAY_MAX_BODY_BYTES` | `268435456` (256MB) | Single request body byte limit; exceeding it returns `413`; `0` means unlimited |
 | `RELAY_UPSTREAM_TIMEOUT_MS` | `120000` | Upstream connect/response timeout (ms; triggers when the socket is idle); timeout returns `504`; `0` means unlimited |
 | `RELAY_INSECURE_TLS` | unset | Set to `1`/`true` to skip upstream HTTPS certificate verification (only for self-hosted sync servers with self-signed certificates/tests) |
@@ -167,9 +167,8 @@ curl -X POST http://127.0.0.1:8081/sync/hostKey ...
 ### 4.2 Responses
 
 - **Passed through as-is**: upstream status code, status message, response body (streaming pipe, unmodified and unbuffered), response headers
-  (`content-type`, `anki-original-size`, `location`, `content-disposition`, etc.).
-- **Redirects are not followed automatically**: upstream `308`/`301`/`302` etc. are returned to the client as-is with the `Location` header preserved;
-  the client (or browser) decides on subsequent requests.
+  (`content-type`, `anki-original-size`, `content-disposition`, etc.; `location` is rewritten as described below).
+- **Redirects are not followed automatically, but `307`/`308` `Location` values are rewritten to same-origin relay URLs**: the status code and body are returned to the client unchanged, while `Location` becomes `<relay mount>/t/<base64url(new target base)>/<path>`. This keeps the browser XHR on the relay origin instead of letting it follow an absolute cross-origin `Location` (which would bypass the relay and fail CORS). When `Location` is a bare server base (e.g. AnkiWeb's `https://sync26.ankiweb.net/` after `POST /sync/meta`), the original protocol path and query are preserved (`/t/<token26>/sync/meta?...`). The old-base → new-base mapping is cached in memory for 10 minutes (at most 64 entries) so later requests skip the extra redirect round trip; correctness does not depend on the cache. `301`/`302`/`303` are still returned with `Location` unchanged.
 - Upstream hop-by-hop response headers are dropped; upstream `Access-Control-*` headers are ignored and injected uniformly by the relay (to avoid duplicates).
 - **CORS injection** (all responses, including error responses):
 
@@ -198,7 +197,7 @@ curl -X POST http://127.0.0.1:8081/sync/hostKey ...
   | `200` | `GET/HEAD /health` (the relay's own health check JSON) |
   | `405` | Non-`GET/HEAD` access to `/health` |
 
-  Upstream business status codes (e.g. `403` for login failure, `400` for protocol errors, `308` redirects) are **passed through as-is**.
+  Upstream business status codes (e.g. `403` for login failure, `400` for protocol errors) are **passed through as-is**; `307`/`308` keep status/body, with `Location` rewritten to a same-origin relay URL.
 
 ### 4.3 Streaming and Disconnect Handling
 
@@ -262,7 +261,7 @@ Test coverage (all using Node built-in modules `node:test` / `node:assert`, no t
   - `RELAY_TARGET` default upstream and priority (`/t/` > `X-Anki-Target` > `RELAY_TARGET`), target with path prefix, target with trailing `/`;
   - Invalid token/target and missing target return `400` JSON + CORS;
   - `RELAY_ALLOWED_HOSTS` allowlist (rejected `403`, matched `200`);
-  - Upstream `308` redirect returned as-is (`Location` preserved, not followed);
+  - Upstream `308` redirect not followed; `Location` rewritten to a same-origin relay URL (`/t/<new base>/<same protocol path + query>`), with the new server base cached for later requests;
   - Upstream unreachable `502`, upstream timeout `504` (both with CORS);
   - `RELAY_MAX_BODY_BYTES` over-limit `413` (both `content-length` and chunked);
   - Client mid-request disconnect does not crash the relay;
@@ -356,4 +355,4 @@ curl -i -X OPTIONS "http://127.0.0.1:8081/t/$TOKEN/sync/hostKey"   -H 'Origin: h
 | Browser reports a CORS error | Confirm you are accessing the relay address; the relay injects CORS headers on all responses, and preflight should be `204` |
 | Browser reports Mixed Content | An HTTPS page accessed an `http://` relay; give the relay an HTTPS reverse proxy or use a local HTTP debug page |
 | Upstream uses a self-signed HTTPS certificate and errors | In test environments temporarily use `RELAY_INSECURE_TLS=1`; in production trust its CA |
-| Upstream 308/301 not followed | By design the relay does not follow redirects and returns `Location` as-is; the client/browser handles `Location` |
+| Upstream 307/308 redirect | Relay does not follow it server-side; `Location` is rewritten to a same-origin `/t/<new base>/<path>` so the browser follows it through the relay. With `RELAY_ALLOWED_HOSTS` set, include the redirected shard host (e.g. `sync26.ankiweb.net`) or the follow-up request gets `403 target-not-allowed` |
