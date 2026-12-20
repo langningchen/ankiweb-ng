@@ -9,6 +9,9 @@
  *    progress/status, server message, errors, full-sync conflict prompt (with
  *    the official conflict explanation wording) and 立即同步/取消/注销 actions.
  *  - Full-sync prompt: 上传/下载/取消, aligned with sync-conflict-explanation2.
+ *  - Server view: 560px wide; connection-mode radios and direct warnings are
+ *    laid out on single rows; a fixed min-height keeps relay/direct from
+ *    shifting the dialog when toggling modes.
  *
  * All user-visible Chinese literals are auto-wrapped for i18n by the Vite
  * plugin; English copy lives in src/i18n/dict/en-US/sync.json.
@@ -586,19 +589,21 @@ export function SyncDialog({
       </div>
       {mode === "direct" ? (
         <div className="sync-direct" data-testid="sync-direct-hint">
-          <div className="sync-hint sync-hint--warning">
-            需目标允许跨域（CORS）。
+          <div className="sync-direct__hints">
+            <div className="sync-hint sync-hint--warning">
+              需目标允许跨域（CORS）。
+            </div>
+            {directMixedRisk ? (
+              <div className="sync-hint sync-hint--warning" data-testid="sync-direct-mixed-warning">
+                HTTPS 页面不能直连 HTTP 目标。
+              </div>
+            ) : null}
+            {directAnkiWeb ? (
+              <div className="sync-hint sync-hint--warning" data-testid="sync-direct-ankiweb-warning">
+                AnkiWeb 不支持浏览器直连。
+              </div>
+            ) : null}
           </div>
-          {directMixedRisk ? (
-            <div className="sync-hint sync-hint--warning" data-testid="sync-direct-mixed-warning">
-              HTTPS 页面不能直连 HTTP 目标。
-            </div>
-          ) : null}
-          {directAnkiWeb ? (
-            <div className="sync-hint sync-hint--warning" data-testid="sync-direct-ankiweb-warning">
-              AnkiWeb 不支持浏览器直连。
-            </div>
-          ) : null}
           <div className="sync-direct__test">
             <Button
               size="sm"
@@ -781,7 +786,7 @@ export function SyncDialog({
     </>
   );
 
-  const dialogWidth = showServers ? 420 : !account ? 280 : 400;
+  const dialogWidth = showServers ? 560 : !account ? 280 : 400;
   return (
     <Dialog
       open={open}

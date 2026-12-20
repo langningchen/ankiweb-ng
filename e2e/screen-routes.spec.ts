@@ -255,6 +255,11 @@ test.describe("screen routes and responsive dialog sizes (real core)", () => {
         await expect(page.getByTestId("sync-target-url")).toBeVisible();
         await expect(page.getByTestId("sync-direct-hint")).toHaveCount(0);
         await expect(page.getByTestId("sync-direct-test")).toHaveCount(0);
+        // Connection-mode radios stay on one row; record the relay dialog size.
+        const modeTops = await page.locator(".sync-mode__option").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+        expect(new Set(modeTops).size).toBe(1);
+        const relayBox = await sync.boundingBox();
+        expect(relayBox).not.toBeNull();
         // Custom server view copy stays very short (no long hint paragraphs).
         const relayCopy = await page.getByTestId("sync-servers-view").innerText();
         expect(relayCopy).not.toContain("不存储");
@@ -272,6 +277,15 @@ test.describe("screen routes and responsive dialog sizes (real core)", () => {
         expect(directCopy).not.toContain("Access-Control-Expose-Headers");
         expect(directCopy).not.toContain("面向专业人员");
         expect(directCopy.length).toBeLessThan(170);
+        // Direct warnings (CORS + AnkiWeb) share one row, and switching modes keeps
+        // the dialog at exactly the same size/position (no layout shift).
+        const warningTops = await page.locator(".sync-direct__hints .sync-hint").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+        expect(warningTops.length).toBeGreaterThanOrEqual(2);
+        expect(new Set(warningTops).size).toBe(1);
+        const directBox = await sync.boundingBox();
+        expect(directBox).not.toBeNull();
+        expect(Math.round(directBox!.width)).toBe(Math.round(relayBox!.width));
+        expect(Math.round(directBox!.height)).toBe(Math.round(relayBox!.height));
         // Switch back to relay: relay-server input returns and the direct section is gone.
         await page.getByTestId("sync-mode-relay").evaluate((el) => (el as HTMLElement).click());
         await expect(page.getByTestId("sync-mode-relay")).toBeChecked({ timeout: 10_000 });

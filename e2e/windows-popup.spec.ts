@@ -199,4 +199,21 @@ test.describe("browser windows (popup) for add / browse / stats / deck options",
         expect(new URL(page.url()).searchParams.get("popup")).toBeNull();
         tracker.expectClean();
     });
+
+    test("fullscreen + b opens Browse in-page and stays fullscreen (no popup)", async ({ page, context }) => {
+        const tracker = trackErrors(page);
+        await gotoApp(page, "/");
+        await page.keyboard.press("F11");
+        await expect(page.getByTestId("app-root")).toHaveClass(/is-fullscreen/);
+        await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+
+        await page.keyboard.press("b");
+        await expect(page.getByTestId("window-browse")).toBeVisible({ timeout: 20_000 });
+        // A fullscreen page may not own a second browser window (Chrome exits
+        // fullscreen when a popup opens); the screen is rendered in-page instead.
+        await expect(page.getByTestId("app-root")).toHaveClass(/is-fullscreen/);
+        expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+        expect(context.pages().length).toBe(1);
+        tracker.expectClean();
+    });
 });

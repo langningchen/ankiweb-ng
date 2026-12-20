@@ -409,7 +409,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
         // Default behaviour for UI actions: a real browser window (popup) that
         // shares the collection core. Deep links / window.__ankiUi.navigate pass
         // options.inApp; ?windows=inapp & friends force the in-page stack.
-        if (!options.inApp && !isInAppMode()) {
+        // While the app is in JS fullscreen, opening a browser popup would make
+        // Chrome exit fullscreen (a fullscreen page may not own a second window),
+        // so fullscreen actions reuse the in-page ScreenLayer and keep fullscreen.
+        const fullscreenActive =
+            state.fullscreen || (typeof document !== "undefined" && document.fullscreenElement !== null);
+        if (!options.inApp && !isInAppMode() && !fullscreenActive) {
             let url = screenPath(kind, effectiveParams, { popup: true });
             // Keep the demo runtime flag for ?mock sessions (no effect in production).
             try {

@@ -184,7 +184,7 @@ All copy has English versions in `src/i18n/dict/en-US/sync.json` (89 entries in 
 **Positioning**: bypasses the forward server/Cloudflare (no Worker/relay); the browser (the wasm core's Worker sync XHR) sends Anki sync protocol requests directly to the "sync server". Suitable for technical users who can handle CORS/HTTPS themselves, for troubleshooting local-network/local HTTP deployments, or for scenarios where the collection and hkey should not pass through a third-party relay. The default remains server forwarding; legacy accounts migrate to relay; users must explicitly select "Client direct connection (advanced)" in "Server...".
 
 **Entry points and testids ("Server..." view of the login dialog only, `SyncDialog`)**:
-- `sync-servers-view` adds `data-mode="relay"|"direct"`; the `sync-direct-hint` block is rendered only in direct mode.
+- `sync-servers-view` adds `data-mode="relay"|"direct"`; the `sync-direct-hint` block is rendered only in direct mode. The server dialog is 560px wide; the connection-mode radios and the direct warning hints (CORS / mixed content / AnkiWeb) are on single rows, and `.sync-servers` has a fixed min-height so switching modes causes no dialog resize/layout shift.
 - Connection-mode radio group (radiogroup `sync-connection-mode`): `sync-mode-relay` "Forward via server (default)" / `sync-mode-direct` "Client direct connection (advanced)". Default relay; switching clears errors and direct-test results.
 - relay mode: `sync-relay-url`, `sync-target-url`, buttons/behavior unchanged; hints are one short line each (“只填协议、主机和端口。” / “默认 AnkiWeb；也可填自建地址。”).
 - direct mode: hides `sync-relay-url` (retaining its value for switching back to relay), keeps `sync-target-url` (target may be HTTP/HTTPS; only target format is validated); shows:
@@ -278,7 +278,7 @@ Fields: `classifySyncError(err, "login"|"sync"|"media", { mode?: "relay"|"direct
 - `sync-login-view`, `sync-username` (autofocus), `sync-password`, `sync-login` ("OK", green check, `.is-default`; while logging in "Logging in..."), `sync-dialog-close` ("Cancel" red X); Enter submits; Esc closes.
 - Help text: `You need a free account to sync your collection. Please ` + link "Sign up" (`https://ankiweb.net/account/signup`, new tab) + `, then log in below.`; title "Account required" 24px bold.
 - `sync-error`: validation/login/relay/auth errors show below the help text; cleared on edit; field values are kept.
-- Top-right "Server..." (`sync-servers-open`) → `sync-servers-view`: `sync-relay-url`, `sync-target-url`, help text, "Restore default addresses" `sync-reset-endpoints`, "Back" `sync-servers-back` (420 wide).
+- Top-right "Server..." (`sync-servers-open`) → `sync-servers-view`: `sync-relay-url`, `sync-target-url`, help text, "Restore default addresses" `sync-reset-endpoints`, "Back" `sync-servers-back` (560 wide; single-row radios/hints, fixed min-height so relay/direct do not shift the dialog).
 - Login success: the overlay closes automatically and starts syncing immediately (when `SyncDialog` is opened manually, `autoSyncOnLogin=true` by default continues syncing inside the dialog).
 
 ### 8.2 Overlay Dialogs (`<SyncOverlay/>`)

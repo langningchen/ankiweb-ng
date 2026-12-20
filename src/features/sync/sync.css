@@ -200,6 +200,8 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    /* Fixed reserve height so switching relay/direct does not resize the dialog. */
+    min-height: 200px;
 }
 
 .sync-servers__intro {
@@ -239,7 +241,7 @@
 /* ---- 连接方式（服务器转发 / 客户端直连，高级） --------------------------- */
 .sync-mode {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 6px 14px;
     margin-bottom: 10px;
@@ -268,8 +270,31 @@
 .sync-direct {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     margin-top: 10px;
+}
+
+.sync-direct__hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+}
+
+.sync-direct__hints .sync-hint {
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .sync-mode {
+        flex-wrap: wrap;
+    }
+
+    .sync-direct__hints .sync-hint {
+        white-space: normal;
+    }
 }
 
 .sync-direct__test {
