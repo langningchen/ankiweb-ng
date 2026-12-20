@@ -40,11 +40,18 @@ test("cold start: loading splash -> main window, real core, 0 studied today, no 
     expect(bootLog.indexOf("splash")).toBeLessThan(bootLog.indexOf("main"));
 
     // Real core state: default profile opened, idle, initialized.
-    const state = await page.evaluate(() => {
-        const anki = (window as unknown as { __anki: { getState: () => unknown } }).__anki;
-        return anki.getState();
-    });
-    expect(state).toMatchObject({ initialized: true, profileId: "default", busy: false });
+    // Re-read the core state with a poll: a background RPC (e.g. a focus/refreshAll
+    // triggered after boot) can briefly set busy=true right after waitForCore's idle
+    // snapshot, so wait for busy to settle instead of asserting a bare re-read.
+    await expect
+        .poll(
+            async () => {
+                const state = await page.evaluate(() => (window as unknown as { __anki: { getState: () => unknown } }).__anki.getState());
+                return state;
+            },
+            { timeout: 10_000 },
+        )
+        .toMatchObject({ initialized: true, profileId: "default", busy: false });
 
     // The fresh real collection has only the built-in deck with zero counts.
     await expect(page.getByTestId("deck-row-1")).toBeVisible();
