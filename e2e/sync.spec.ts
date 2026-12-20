@@ -149,10 +149,13 @@ async function settleSync(page: Page, choice: "upload" | "download", timeoutMs =
         const snap = await status.evaluate((el) => ({
             phase: el.getAttribute("data-phase"),
             text: el.textContent ?? "",
+            mediaSyncing: el.getAttribute("data-media-syncing"),
             done: (window as unknown as { __qaSyncDone?: number }).__qaSyncDone ?? 0,
         }));
         if (snap.phase === "error") throw new Error("sync error: " + snap.text);
-        if (snap.done > 0 && snap.phase === "done" && /同步完成/.test(snap.text)) return;
+        // Collection sync finishes first; media sync continues in the background
+        // (toolbar spinner) and must settle before the next sync is triggered.
+        if (snap.done > 0 && snap.phase === "done" && /同步完成/.test(snap.text) && snap.mediaSyncing === null) return;
         await page.waitForTimeout(100);
     }
     throw new Error(
@@ -278,10 +281,32 @@ test.describe("sync via relay and local upstream fixture", () => {
 
             await openSync(a.page);
             await fillLoginForm(a.page, "test", "wrong-password");
+            // Hold the login preflight so the login-phase UI can be inspected:
+            // the login dialog is modal on its own and the centred sync progress
+            // card must not appear behind it (no overlapping windows).
+            let releaseLogin: (() => void) | null = null;
+            let loginHeld = false;
+            const loginHold = new Promise<void>((resolve) => {
+                releaseLogin = resolve;
+            });
+            const loginRoute = "**/t/**/health";
+            await a.page.route(loginRoute, async (route) => {
+                if (!loginHeld) {
+                    loginHeld = true;
+                    await loginHold;
+                }
+                await route.continue();
+            });
             await a.page.getByTestId("sync-login").click();
+            await expect(syncStatus(a.page)).toHaveAttribute("data-phase", "login");
+            await expect(a.page.getByTestId("dialog-sync")).toBeVisible();
+            await expect(a.page.getByTestId("sync-status-layer")).not.toHaveClass(/is-blocking/);
+            await expect(syncStatus(a.page)).toBeHidden();
+            releaseLogin!();
             const syncError = a.page.getByTestId("sync-error");
             await expect(syncError).toBeVisible({ timeout: 30_000 });
             await expect(syncError).toContainText("用户名或密码错误");
+            await a.page.unroute(loginRoute);
             // Still on the login form, and no account was stored.
             await expect(a.page.getByTestId("sync-username")).toBeVisible();
             await expect(a.page.getByTestId("sync-now")).toHaveCount(0);

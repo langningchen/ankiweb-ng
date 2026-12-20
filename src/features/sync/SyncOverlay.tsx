@@ -201,7 +201,7 @@ export function SyncOverlay({ client }: SyncOverlayProps) {
 
   // media-log
   const entries = runtime.mediaLog;
-  const canAbort = runtime.syncing && runtime.phase === "media";
+  const canAbort = runtime.mediaSyncing || (runtime.syncing && runtime.phase === "media");
   return (
     <Dialog
       open

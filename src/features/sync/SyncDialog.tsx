@@ -224,7 +224,7 @@ export function SyncDialog({
     };
   }, []);
 
-  const busy = pending !== null || runtime.syncing || runtime.busy;
+  const busy = pending !== null || runtime.syncing || runtime.mediaSyncing || runtime.busy;
 
   const notifySynced = useCallback(async (result: SyncResult): Promise<void> => {
     if (result.status !== "synced" && result.status !== "no-changes") return;

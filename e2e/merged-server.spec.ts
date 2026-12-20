@@ -147,10 +147,11 @@ async function settleSync(page: Page, choice: "upload" | "download", timeoutMs =
         const snap = await status.evaluate((el) => ({
             phase: el.getAttribute("data-phase"),
             text: el.textContent ?? "",
+            mediaSyncing: el.getAttribute("data-media-syncing"),
             done: (window as unknown as { __qaSyncDone?: number }).__qaSyncDone ?? 0,
         }));
         if (snap.phase === "error") throw new Error("sync error: " + snap.text);
-        if (snap.done > 0 && snap.phase === "done" && /同步完成/.test(snap.text)) return;
+        if (snap.done > 0 && snap.phase === "done" && /同步完成/.test(snap.text) && snap.mediaSyncing === null) return;
         await page.waitForTimeout(100);
     }
     throw new Error(

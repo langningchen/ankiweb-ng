@@ -1081,6 +1081,11 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void
   assert.ok(predicate(), "condition not met in time");
 }
 
+async function waitForMediaIdle(timeoutMs = 2000): Promise<void> {
+  await waitFor(() => !controller.getSyncRuntimeState().mediaSyncing, timeoutMs);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 function primeNormalSync(): void {
   mock.on("SyncCollection", () => ({ required: "NORMAL_SYNC", hostNumber: 2 }));
   mock.on("SyncMedia", () => ({}));
@@ -1140,6 +1145,7 @@ test("syncAction without an account opens the login overlay and syncs after logi
   const events2: any[] = [];
   const unsub2 = controller.subscribeSyncEvents((e: any) => events2.push(e));
   await controller.handleLoginOverlaySuccess();
+  await waitForMediaIdle();
   unsub2();
   assert.equal(overlay.getSyncOverlayState().kind, "none");
   assert.deepEqual(
@@ -1186,6 +1192,7 @@ test("syncAction with an account starts in the background, shows server messages
   // A populated dialog does not additionally open the message dialog.
   controller.dismissSyncOverlay();
   assert.equal(overlay.getSyncOverlayState().kind, "none");
+  await waitForMediaIdle();
 });
 
 test("syncAction FULL_SYNC shows the conflict overlay and resolves upload / cancel", async () => {
@@ -1205,6 +1212,7 @@ test("syncAction FULL_SYNC shows the conflict overlay and resolves upload / canc
   assert.equal(controller.getToolbarSyncState("p1").status, "syncing");
   controller.resolveFullSyncChoice("upload");
   const result = await p;
+  await waitForMediaIdle();
   assert.equal(result?.status, "synced");
   assert.equal(overlay.getSyncOverlayState().kind, "none");
   const full = mock.calls.find((c: any) => c.method === "FullUploadOrDownload");
@@ -1256,6 +1264,7 @@ test("FULL_DOWNLOAD / FULL_UPLOAD confirmations via the overlay", async () => {
   assert.ok(!mock.methods().includes("FullUploadOrDownload"));
   controller.resolveFullSyncConfirm(true);
   assert.equal((await p)?.status, "synced");
+  await waitForMediaIdle();
   assert.equal(mock.calls.find((c: any) => c.method === "FullUploadOrDownload")?.request.upload, false);
   assert.equal(controller.getSyncRuntimeState().fullSyncChoice, "download");
   assert.deepEqual(mock.lifecycle, ["close", "open:p1"]);
@@ -1283,6 +1292,7 @@ test("FULL_DOWNLOAD / FULL_UPLOAD confirmations via the overlay", async () => {
   await waitFor(() => overlay.getSyncOverlayState().kind === "full-confirm");
   controller.resolveFullSyncConfirm(true);
   assert.equal((await p3)?.status, "synced");
+  await waitForMediaIdle();
   assert.equal(mock.calls.find((c: any) => c.method === "FullUploadOrDownload")?.request.upload, true);
 });
 
@@ -1334,6 +1344,7 @@ test("autoSyncOnOpen respects prefs and runs at most once; autoSyncOnClose cance
   await controller.autoSyncOnOpen({ client: mock, profileId: "p1", force: true });
   assert.ok(mock.methods().includes("SyncCollection"));
   assert.equal(controller.getSyncRuntimeState().phase, "done");
+  await waitForMediaIdle();
   const count = mock.calls.length;
   await controller.autoSyncOnOpen({ client: mock, profileId: "p1" });
   assert.equal(mock.calls.length, count);
@@ -1399,6 +1410,50 @@ test("media sync fills the media log and progress; openMediaLog / closeMediaLog 
   controller.openMediaLog();
   controller.closeMediaLog();
   assert.equal(overlay.getSyncOverlayState().kind, "none");
+});
+
+test("background media sync: collection completes first, media continues in background, second click opens the media log", async () => {
+  await seedAccount();
+  mock.on("SyncCollection", () => ({ required: "NORMAL_SYNC", hostNumber: 2 }));
+  let releaseMedia: (() => void) | null = null;
+  mock.on("SyncMedia", () => new Promise((resolve) => {
+    releaseMedia = () => resolve({});
+  }));
+  mock.on("MediaSyncStatus", () => ({ active: false, progress: { checked: "2", added: "1", removed: "0" } }));
+  const events: any[] = [];
+  const unsub = controller.subscribeSyncEvents((e: any) => events.push(e));
+  const result = await controller.syncAction({ client: mock, profileId: "p1" });
+  unsub();
+  assert.equal(result?.status, "synced");
+  assert.equal(result?.message, "同步完成。");
+  assert.deepEqual(result?.media, { synced: false, background: true });
+  assert.deepEqual(events.map((e) => e.type), ["started", "synced"]);
+  const running = controller.getSyncRuntimeState();
+  assert.equal(running.phase, "done");
+  assert.equal(running.syncing, false);
+  assert.equal(running.mediaSyncing, true);
+  assert.equal(running.lastResult.message, "同步完成。");
+  assert.equal(controller.getToolbarSyncState("p1").status, "syncing");
+  assert.deepEqual(mock.methods(), ["SyncCollection", "SyncMedia"]);
+
+  // While background media is running, a second Sync click opens the media
+  // log instead of starting another sync run (desktop MediaSyncer semantics).
+  assert.equal(await controller.syncAction({ client: mock, profileId: "p1" }), null);
+  assert.equal(overlay.getSyncOverlayState().kind, "media-log");
+  controller.dismissSyncOverlay();
+  assert.equal(mock.methods().filter((m: string) => m === "SyncCollection").length, 1);
+
+  releaseMedia!();
+  await waitForMediaIdle();
+  const done = controller.getSyncRuntimeState();
+  assert.equal(done.mediaSyncing, false);
+  assert.equal(done.phase, "done");
+  assert.equal(done.lastResult.media?.synced, true);
+  assert.equal(done.lastResult.media?.background, true);
+  assert.deepEqual(done.lastResult.media?.progress, { checked: "2", added: "1", removed: "0" });
+  assert.equal(done.media.checked, "2");
+  assert.ok(done.mediaLog.some((e: any) => e.text === "媒体同步完成。"));
+  assert.equal(controller.getToolbarSyncState("p1").status, "idle");
 });
 
 test("syncAction uses the syncMedia preference; syncNow without confirm handlers still executes FULL_DOWNLOAD", async () => {

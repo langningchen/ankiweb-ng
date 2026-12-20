@@ -107,6 +107,7 @@ const INITIAL_RUNTIME: SyncRuntimeState = {
   mediaLog: [],
   busy: false,
   syncing: false,
+  mediaSyncing: false,
   lastResult: null,
 };
 
@@ -156,6 +157,132 @@ interface ActiveRun {
 
 let activeRun: ActiveRun | null = null;
 let loginInFlight = false;
+
+/**
+ * Background media sync (desktop Anki MediaSyncer flow).
+ *
+ * The collection/full sync already completed and its modal closed; this task
+ * keeps `activeRun` occupied until media finishes so a second Sync click opens
+ * the media log instead of starting another run. `runtime.mediaSyncing` keeps
+ * the toolbar sync spinner active while `phase` remains `"done"` and the main
+ * window stays interactive. On wasm, `SyncMedia` blocks the core worker until
+ * it completes (WASI preview1 has no threads); the page UI itself is not
+ * blocked by a modal any more, mirroring the original desktop behaviour as
+ * closely as the single-threaded wasm runtime allows.
+ */
+async function runBackgroundMediaTask(args: {
+  run: ActiveRun;
+  client: SyncRpcClient;
+  auth: SyncAuth;
+  options: SyncNowOptions;
+  result: SyncResult;
+}): Promise<void> {
+  const { run, client, auth, options, result } = args;
+  run.phase = "media";
+  const outcome: SyncMediaOutcome = { synced: false, background: true };
+  const logMedia = (text: string): void => {
+    setRuntime({ mediaLog: appendMediaLog(runtimeState.mediaLog, text) });
+  };
+  const pollMs = Math.max(10, options.mediaPollIntervalMs ?? 300);
+  const timeoutMs = Math.max(100, options.mediaTimeoutMs ?? 120_000);
+  let finalMessage = result.message ?? "同步完成。";
+  logMedia("媒体同步开始…");
+  setRuntime({ mediaSyncing: true, media: null, progress: { text: "媒体同步开始…" }, detail: "媒体同步开始…" });
+  try {
+    try {
+      // On wasm this blocks the core worker until media sync finishes; on
+      // desktop-like runtimes it starts the core's background task and returns.
+      await rpc(client, "SyncMedia", auth);
+    } catch (err) {
+      if (run.cancelled) {
+        outcome.cancelled = true;
+        outcome.error = "媒体同步已中止。";
+      } else {
+        const failure = mediaFailureText(err, connectionModeOf(runtimeState.account));
+        outcome.error = failure.error;
+        outcome.cancelled = failure.interrupted;
+      }
+      logMedia(outcome.error);
+      return;
+    }
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      if (run.cancelled) {
+        outcome.cancelled = true;
+        outcome.error = "媒体同步已中止。";
+        logMedia(outcome.error);
+        try {
+          await rpc(client, "AbortMediaSync", {});
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      let status: MediaSyncStatusResponse;
+      try {
+        status = (await rpc<MediaSyncStatusResponse>(client, "MediaSyncStatus", {})) ?? { active: false };
+      } catch (err) {
+        if (run.cancelled) {
+          outcome.cancelled = true;
+          outcome.error = "媒体同步已中止。";
+        } else {
+          const failure = mediaFailureText(err, connectionModeOf(runtimeState.account));
+          outcome.error = failure.error;
+          outcome.cancelled = failure.interrupted;
+        }
+        logMedia(outcome.error);
+        return;
+      }
+      const progress = normalizeMediaProgress(status.progress);
+      if (progress) {
+        outcome.progress = progress;
+        logMedia(formatMediaLogProgress(progress));
+        setRuntime({ media: progress, progress: { text: formatMediaProgressText(progress) } });
+      }
+      if (!status.active) {
+        outcome.synced = true;
+        logMedia("媒体同步完成。");
+        return;
+      }
+      if (Date.now() >= deadline) {
+        outcome.error = "媒体同步超时，已跳过；集合数据已同步。";
+        logMedia(outcome.error);
+        try {
+          await rpc(client, "AbortMediaSync", {});
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      await sleep(pollMs);
+    }
+  } finally {
+    const previous = runtimeState.lastResult ?? result;
+    const mediaError = outcome.error && !outcome.cancelled ? outcome.error : undefined;
+    if (mediaError) finalMessage = "同步完成；媒体同步未完成。";
+    const updated: SyncResult = {
+      ...previous,
+      media: outcome,
+      ...(mediaError ? { message: finalMessage } : {}),
+    };
+    setRuntime({
+      mediaSyncing: false,
+      media: outcome.progress ?? runtimeState.media,
+      progress: null,
+      detail: null,
+      lastResult: updated,
+      ...(mediaError ? { message: finalMessage } : {}),
+    });
+    if (mediaError) {
+      try {
+        if (typeof window !== "undefined") window.__ankiUi?.notify?.(mediaError, "error");
+      } catch {
+        // Best-effort non-modal warning.
+      }
+    }
+    if (activeRun === run) activeRun = null;
+  }
+}
 
 /* Global sync events (host refresh / notifications). */
 const syncEventListeners = new Set<SyncEventListener>();
@@ -338,7 +465,7 @@ export async function login(options: SyncLoginOptions): Promise<SyncLoginResult>
   const profileId = options.profileId ?? getProfileId(client);
   if (!profileId) {
     const error = "尚未打开用户配置，无法登录同步账户。";
-    setRuntime({ phase: "error", message: error, error, errorDetail: null, errorKind: "NO_PROFILE", busy: false, syncing: false, fullSyncRequired: false });
+    setRuntime({ phase: "error", message: error, error, errorDetail: null, errorKind: "NO_PROFILE", busy: false, syncing: false, mediaSyncing: false, fullSyncRequired: false });
     return { ok: false, error, errorKind: "NO_PROFILE" };
   }
 
@@ -359,6 +486,7 @@ export async function login(options: SyncLoginOptions): Promise<SyncLoginResult>
       fullSyncRequired: false,
       busy: false,
       syncing: false,
+      mediaSyncing: false,
     });
     return { ok: false, error, errorKind };
   };
@@ -412,6 +540,7 @@ export async function login(options: SyncLoginOptions): Promise<SyncLoginResult>
     progress: null,
     busy: true,
     syncing: true,
+    mediaSyncing: false,
     lastResult: null,
   });
 
@@ -479,6 +608,7 @@ export async function login(options: SyncLoginOptions): Promise<SyncLoginResult>
       progress: null,
       busy: false,
       syncing: false,
+      mediaSyncing: false,
     });
     return { ok: true, account: saved };
   } catch (err) {
@@ -500,6 +630,7 @@ export async function login(options: SyncLoginOptions): Promise<SyncLoginResult>
       progress: null,
       busy: false,
       syncing: false,
+      mediaSyncing: false,
     });
     return { ok: false, error: info.title, errorKind: info.kind, errorDetail: info.detail ?? undefined };
   } finally {
@@ -533,6 +664,7 @@ export function logout(profileId?: string): void {
     progress: null,
     busy: false,
     syncing: false,
+    mediaSyncing: false,
     lastResult: null,
   });
 }
@@ -604,14 +736,14 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
   if (!profileId) {
     const error = "尚未打开用户配置，无法同步。";
     const result: SyncResult = { status: "error", error, errorKind: "NO_PROFILE", account: null };
-    setRuntime({ phase: "error", message: error, detail: null, media: null, serverMessage: null, error, errorDetail: null, errorKind: "NO_PROFILE", fullSyncRequired: false, busy: false, syncing: false, lastResult: result });
+    setRuntime({ phase: "error", message: error, detail: null, media: null, serverMessage: null, error, errorDetail: null, errorKind: "NO_PROFILE", fullSyncRequired: false, busy: false, syncing: false, mediaSyncing: false, lastResult: result });
     return result;
   }
   const storedAccount = getSyncAccount(profileId);
   if (!storedAccount) {
     const error = "尚未登录同步账户，请先登录。";
     const result: SyncResult = { status: "error", error, errorKind: "NOT_LOGGED_IN", account: null };
-    setRuntime({ profileId, account: null, phase: "error", message: error, detail: null, media: null, serverMessage: null, error, errorDetail: null, errorKind: "NOT_LOGGED_IN", fullSyncRequired: false, busy: false, syncing: false, lastResult: result });
+    setRuntime({ profileId, account: null, phase: "error", message: error, detail: null, media: null, serverMessage: null, error, errorDetail: null, errorKind: "NOT_LOGGED_IN", fullSyncRequired: false, busy: false, syncing: false, mediaSyncing: false, lastResult: result });
     return result;
   }
   let account: SyncAccount = storedAccount;
@@ -629,6 +761,8 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
   let fullSync = false;
   let reopened = false;
   let mediaOutcome: SyncMediaOutcome = { synced: false, skipped: true };
+  const backgroundRun = options.backgroundMedia === true;
+  let mediaHandedOff = false;
 
   setRuntime({
     profileId,
@@ -648,6 +782,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
     mediaLog: [],
     busy: true,
     syncing: true,
+    mediaSyncing: false,
     lastResult: null,
   });
   emitSyncEvent({ type: "started", source });
@@ -721,6 +856,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
       progress: null,
       busy: false,
       syncing: false,
+      mediaSyncing: false,
       lastResult: result,
     });
     emitProgress(options, { phase: "cancelled", message: "同步已取消。" });
@@ -760,6 +896,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
       progress: null,
       busy: false,
       syncing: false,
+      mediaSyncing: false,
       lastResult: result,
     });
     emitProgress(options, { phase: "error", message: info.title, ...(info.detail ? { detail: info.detail } : {}) });
@@ -921,6 +1058,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
           progress: null,
           busy: false,
           syncing: false,
+          mediaSyncing: false,
           lastResult: result,
         });
         emitProgress(options, { phase: "full-choice", message: "需要完整同步。" });
@@ -976,7 +1114,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
         return finishError(err);
       }
       savePatch({ lastSyncAt: Date.now(), ...(hostNumber !== undefined ? { hostNumber } : {}) });
-      if (syncMedia && !run.cancelled) {
+      if (!backgroundRun && syncMedia && !run.cancelled) {
         mediaOutcome = await runMedia();
       }
       if (reopenAfterFullSync) {
@@ -994,14 +1132,17 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
       // after the call, not whether changes were transferred), so a NO_CHANGES
       // response does not mean "nothing changed" — report a plain completion.
       savePatch({ lastSyncAt: Date.now(), ...(hostNumber !== undefined ? { hostNumber } : {}) });
-      if (syncMedia && !run.cancelled) {
+      if (!backgroundRun && syncMedia && !run.cancelled) {
         mediaOutcome = await runMedia();
       }
     }
 
     // 4) Success.
+    const backgroundMedia = backgroundRun && syncMedia && !run.cancelled;
     let message: string;
-    if (mediaOutcome.error) {
+    if (backgroundMedia) {
+      message = "同步完成。";
+    } else if (mediaOutcome.error) {
       message = "同步完成；媒体同步未完成。";
     } else {
       message = "同步完成。";
@@ -1011,7 +1152,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
       fullSync,
       message,
       ...(serverMessage ? { serverMessage } : {}),
-      media: mediaOutcome,
+      media: backgroundMedia ? { synced: false, background: true } : mediaOutcome,
       account,
       ...(hostNumber !== undefined ? { hostNumber } : {}),
       ...(reopened ? { reopened: true } : {}),
@@ -1022,7 +1163,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
       phase: "done",
       message,
       detail: null,
-      media: mediaOutcome.progress ?? null,
+      media: backgroundMedia ? null : (mediaOutcome.progress ?? null),
       error: null,
       errorDetail: null,
       errorKind: null,
@@ -1031,16 +1172,21 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<SyncResult>
       progress: null,
       busy: false,
       syncing: false,
+      mediaSyncing: backgroundMedia,
       lastResult: result,
     });
     emitProgress(options, { phase: "done", message });
     emitSyncEvent({ type: "synced", source, result });
+    if (backgroundMedia) {
+      mediaHandedOff = true;
+      void runBackgroundMediaTask({ run, client, auth, options, result });
+    }
     return result;
   } catch (err) {
     // Unexpected failure (e.g. a bug or a non-Error rejection).
     return finishError(err);
   } finally {
-    if (activeRun === run) activeRun = null;
+    if (!mediaHandedOff && activeRun === run) activeRun = null;
   }
 }
 
@@ -1264,6 +1410,7 @@ async function runGlobalSync(
   try {
     result = await syncNow({
       syncMedia: options.syncMedia ?? getSyncPrefs().syncMedia,
+      backgroundMedia: options.backgroundMedia ?? true,
       profileId: ctx.profileId,
       client: ctx.client,
       source,
@@ -1343,12 +1490,13 @@ export async function syncAction(options: SyncActionOptions = {}): Promise<SyncR
       progress: null,
       busy: false,
       syncing: false,
+      mediaSyncing: false,
       lastResult: result,
     });
     return result;
   }
   if (activeRun) {
-    if (runtimeState.phase === "media" && runtimeState.syncing) openMediaLog();
+    if (runtimeState.mediaSyncing) openMediaLog();
     return null;
   }
   if (loginInFlight) return null;
@@ -1531,7 +1679,7 @@ export function getToolbarSyncState(profileId?: string | null): ToolbarSyncState
   const sameProfile = runtimeState.profileId === pid || pid === null;
   const account = stored ?? (sameProfile ? runtimeState.account : null);
   const accountName = account?.username;
-  if (sameProfile && runtimeState.syncing) {
+  if (sameProfile && (runtimeState.syncing || runtimeState.mediaSyncing)) {
     return { status: "syncing", ...(accountName ? { account: accountName } : {}) };
   }
   if (sameProfile && runtimeState.phase === "error") {

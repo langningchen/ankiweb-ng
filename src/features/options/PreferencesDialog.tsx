@@ -1006,7 +1006,7 @@ function SyncTab({
         if (accountRelay) setRelayUrl(accountRelay);
     }, [accountUsername, accountRelay]);
 
-    const busy = pending !== null || runtime.busy || runtime.syncing;
+    const busy = pending !== null || runtime.busy || runtime.syncing || runtime.mediaSyncing;
     const errorMessage = localError ?? runtime.error;
 
     const handleLogin = async () => {
@@ -1055,7 +1055,7 @@ function SyncTab({
         setLocalMessage(null);
         setPending("sync");
         try {
-            const result = await syncNow({ syncMedia: syncPrefs.syncMedia });
+            const result = await syncNow({ syncMedia: syncPrefs.syncMedia, backgroundMedia: true });
             if (result.status === "synced" || result.status === "no-changes") {
                 setLocalMessage(result.message ?? (result.status === "synced" ? "同步完成。" : "无更改需要同步。"));
                 refreshSyncAccount();
@@ -1144,10 +1144,10 @@ function SyncTab({
                             <span className="opts-sync-account__label">上次同步</span>
                             <span>{lastSyncText}</span>
                         </div>
-                        {runtime.syncing || runtime.message ? (
+                        {runtime.syncing || runtime.mediaSyncing || runtime.message ? (
                             <div className="opts-sync-account__row">
                                 <span className="opts-sync-account__label">当前状态</span>
-                                <span role="status">{runtime.syncing ? runtime.message || "正在同步…" : runtime.message}</span>
+                                <span role="status">{runtime.syncing || runtime.mediaSyncing ? runtime.message || "正在同步…" : runtime.message}</span>
                             </div>
                         ) : null}
                     </div>
@@ -1158,7 +1158,7 @@ function SyncTab({
                             disabled={busy}
                             data-testid="pref-sync-now"
                         >
-                            {pending === "sync" || runtime.syncing ? "正在同步…" : "立即同步"}
+                            {pending === "sync" || runtime.syncing || runtime.mediaSyncing ? "正在同步…" : "立即同步"}
                         </Button>
                         <Button onClick={handleLogout} disabled={busy} data-testid="pref-sync-logout">
                             注销

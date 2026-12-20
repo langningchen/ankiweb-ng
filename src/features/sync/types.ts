@@ -171,6 +171,8 @@ export interface FullSyncConfirmInfo {
 export interface SyncMediaOutcome {
   /** Media sync finished normally. */
   synced: boolean;
+  /** Media sync was handed off to run in the background after the collection sync. */
+  background?: boolean;
   /** Media sync was disabled for this run. */
   skipped?: boolean;
   /** Cancelled by the user; collection sync still succeeded. */
@@ -203,6 +205,13 @@ export interface SyncResult {
 export interface SyncNowOptions {
   /** Sync media after the collection sync (default true). */
   syncMedia?: boolean;
+  /**
+   * Run media sync detached in the background after the collection sync
+   * (original Anki flow: the collection progress closes, the toolbar spinner
+   * keeps spinning and the media log tracks progress). Default false: await
+   * media sync as part of the returned SyncResult.
+   */
+  backgroundMedia?: boolean;
   onProgress?: (progress: SyncProgress) => void;
   /**
    * Called when the server requires a full sync and the user must choose.
@@ -293,6 +302,12 @@ export interface SyncRuntimeState {
   busy: boolean;
   /** Sync in flight (toolbar spinner). */
   syncing: boolean;
+  /**
+   * Background media sync in flight after the collection sync completed
+   * (desktop Anki MediaSyncer: toolbar spinner + media log; main window stays
+   * interactive, the centered sync modal is closed).
+   */
+  mediaSyncing: boolean;
   lastResult: SyncResult | null;
 }
 
@@ -335,6 +350,8 @@ export interface SyncActionOptions {
   source?: SyncActionSource;
   /** Override the media-sync preference for this run (default: getSyncPrefs().syncMedia). */
   syncMedia?: boolean;
+  /** Run media sync in the background after collection sync (default true). */
+  backgroundMedia?: boolean;
   profileId?: string;
   client?: SyncRpcClient;
   /** Called after a successful sync (synced/no-changes) — refresh decks/overview here. */

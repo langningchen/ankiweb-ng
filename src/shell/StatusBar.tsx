@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/app/store";
-import { cancelSync, useSyncRuntime } from "@/features/sync";
+import { cancelSync, useSyncOverlayState, useSyncRuntime } from "@/features/sync";
 import { zhCN } from "@/locales";
 import { cn } from "@/ui";
 import "@/features/sync/sync.css";
@@ -20,8 +20,15 @@ const NOTICE_MS = 3000;
 export function SyncStatusIndicator({ className }: { className?: string }) {
     const sync = useAppStore((s) => s.sync);
     const runtime = useSyncRuntime();
+    const overlay = useSyncOverlayState();
     const syncing = runtime.syncing;
     const phase = runtime.phase;
+    const overlayOpen = overlay.kind !== "none";
+    // Login and full-sync choice/confirmation are their own modal dialogs; the
+    // centred progress card must not sit behind them (they overlap the login
+    // window and other prompts). Background media sync has its own spinner /
+    // media log and never blocks the main window.
+    const blocking = syncing && !overlayOpen && phase !== "login" && phase !== "full-choice";
     const mediaProgress = phase === "media" ? runtime.progress?.text ?? null : null;
     const layerRef = useRef<HTMLDivElement>(null);
     const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -41,7 +48,7 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
     // the main-window regions become inert so no underlying control can run.
     // When the run ends, return focus to the control that had it before sync.
     useEffect(() => {
-        if (!syncing) return;
+        if (!blocking) return;
         previousFocusRef.current =
             document.activeElement instanceof HTMLElement && document.activeElement !== document.body
                 ? document.activeElement
@@ -56,13 +63,14 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
                 previous &&
                 previous.isConnected &&
                 !(previous instanceof HTMLButtonElement && previous.disabled) &&
-                (!active || active === document.body || active === layer)
+                (!active || active === document.body || active === layer) &&
+                document.querySelector(".ui-dialog-layer") === null
             ) {
                 previous.focus({ preventScroll: true });
             }
             previousFocusRef.current = null;
         };
-    }, [syncing]);
+    }, [blocking]);
 
     const storeLabel =
         sync.status === "syncing"
@@ -96,10 +104,10 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
             ? runtime.message
             : sync.message ?? label;
 
-    const showError = !syncing && phase === "error";
-    const showDone = !syncing && phase === "done" && doneVisible;
+    const showError = !syncing && !overlayOpen && phase === "error";
+    const showDone = !syncing && !overlayOpen && phase === "done" && doneVisible;
     const notice = showError || showDone;
-    const active = syncing || notice;
+    const active = blocking || notice;
     const phaseAttr = phase === "idle" ? undefined : phase;
 
     return (
@@ -107,16 +115,16 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
             ref={layerRef}
             className={cn(
                 "sync-status-layer",
-                syncing && "is-blocking",
+                blocking && "is-blocking",
                 notice && "is-notice",
                 !active && "is-idle",
             )}
             data-testid="sync-status-layer"
-            role={syncing ? "dialog" : undefined}
-            aria-modal={syncing ? true : undefined}
-            aria-label={syncing ? zhCN.actions.sync : undefined}
+            role={blocking ? "dialog" : undefined}
+            aria-modal={blocking ? true : undefined}
+            aria-label={blocking ? zhCN.actions.sync : undefined}
             aria-hidden={!active || undefined}
-            tabIndex={syncing ? -1 : undefined}
+            tabIndex={blocking ? -1 : undefined}
         >
             <div className="sync-status-backdrop" aria-hidden="true" />
             <div
@@ -124,14 +132,15 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
                 data-testid="sync-status"
                 data-status={sync.status}
                 data-phase={phaseAttr}
+                data-media-syncing={runtime.mediaSyncing ? "1" : undefined}
                 role="status"
                 aria-live="polite"
-                aria-busy={syncing || undefined}
+                aria-busy={blocking || undefined}
                 title={title}
             >
                 <span className="status-text__dot" aria-hidden="true" />
                 <span className="status-text__label">{label}</span>
-                {syncing ? (
+                {blocking ? (
                     <span
                         className="sync-indicator__bar"
                         data-testid="sync-progress-bar"
@@ -141,7 +150,7 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
                         <span aria-hidden="true" />
                     </span>
                 ) : null}
-                {syncing ? (
+                {blocking ? (
                     <button
                         type="button"
                         className="sync-indicator__abort"
