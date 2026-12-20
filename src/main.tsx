@@ -6,6 +6,7 @@ import "./appearance/distractions.css";
 import { applyDistractionPrefs, initTheme, themeDebug } from "./appearance";
 import { __t, corePreferredLangs, i18nDebug, initI18n } from "./i18n";
 import { installImageOcclusionRuntime } from "./runtime/imageOcclusion";
+import { initPwaInstall } from "./app/pwa";
 
 /**
  * App entry.
@@ -20,6 +21,7 @@ const skipRuntimeBootstrap = new URLSearchParams(window.location.search).has("mo
 
 initTheme();
 applyDistractionPrefs();
+initPwaInstall();
 
 const g = globalThis as unknown as Record<string, unknown>;
 

@@ -32,6 +32,26 @@ export const WINDOWS_MODE_STORAGE_KEY = "ankiweb-ng.windows";
 /** Query parameter that forces in-page screens (?windows=inapp). */
 export const IN_APP_QUERY_VALUE = "inapp";
 
+export type WindowsMode = "popup" | "inapp";
+
+/** Stored preference for how Add / Browse / Stats / Deck Options open. */
+export function getWindowsMode(): WindowsMode {
+    try {
+        return window.localStorage.getItem(WINDOWS_MODE_STORAGE_KEY) === IN_APP_QUERY_VALUE ? "inapp" : "popup";
+    } catch {
+        return "popup";
+    }
+}
+
+export function setWindowsMode(mode: WindowsMode): void {
+    try {
+        if (mode === "inapp") window.localStorage.setItem(WINDOWS_MODE_STORAGE_KEY, IN_APP_QUERY_VALUE);
+        else window.localStorage.removeItem(WINDOWS_MODE_STORAGE_KEY);
+    } catch {
+        /* storage unavailable (privacy mode) */
+    }
+}
+
 /** True when this document was opened as an independent browser window. */
 export function isPopupLocation(search: string = window.location.search): boolean {
     try {

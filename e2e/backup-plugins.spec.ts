@@ -14,17 +14,17 @@ test.describe("plugins and backup restore", () => {
         await expect(page.getByTestId("plugin-desktop-notice")).toBeVisible();
         await expect(page.getByTestId("plugin-empty")).toBeVisible({ timeout: 15_000 });
 
-        // 安装示例插件: installs 示例：Hello and 示例：卡片边框.
+        // 安装示例插件: installs the English-named Sample: Hello and Sample: Card Border.
         await page.getByTestId("plugin-install-sample").click();
         await expect(page.getByTestId("plugin-status")).toContainText("已安装示例插件", { timeout: 20_000 });
         const items = page.locator('[data-testid^="plugin-item-"]');
         await expect(items).toHaveCount(2, { timeout: 20_000 });
-        await expect(dialog).toContainText("示例：Hello");
-        await expect(dialog).toContainText("示例：卡片边框");
+        await expect(dialog).toContainText("Sample: Hello");
+        await expect(dialog).toContainText("Sample: Card Border");
         await expect(page.getByTestId("plugin-empty")).toHaveCount(0);
 
         // Toggle the Hello plugin off/on (native checkbox inside a styled switch).
-        const helloItem = items.filter({ hasText: "示例：Hello" }).first();
+        const helloItem = items.filter({ hasText: "Sample: Hello" }).first();
         const helloId = String(await helloItem.getAttribute("data-testid")).replace("plugin-item-", "");
         const helloToggle = page.getByTestId(`plugin-toggle-${helloId}`);
         await expect(helloToggle).toBeChecked();
@@ -59,7 +59,7 @@ test.describe("plugins and backup restore", () => {
         await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(2, { timeout: 20_000 });
 
         // Delete one plugin; the deletion persists across another reload.
-        const cardItem = page.locator('[data-testid^="plugin-item-"]').filter({ hasText: "示例：卡片边框" }).first();
+        const cardItem = page.locator('[data-testid^="plugin-item-"]').filter({ hasText: "Sample: Card Border" }).first();
         const cardId = String(await cardItem.getAttribute("data-testid")).replace("plugin-item-", "");
         await page.getByTestId(`plugin-delete-${cardId}`).click();
         await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
@@ -70,7 +70,7 @@ test.describe("plugins and backup restore", () => {
         await openMenuItem(page, "menubar-tools", "menu-addons");
         await expect(dialog).toBeVisible({ timeout: 20_000 });
         await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
-        await expect(dialog).not.toContainText("示例：卡片边框");
+        await expect(dialog).not.toContainText("Sample: Card Border");
 
         // Ctrl+Shift+A opens the same dialog; Escape closes it.
         await page.getByTestId("plugin-close").click();

@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Dialog, Input, cn, useFieldId } from "@/ui";
+import { LOCALES, getLanguage, setLanguage } from "@/i18n";
 import { DEFAULT_RELAY_URL, DEFAULT_TARGET_URL } from "./endpoint.ts";
 import { getLastEndpointSettings, getSyncAccount } from "./account.ts";
 import { isMixedContentRisk, probeDirectTarget, type DirectProbeResult } from "./preflight.ts";
@@ -186,6 +187,9 @@ export function SyncDialog({
   const [serverView, setServerView] = useState(false);
   const [pending, setPending] = useState<"login" | "sync" | null>(null);
   const [fullPrompt, setFullPrompt] = useState<FullPromptState | null>(null);
+  // Language can be switched before signing in (persisted + reload so the
+  // whole page and the core pick up the new locale).
+  const [loginLanguage, setLoginLanguage] = useState(() => getLanguage());
   const promptRef = useRef<FullPromptState | null>(null);
   const onSyncedRef = useRef(onSynced);
   onSyncedRef.current = onSynced;
@@ -402,6 +406,11 @@ export function SyncDialog({
 
   const mediaWarning =
     runtime.phase !== "error" && runtime.lastResult?.media?.error ? runtime.lastResult.media.error : null;
+
+  const handleLoginLanguageChange = (code: string) => {
+    setLoginLanguage(code);
+    if (setLanguage(code)) window.location.reload();
+  };
 
   /* ---------------------------------------------------------------------- */
   /* 需要账号 (login) — 250x203, matches 25-sync-login.png                   */
@@ -745,6 +754,20 @@ export function SyncDialog({
     </>
   ) : !account ? (
     <>
+      <select
+        className="sync-login__lang"
+        data-testid="sync-login-language"
+        aria-label="界面语言"
+        title="界面语言"
+        value={loginLanguage}
+        onChange={(event) => handleLoginLanguageChange(event.target.value)}
+      >
+        {LOCALES.map((locale) => (
+          <option key={locale.code} value={locale.code}>
+            {locale.nativeName}
+          </option>
+        ))}
+      </select>
       <Button icon={<CancelGlyph />} onClick={handleClose} data-testid="sync-dialog-close">
         取消
       </Button>

@@ -176,4 +176,27 @@ test.describe("browser windows (popup) for add / browse / stats / deck options",
 
         mainTracker.expectClean();
     });
+
+    test("Preferences can switch Add/Browse/Stats to in-page windows (no popup, no reload)", async ({ page }) => {
+        const tracker = trackErrors(page);
+        await gotoApp(page, "/");
+        await page.getByTestId("menubar-tools").click();
+        await page.getByTestId("menu-preferences").click();
+        await expect(page.getByTestId("preferences-dialog")).toBeVisible({ timeout: 20_000 });
+        const mode = page.getByTestId("pref-windows-mode");
+        await expect(mode).toBeVisible({ timeout: 20_000 });
+        await expect(mode).toHaveValue("popup");
+        await mode.selectOption("inapp");
+        await page.getByTestId("preferences-close").click();
+        await expect(page.getByTestId("preferences-dialog")).toHaveCount(0, { timeout: 20_000 });
+
+        await page.evaluate(() => {
+            (window as unknown as { __qaNoReload?: number }).__qaNoReload = 1;
+        });
+        await page.keyboard.press("b");
+        await expect(page.getByTestId("window-browse")).toBeVisible({ timeout: 20_000 });
+        expect(await page.evaluate(() => (window as unknown as { __qaNoReload?: number }).__qaNoReload)).toBe(1);
+        expect(new URL(page.url()).searchParams.get("popup")).toBeNull();
+        tracker.expectClean();
+    });
 });

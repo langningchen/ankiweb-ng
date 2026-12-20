@@ -319,6 +319,9 @@ test.describe("sync via relay and local upstream fixture", () => {
             await expect(a.page.getByTestId("dialog-sync")).toHaveCount(0, { timeout: 20_000 });
             await expect(syncStatus(a.page)).toHaveAttribute("data-phase", "done");
             await expect(syncStatus(a.page)).toContainText(/同步完成/);
+            // Successful sync hides immediately: no lingering centred completion notice.
+            await expect(a.page.getByTestId("sync-status-layer")).not.toHaveClass(/is-notice|is-blocking/);
+            await expect(syncStatus(a.page)).toBeHidden();
             const storedAccount = await a.page.evaluate((key) => localStorage.getItem(key), ACCOUNT_KEY);
             expect(storedAccount).toBeTruthy();
             const parsed = JSON.parse(String(storedAccount));

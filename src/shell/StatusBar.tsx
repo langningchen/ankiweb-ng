@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useAppStore } from "@/app/store";
 import { cancelSync, useSyncOverlayState, useSyncRuntime } from "@/features/sync";
 import { zhCN } from "@/locales";
 import { cn } from "@/ui";
 import "@/features/sync/sync.css";
 
-/** How long the completion / failure notice stays on screen (Qt tooltip: 3s). */
-const NOTICE_MS = 3000;
-
 /**
  * Main-window sync progress, centred like desktop Anki's application-modal
  * progress dialog (aqt/progress.py). While syncing, the layer dims the window,
  * blocks all interaction (MainWindow marks its regions inert) and shows the
  * current stage, an indeterminate bar and an Abort button wired to
- * cancelSync(). After a run finishes the completion or failure notice stays
- * centred for a few seconds, then hides. The node remains mounted in idle so
- * `data-status` / `data-phase` transitions stay observable.
+ * cancelSync(). A successful run hides immediately (no lingering completion
+ * notice); only failure notices stay centred until the next sync. The node
+ * remains mounted in idle so `data-status` / `data-phase` transitions stay
+ * observable.
  */
 export function SyncStatusIndicator({ className }: { className?: string }) {
     const sync = useAppStore((s) => s.sync);
@@ -32,17 +30,6 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
     const mediaProgress = phase === "media" ? runtime.progress?.text ?? null : null;
     const layerRef = useRef<HTMLDivElement>(null);
     const previousFocusRef = useRef<HTMLElement | null>(null);
-    const [doneVisible, setDoneVisible] = useState(false);
-
-    useEffect(() => {
-        if (syncing || phase !== "done" || !runtime.message) {
-            setDoneVisible(false);
-            return;
-        }
-        setDoneVisible(true);
-        const timer = window.setTimeout(() => setDoneVisible(false), NOTICE_MS);
-        return () => window.clearTimeout(timer);
-    }, [syncing, phase, runtime.message]);
 
     // Move keyboard focus into the modal progress layer as soon as sync starts;
     // the main-window regions become inert so no underlying control can run.
@@ -105,8 +92,8 @@ export function SyncStatusIndicator({ className }: { className?: string }) {
             : sync.message ?? label;
 
     const showError = !syncing && !overlayOpen && phase === "error";
-    const showDone = !syncing && !overlayOpen && phase === "done" && doneVisible;
-    const notice = showError || showDone;
+    // Success disappears immediately; only errors stay as a centred notice.
+    const notice = showError;
     const active = blocking || notice;
     const phaseAttr = phase === "idle" ? undefined : phase;
 

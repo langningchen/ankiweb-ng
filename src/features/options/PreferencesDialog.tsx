@@ -23,6 +23,7 @@ import {
 } from "@/features/sync";
 import type { SyncPrefs } from "@/features/sync";
 import { getCheckUpdatesPref, setCheckUpdatesPref } from "./localPrefs";
+import { getWindowsMode, setWindowsMode, type WindowsMode } from "@/app/screenRoutes";
 import { ErrorBanner, LoadingPane, Notice, NumberInput, OptionRow } from "./common";
 import {
     errorText,
@@ -592,6 +593,11 @@ function DisplayTab({
     zoom: string;
     onZoomChange: (value: string) => void;
 }) {
+    const [windowsMode, setWindowsModeState] = useState<WindowsMode>(() => getWindowsMode());
+    const handleWindowsModeChange = (value: WindowsMode) => {
+        setWindowsMode(value);
+        setWindowsModeState(value);
+    };
     const languageOptions = useMemo<SelectOption[]>(
         () => LOCALES.map((locale) => ({ value: locale.code, label: locale.nativeName })),
         [],
@@ -628,6 +634,21 @@ function DisplayTab({
                         onChange={(e) => onLanguageChange(e.target.value)}
                         aria-label="语言"
                         data-testid="pref-language"
+                    />
+                </OptionRow>
+                <OptionRow
+                    label="打开新窗口的方式"
+                    title="添加、浏览、统计和牌组选项在按下快捷键或点击按钮时如何打开。页内窗口不重新加载页面，打开更快；独立浏览器窗口可移到其他屏幕。"
+                >
+                    <Select
+                        options={[
+                            { value: "popup", label: "独立浏览器窗口（可移到其他屏幕，但首次打开需加载应用）" },
+                            { value: "inapp", label: "页内窗口（更快，不重新加载页面，但位于当前窗口内）" },
+                        ]}
+                        value={windowsMode}
+                        onChange={(e) => handleWindowsModeChange(e.target.value === "inapp" ? "inapp" : "popup")}
+                        aria-label="打开新窗口的方式"
+                        data-testid="pref-windows-mode"
                     />
                 </OptionRow>
                 <OptionRow label="显示驱动" title="纯浏览器版本使用浏览器的图形加速，无法选择桌面端显示驱动。">

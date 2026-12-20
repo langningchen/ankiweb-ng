@@ -62,7 +62,7 @@ test.describe("main window", () => {
         await expect(page.getByTestId("deck-row-20")).toHaveCount(0);
     });
 
-    test("fullscreen hides the simulated menu bar and restores it on exit", async ({ page }) => {
+    test("fullscreen hides the menu bar, locks keyboard shortcuts and exits on held Esc", async ({ page, context }) => {
         await openApp(page);
         const root = page.getByTestId("app-root");
         const menubar = page.getByTestId("app-menubar");
@@ -73,14 +73,89 @@ test.describe("main window", () => {
         await expect(menubar).toBeHidden();
         // The navigation pill stays at the top of the fullscreen window.
         await expect(page.getByTestId("top-toolbar")).toBeVisible();
+        // Keyboard Lock resolved (toast hint) so browser shortcuts reach the app.
+        await expect(page.getByTestId("toast")).toContainText("长按 Esc", { timeout: 10_000 });
+        await page.keyboard.press("Control+Shift+N");
+        await expect(page.getByTestId("note-types-dialog")).toBeVisible({ timeout: 15_000 });
+        await page.keyboard.press("Escape");
+        await expect(page.getByTestId("note-types-dialog")).toHaveCount(0, { timeout: 15_000 });
 
-        await page.keyboard.press("F11");
-        await expect(root).not.toHaveClass(/is-fullscreen/);
+        // A single Esc stays fullscreen; holding Esc for ~2 seconds exits via the
+        // browser's keyboard-lock escape hatch.
+        await page.keyboard.press("Escape");
+        await expect(root).toHaveClass(/is-fullscreen/);
+        // Real held keys auto-repeat; emit the repeated keydowns so Chrome's
+        // 2-second keyboard-lock escape timer fires.
+        const cdp = await context.newCDPSession(page);
+        const key = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 };
+        await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key });
+        for (let i = 0; i < 25; i += 1) {
+            await page.waitForTimeout(100);
+            await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key, autoRepeat: true });
+        }
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+        await expect(root).not.toHaveClass(/is-fullscreen/, { timeout: 10_000 });
+
         await expect(menubar).toBeVisible();
+    });
+
+    test("login dialog offers language selection and switching reloads into English", async ({ page }) => {
+        await openApp(page);
+        await page.evaluate(() => (window as unknown as { __ankiUi?: { openDialog?: (kind: string) => void } }).__ankiUi?.openDialog?.("sync"));
+        await expect(page.getByTestId("dialog-sync")).toBeVisible({ timeout: 10_000 });
+        const language = page.getByTestId("sync-login-language");
+        await expect(language).toBeVisible();
+        await expect(language).toHaveValue("zh-CN");
+        await language.selectOption("en-US");
+        await expect(page.locator("html")).toHaveAttribute("lang", "en-US", { timeout: 15_000 });
+        await expect(page.getByTestId("main-window")).toBeVisible({ timeout: 15_000 });
+        await page.evaluate(() => (window as unknown as { __ankiUi?: { openDialog?: (kind: string) => void } }).__ankiUi?.openDialog?.("sync"));
+        await expect(page.getByTestId("dialog-sync")).toContainText("Account Required", { timeout: 10_000 });
+        await expect(page.getByTestId("sync-login-language")).toHaveValue("en-US");
     });
 });
 
 test.describe("menus", () => {
+    test("Help > Install App uses the captured PWA install prompt and the manifest is installable", async ({ page }) => {
+        await openApp(page);
+        const manifestResponse = await page.request.get("/manifest.webmanifest");
+        expect(manifestResponse.ok()).toBeTruthy();
+        const manifest = await manifestResponse.json();
+        expect(manifest.name).toBe("Anki Web NG");
+        expect(manifest.display).toBe("standalone");
+        expect(manifest.start_url).toBe("/");
+        expect(manifest.icons.some((icon: { sizes?: string }) => icon.sizes === "192x192")).toBeTruthy();
+        expect(manifest.icons.some((icon: { sizes?: string }) => icon.sizes === "512x512")).toBeTruthy();
+        expect(await page.locator('link[rel="manifest"]').getAttribute("href")).toBe("/manifest.webmanifest");
+        for (const icon of manifest.icons as Array<{ src: string }>) {
+            const response = await page.request.get(icon.src);
+            expect(response.ok(), `icon ${icon.src}`).toBeTruthy();
+        }
+
+        // Simulate Chrome's beforeinstallprompt: the menu item must replay its prompt.
+        await page.evaluate(() => {
+            const w = window as unknown as { __pwaPrompted?: boolean };
+            w.__pwaPrompted = false;
+            const event = new Event("beforeinstallprompt", { cancelable: true });
+            Object.assign(event, {
+                prompt: async () => {
+                    w.__pwaPrompted = true;
+                },
+                userChoice: Promise.resolve({ outcome: "accepted", platform: "web" }),
+            });
+            window.dispatchEvent(event);
+        });
+        await page.getByTestId("menubar-help").click();
+        await expect(page.getByTestId("menu-install-app")).toBeVisible();
+        await page.getByTestId("menu-install-app").click();
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __pwaPrompted?: boolean }).__pwaPrompted)).toBe(true);
+
+        // Without a captured event the menu falls back to browser install instructions.
+        await page.getByTestId("menubar-help").click();
+        await page.getByTestId("menu-install-app").click();
+        await expect(page.getByTestId("toast")).toContainText("安装应用", { timeout: 5_000 });
+    });
+
     test("File menu opens with the real Anki items and shortcuts", async ({ page }) => {
         await openApp(page);
         await page.getByTestId("menubar-file").click();

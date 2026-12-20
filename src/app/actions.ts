@@ -1,5 +1,6 @@
 import { useAppStore } from "./store";
 import { getUndoStatus, redo, undo } from "@/features/study";
+import { isInstalledPwa, promptPwaInstall } from "./pwa";
 
 /** Small shared commands used by both the menu bar and global shortcuts. */
 
@@ -42,6 +43,26 @@ export function toggleFullscreen(): void {
     } catch {
         /* The browser may reject fullscreen without a user gesture; the state flag still toggles. */
     }
+}
+
+export async function installAppAction(): Promise<void> {
+    const state = useAppStore.getState();
+    if (isInstalledPwa()) {
+        state.notify("Anki 已经作为应用安装。", "info");
+        return;
+    }
+    const outcome = await promptPwaInstall();
+    if (outcome !== "unavailable") return;
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const ios =
+        /iPad|iPhone|iPod/.test(ua) ||
+        (ua.includes("Macintosh") && typeof navigator !== "undefined" && navigator.maxTouchPoints > 1);
+    state.notify(
+        ios
+            ? "在 Safari 中点击分享按钮，然后选择“添加到主屏幕”即可安装 Anki。"
+            : "请使用浏览器菜单中的“安装应用”（Chrome / Edge 地址栏或菜单），或浏览器右上角的安装图标安装 Anki。",
+        "info",
+    );
 }
 
 export function exitAction(): void {

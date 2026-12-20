@@ -96,10 +96,17 @@ export function resolveInstallPreferredLangs(options: InstallOptions = {}): stri
  * under /collection.media/<filename>. Best-effort: on non-secure origins (or
  * environments without service workers) media simply stays unavailable.
  */
-async function registerMediaServiceWorker(): Promise<void> {
+async function registerMediaServiceWorker(waitForReady = true): Promise<void> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   try {
-    await navigator.serviceWorker.register('/media-sw.js', { scope: '/' });
+    const registration = navigator.serviceWorker.register('/media-sw.js', { scope: '/' });
+    if (!waitForReady) {
+      // Popup windows: the main window already registered/activated the worker;
+      // don't block the popup's first paint waiting for ready (up to 3s).
+      void registration.catch(() => undefined);
+      return;
+    }
+    await registration;
     await Promise.race([
       navigator.serviceWorker.ready,
       new Promise((resolve) => setTimeout(resolve, 3000)),
@@ -134,7 +141,11 @@ export async function install(options: InstallOptions = {}): Promise<InstallResu
       }
       const preferredLangs = resolveInstallPreferredLangs(options);
       const info = await anki.init({ wasmUrl: options.wasmUrl, preferredLangs });
-      await registerMediaServiceWorker();
+      // Popup windows attach to the already-warm shared core; waiting for the
+      // media service worker can add seconds before the popup renders, and the
+      // main window normally has it active already.
+      const isPopup = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('popup') === '1';
+      await registerMediaServiceWorker(!isPopup);
       // No explicit profileId: let the engine resolve the last opened profile (shared by
       // all windows through lastProfileId metadata), else the first profile, else create
       // the implicit default. Under the SharedWorker transport this is what lets a popup

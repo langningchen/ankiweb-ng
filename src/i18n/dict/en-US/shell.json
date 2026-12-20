@@ -174,5 +174,10 @@
   "或从已保存的备份恢复：": "Or restore from a saved backup:",
   "没有可用的已保存备份。可通过「文件 → 创建备份」生成一个 .colpkg 备份。": "No saved backups available. Use File → Create Backup to generate a .colpkg backup.",
   "同步进度": "Sync progress",
+  "全屏已锁定快捷键；长按 Esc 约 2 秒退出全屏。": "Keyboard locked for fullscreen; press and hold Esc for about 2 seconds to exit.",
+  "安装应用…": "Install App…",
+  "Anki 已经作为应用安装。": "Anki is already installed as an app.",
+  "在 Safari 中点击分享按钮，然后选择“添加到主屏幕”即可安装 Anki。": "In Safari, tap Share and choose “Add to Home Screen” to install Anki.",
+  "请使用浏览器菜单中的“安装应用”（Chrome / Edge 地址栏或菜单），或浏览器右上角的安装图标安装 Anki。": "Use your browser's “Install app” option (Chrome/Edge address bar or menu), or the install icon in the browser toolbar, to install Anki.",
   "发现新版本 Anki {version}。": "New Anki version available: {version}."
 }

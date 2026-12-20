@@ -374,13 +374,49 @@ export function App() {
         return () => window.removeEventListener("anki-install-error", onError);
     }, []);
 
-    // Keep the shell's fullscreen flag in sync with the browser.
+    // Keep the shell's fullscreen flag in sync with the browser. While in
+    // JavaScript-initiated fullscreen, lock the keyboard so browser shortcuts
+    // (e.g. Ctrl+Shift+N) reach the app; Chrome then requires holding Esc for
+    // about two seconds to leave fullscreen (the standard keyboard-lock exit).
     useEffect(() => {
+        type KeyboardLock = { lock?: (keys?: string[]) => Promise<void>; unlock?: () => void };
+        const keyboard = (): KeyboardLock | undefined =>
+            typeof navigator !== "undefined" ? (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard : undefined;
         const onFsChange = () => {
-            useAppStore.getState().setFullscreen(document.fullscreenElement !== null);
+            const active = document.fullscreenElement !== null;
+            useAppStore.getState().setFullscreen(active);
+            const kbd = keyboard();
+            if (!kbd) return;
+            if (active) {
+                try {
+                    void kbd
+                        .lock?.()
+                        .then(() => {
+                            if (document.fullscreenElement !== null) {
+                                useAppStore.getState().notify("全屏已锁定快捷键；长按 Esc 约 2 秒退出全屏。", "info");
+                            }
+                        })
+                        .catch(() => undefined);
+                } catch {
+                    /* Keyboard Lock unsupported or permission denied. */
+                }
+            } else {
+                try {
+                    kbd.unlock?.();
+                } catch {
+                    /* ignore */
+                }
+            }
         };
         document.addEventListener("fullscreenchange", onFsChange);
-        return () => document.removeEventListener("fullscreenchange", onFsChange);
+        return () => {
+            document.removeEventListener("fullscreenchange", onFsChange);
+            try {
+                keyboard()?.unlock?.();
+            } catch {
+                /* ignore */
+            }
+        };
     }, []);
 
     return (

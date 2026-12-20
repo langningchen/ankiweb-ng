@@ -702,16 +702,16 @@ test("installSample installs both example plugins, loads them and skips duplicat
     assert.equal(installed.length, 2);
     assert.deepEqual(
         installed.map((p: any) => p.name).sort(),
-        ["示例：Hello", "示例：卡片边框"].sort(),
+        ["Sample: Hello", "Sample: Card Border"].sort(),
     );
     assert.equal(runtime.getPlugins().length, 2);
     assert.equal(runtime.getPlugins().every((p: any) => p.enabled && runtime.isPluginLoaded(p.id)), true);
 
     // hello.js: notify + global style + main:ready listener.
-    assert.deepEqual(notified, [["Hello from 示例：Hello！", "success"]]);
+    assert.deepEqual(notified, [["Hello from Sample: Hello!", "success"]]);
     const helloStyle = doc.head.children.find((el) => el.tagName === "STYLE");
     assert.ok(helloStyle);
-    assert.equal(helloStyle?.attributes["data-anki-plugin"], installed.find((p: any) => p.name === "示例：Hello").id);
+    assert.equal(helloStyle?.attributes["data-anki-plugin"], installed.find((p: any) => p.name === "Sample: Hello").id);
     assert.match(helloStyle?.textContent ?? "", /anki-plugin-hello-banner/);
 
     // card-frame.js: card CSS registry only (no card scripts).
@@ -720,10 +720,10 @@ test("installSample installs both example plugins, loads them and skips duplicat
 
     // Host emits main:ready through the bridge → hello's listener notifies.
     win.ankiWebPlugins.emit("main:ready", { view: "decks" });
-    assert.deepEqual(notified[1], ["插件已就绪：Hello 正在运行。", "info"]);
+    assert.deepEqual(notified[1], ["Plugin ready: Hello is running.", "info"]);
 
     // Disabling card-frame removes its CSS but keeps hello's style and listeners.
-    const cardFrame = installed.find((p: any) => p.name === "示例：卡片边框");
+    const cardFrame = installed.find((p: any) => p.name === "Sample: Card Border");
     await runtime.setPluginEnabled(cardFrame.id, false);
     assert.equal(runtime.getPluginCardCss(), "");
     assert.ok(doc.head.children.some((el) => el.tagName === "STYLE"));

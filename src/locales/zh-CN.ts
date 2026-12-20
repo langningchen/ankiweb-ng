@@ -41,6 +41,7 @@ const zhCNSource = {
         checkMedia: { label: "检查媒体", accel: "M" },
         emptyCards: { label: "清理空卡片…" },
         addons: { label: "插件" },
+        installApp: { label: "安装应用…" },
         noteTypes: { label: "管理笔记模板" },
         checkUpdates: { label: "检查更新" },
         preferences: { label: "设置", accel: "P" },

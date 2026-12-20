@@ -11,10 +11,10 @@
  * getPluginCardScripts() entry as a <script>) inside the card document.
  */
 export const manifest = {
-    name: "示例：卡片边框",
+    name: "Sample: Card Border",
     version: "1.0.0",
     author: "Anki Web NG",
-    description: "通过 addCardStyle 为复习与预览卡片添加边框（需宿主接线卡片注入接口）。",
+    description: "Adds a border to review and preview cards via addCardStyle (requires the host card-injection wiring).",
 };
 
 export default function setup(ankiApi) {

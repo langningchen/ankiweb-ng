@@ -115,6 +115,7 @@ export function buildAppMenus(undo: UndoMenuState = INITIAL_UNDO): MenuBarMenu[]
 
     const helpItems: MenuEntry[] = [
         { id: "guide", label: m.guide.label, accel: m.guide.accel, shortcut: "F1", testId: "menu-guide", onSelect: actions.openHelp },
+        { id: "installApp", label: m.installApp.label, testId: "menu-install-app", onSelect: () => void actions.installAppAction() },
         sep,
         { id: "support", label: m.supportAnki.label, accel: m.supportAnki.accel, testId: "menu-support", onSelect: actions.openSupport },
         { id: "about", label: m.about.label, testId: "menu-about", onSelect: () => store.openDialog("about") },
@@ -125,7 +126,7 @@ export function buildAppMenus(undo: UndoMenuState = INITIAL_UNDO): MenuBarMenu[]
         { id: "edit", label: zhCN.menu.edit, accel: "E", items: editItems, minWidth: 150, testId: "menubar-edit" },
         { id: "view", label: zhCN.menu.view, accel: "V", items: viewItems, minWidth: 204, testId: "menubar-view" },
         { id: "tools", label: zhCN.menu.tools, accel: "T", items: toolsItems, minWidth: 210, testId: "menubar-tools" },
-        { id: "help", label: zhCN.menu.help, accel: "H", items: helpItems, minWidth: 130, testId: "menubar-help" },
+        { id: "help", label: zhCN.menu.help, accel: "H", items: helpItems, minWidth: 170, testId: "menubar-help" },
     ];
 }
 

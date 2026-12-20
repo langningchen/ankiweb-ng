@@ -1,4 +1,8 @@
 {
+  "打开新窗口的方式": "How new windows open",
+  "添加、浏览、统计和牌组选项在按下快捷键或点击按钮时如何打开。页内窗口不重新加载页面，打开更快；独立浏览器窗口可移到其他屏幕。": "How Add, Browse, Stats and Deck Options open from shortcuts or buttons. In-page windows avoid reloading the page and open faster; separate browser windows can be moved to another screen.",
+  "独立浏览器窗口（可移到其他屏幕，但首次打开需加载应用）": "Separate browser window (can move to another screen; first open loads the app)",
+  "页内窗口（更快，不重新加载页面，但位于当前窗口内）": "In-page window (faster, no page reload, stays in this window)",
   " 个预设": " presets",
   " 轻松日": " easy days",
   " 是独立项目，与 Anki 官方无隶属关系，也未获其背书。Anki、AnkiWeb 及 Anki 桌面端核心的版权归 Anki Software, LLC 及其贡献者所有（版权所有 © Anki Software, LLC 及其贡献者）。": " is an independent project and is not affiliated with or endorsed by Anki. Anki, AnkiWeb, and the Anki desktop core are copyrighted by Anki Software, LLC and its contributors (© Anki Software, LLC and contributors).",
