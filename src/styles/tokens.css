@@ -218,10 +218,9 @@
     --link-soft-border: #2f73e5;
     --highlight-mark-bg: #ffe58a;
 
-    --toast-bg: #2d2d2d;
-    --toast-fg: #ffffff;
-    --toast-success-bg: #1f7a3d;
-    --toast-error-bg: #b42318;
+    --toast-bg: #feffc4;
+    --toast-fg: #000000;
+    --toast-border: #767676;
 
     /* ---- Official _vars.scss additions (light) ------------------------- */
     --flag-1: #ef4444;
@@ -415,10 +414,9 @@
     --link-soft-border: #3b82f6;
     --highlight-mark-bg: #6b5414;
 
-    --toast-bg: #3d3d3d;
-    --toast-fg: #ffffff;
-    --toast-success-bg: #1f7a3d;
-    --toast-error-bg: #b42318;
+    --toast-bg: #363636;
+    --toast-fg: #fcfcfc;
+    --toast-border: #737373;
 
     /* ---- Official _vars.scss additions (dark) -------------------------- */
     --flag-1: #f87171;

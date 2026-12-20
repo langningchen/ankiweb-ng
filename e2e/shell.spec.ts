@@ -374,4 +374,38 @@ test.describe("dialogs & primitives", () => {
         await page.getByTestId("relaunch").click();
         await expect(page.getByTestId("deck-browser")).toBeVisible();
     });
+
+    test("notifications use the original bottom-left tooltip box with larger padding", async ({ page }) => {
+        await openApp(page);
+        await page.evaluate(() => {
+            (window as unknown as { __ankiUi?: { notify?: (text: string, tone?: string) => void } }).__ankiUi?.notify?.(
+                "没有可撤销的操作。",
+            );
+        });
+        const toast = page.getByTestId("toast");
+        await expect(toast).toBeVisible();
+        await expect(toast).toContainText("没有可撤销的操作");
+        const box = await toast.boundingBox();
+        const viewport = page.viewportSize();
+        expect(box).not.toBeNull();
+        expect(viewport).not.toBeNull();
+        // Bottom-left corner, like Qt tooltip(): x=0 and ~100px above the bottom.
+        expect(box!.x).toBeLessThanOrEqual(2);
+        const bottomGap = viewport!.height - (box!.y + box!.height);
+        expect(bottomGap).toBeGreaterThanOrEqual(40);
+        expect(bottomGap).toBeLessThanOrEqual(70);
+        const style = await toast.evaluate((el) => {
+            const s = getComputedStyle(el);
+            return {
+                paddingTop: parseFloat(s.paddingTop),
+                paddingLeft: parseFloat(s.paddingLeft),
+                borderTop: parseFloat(s.borderTopWidth),
+                background: s.backgroundColor,
+            };
+        });
+        expect(style.paddingTop).toBeGreaterThanOrEqual(12);
+        expect(style.paddingLeft).toBeGreaterThanOrEqual(18);
+        expect(style.borderTop).toBe(2);
+        expect(style.background).not.toBe("rgb(45, 45, 45)");
+    });
 });

@@ -1,44 +1,42 @@
 /* App-level overlays: toast and exit screen. */
 
+/* Original Anki's tooltip() (aqt/utils.py: tooltip()): a small pale-yellow box
+   with black text and a 2px frame anchored at the bottom-left of the window
+   (x=0, 100px above the bottom edge). Notifications reuse that look. */
 .app-toast {
     position: fixed;
-    top: 60px;
-    left: 50%;
+    left: 0;
+    bottom: 52px;
     z-index: 6000;
     max-width: 560px;
-    padding: 7px 16px;
+    padding: 13px 18px;
     font-family: var(--font-ui);
     font-size: 12px;
     line-height: 1.55;
     color: var(--toast-fg);
-    text-align: center;
+    text-align: left;
     background: var(--toast-bg);
-    border-radius: 8px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-    transform: translateX(-50%);
+    border: 2px solid var(--toast-border);
+    border-radius: 0;
+    box-shadow: var(--elevation-1);
     animation: anki-toast-in 140ms ease-out;
     cursor: default;
     -webkit-user-select: none;
     user-select: none;
 }
 
-.app-toast.is-success {
-    background: var(--toast-success-bg);
-}
-
 .app-toast.is-error {
-    background: var(--toast-error-bg);
     max-width: 640px;
 }
 
 @keyframes anki-toast-in {
     from {
         opacity: 0;
-        transform: translate(-50%, -6px);
+        transform: translate(-8px, 0);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, 0);
+        transform: translate(0, 0);
     }
 }
 
