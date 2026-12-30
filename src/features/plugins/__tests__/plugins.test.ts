@@ -719,8 +719,10 @@ test("built-in plugin catalog lists the 8 unofficial plugins and matches shipped
         const source = fs.readFileSync(path.join(ROOT, "public/plugins", entry.file), "utf8");
         assert.ok(source.includes("export const manifest = {"), entry.file);
         assert.ok(source.includes(`name: ${JSON.stringify(entry.name)}`), `${entry.file} manifest name matches catalog`);
-        assert.ok(source.includes("非官方"), `${entry.file} carries the unofficial disclaimer`);
-        assert.equal(typeof source, "string");
+        assert.match(source, /unofficial/i, `${entry.file} carries the unofficial disclaimer`);
+        assert.match(source, /(not affiliated|unaffiliated)/i, `${entry.file} carries the non-affiliation disclaimer`);
+        assert.ok(!/[\u4e00-\u9fff]/.test(source), `${entry.file} is English-first (no CJK)`);
+        assert.ok(!/[\u4e00-\u9fff]/.test(entry.name + entry.description + entry.original), `catalog entry ${entry.slug} is English-first`);
     }
     const first = entries[0];
     assert.equal(catalog.builtinPluginUrl(first, "https://example.test", "/"), "https://example.test/plugins/auto-sync.js");
@@ -907,4 +909,27 @@ test("browser sort value API sorts plugin columns and cleans up", async () => {
     assert.equal(columns.isColumnSortable("mySort", "cards"), false);
     const unsorted = columns.sortRows(rows, { key: "mySort", dir: "desc" }, "cards", 0);
     assert.deepEqual(unsorted.map((r: any) => r.key), [1, 2, 3]);
+});
+
+test("settings opener API registers, opens and cleans up on unload", async () => {
+    (globalThis as any).__settingsOpened = 0;
+    const record = await runtime.installPluginSource(
+        makePluginSource(
+            "Settings Plugin",
+            "api.registerSettingsOpener(() => { globalThis.__settingsOpened = (globalThis.__settingsOpened || 0) + 1; });",
+        ),
+        { filename: "settings.js" },
+    );
+    assert.equal(runtime.hasPluginSettings(record.id), true);
+    assert.equal(await runtime.openPluginSettings(record.id), true);
+    assert.equal((globalThis as any).__settingsOpened, 1);
+    assert.equal(runtime.hasPluginSettings("missing-plugin"), false);
+    assert.equal(await runtime.openPluginSettings("missing-plugin"), false);
+    await runtime.setPluginEnabled(record.id, false);
+    assert.equal(runtime.hasPluginSettings(record.id), false);
+    assert.equal(await runtime.openPluginSettings(record.id), false);
+    await runtime.setPluginEnabled(record.id, true);
+    assert.equal(runtime.hasPluginSettings(record.id), true);
+    await runtime.deletePlugin(record.id);
+    assert.equal(runtime.hasPluginSettings(record.id), false);
 });

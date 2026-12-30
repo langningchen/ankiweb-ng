@@ -1,17 +1,17 @@
 /**
- * SwiftAnki 快捷键复刻（浏览器单文件插件）
- * 非官方自制网页版复刻，与 Anki 官方及原作无关。
+ * SwiftAnki - unofficial browser port (single-file plugin)
+ * Unofficial web port, not affiliated with Anki or the original author.
  *
- * 复刻对象：SwiftAnki 在牌组浏览页提供的键盘操作与相关钩子（进入视图聚焦/焦点移回主内容区、选择同步、原生快捷键与 Enter 避让）。
- * 仅使用公开的插件 API 与页面 DOM，不修改宿主代码，不发起外部请求。
+ * Ports the SwiftAnki deck-browser keyboard shortcuts and related hooks (focus on entering the view /
+ * focus moved back to the main content, selection sync, native shortcut and Enter handling). Uses only the public plugin API and page DOM; no host edits, no external requests.
  */
 
 export const manifest = {
-    name: "SwiftAnki 快捷键复刻（非官方）",
+    name: "SwiftAnki",
     version: "1.2.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。复刻 SwiftAnki 的牌组浏览快捷键：↑/↓（小键盘 8/2、K/J）切换牌组，←/→（小键盘 4/6、H/L）折叠或展开当前牌组，O 打开当前牌组选项菜单（重命名、选项、导出、删除），S/Enter 打开当前牌组，D 回到牌组列表，A 添加笔记，B 浏览当前牌组，T 统计当前牌组，Y 同步；对齐原版焦点移回主视图与 Enter 统一处理，附带快捷键说明面板、说明与限制及停用开关。",
+        "Unofficial web port of the desktop add-on SwiftAnki (1467361433). Not affiliated with Anki or the original authors. Adds keyboard shortcuts to the deck browser: Up/Down (Numpad 8/2, K/J) move between decks, Left/Right (Numpad 4/6, H/L) collapse or expand the current deck, O opens the current deck's options menu (rename, options, export, delete), S/Enter opens the current deck, D returns to the deck list, A adds a note, B browses the current deck, T shows stats for the current deck, and Y syncs. Mirrors the original focus handling and Enter routing, and includes a shortcut help panel with a disable toggle.",
 };
 
 const SLUG = "swiftanki";
@@ -36,20 +36,21 @@ const PANEL_BLOCKED_CODES = {
 };
 
 const SHORTCUT_ROWS = [
-    { keys: ["↑", "小键盘 8", "K"], label: "上一个牌组" },
-    { keys: ["↓", "小键盘 2", "J"], label: "下一个牌组" },
-    { keys: ["←", "→", "小键盘 4 / 6", "H / L"], label: "折叠 / 展开当前牌组" },
-    { keys: ["O"], label: "当前牌组选项菜单" },
-    { keys: ["S", "Enter", "小键盘 Enter"], label: "打开当前牌组" },
-    { keys: ["D"], label: "回到牌组列表" },
-    { keys: ["A"], label: "添加笔记" },
-    { keys: ["B"], label: "浏览当前牌组" },
-    { keys: ["T"], label: "统计当前牌组" },
-    { keys: ["Y"], label: "同步" },
+    { keys: ["↑", "Numpad 8", "K"], label: "Previous deck" },
+    { keys: ["↓", "Numpad 2", "J"], label: "Next deck" },
+    { keys: ["←", "→", "Numpad 4 / 6", "H / L"], label: "Collapse / expand current deck" },
+    { keys: ["O"], label: "Current deck options menu" },
+    { keys: ["S", "Enter", "Numpad Enter"], label: "Open current deck" },
+    { keys: ["D"], label: "Back to deck list" },
+    { keys: ["A"], label: "Add note" },
+    { keys: ["B"], label: "Browse current deck" },
+    { keys: ["T"], label: "Stats for current deck" },
+    { keys: ["Y"], label: "Sync" },
 ];
 
 const CSS = [
     ".awp-swiftanki-root { position: fixed; right: 16px; bottom: 92px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-family: var(--font-ui, system-ui, -apple-system, 'Segoe UI', sans-serif); font-size: var(--fs-ui, 12px); color: var(--fg, #020202); }",
+    ".awp-swiftanki-root.awp-swiftanki-root--top { z-index: 9000; }",
     ".awp-swiftanki-root [hidden] { display: none !important; }",
     ".awp-swiftanki-fab { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill, 15px); border: 1px solid var(--border, #c4c4c4); background: var(--canvas-elevated, #ffffff); color: var(--fg, #020202); font: inherit; font-size: 12px; line-height: 1; box-shadow: var(--menu-shadow, 0 1px 2px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.1)); cursor: pointer; opacity: 0.92; transition: opacity 120ms ease, border-color 120ms ease; }",
     ".awp-swiftanki-fab:hover { opacity: 1; border-color: var(--border-strong, #858585); }",
@@ -83,7 +84,7 @@ const CSS = [
 ].join("\n");
 
 /* ------------------------------------------------------------------ */
-/* 纯辅助函数                                                          */
+/* Pure helpers                                                        */
 /* ------------------------------------------------------------------ */
 
 function delay(ms) {
@@ -102,7 +103,7 @@ function loadPrefs() {
             }
         }
     } catch (err) {
-        /* 存储不可用或内容损坏时回落默认值 */
+        /* Fall back to defaults when storage is unavailable or corrupted */
     }
     return { enabled: true };
 }
@@ -111,7 +112,7 @@ function savePrefs(enabled) {
     try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled: !!enabled }));
     } catch (err) {
-        /* 忽略写入失败（隐私模式、配额不足） */
+        /* Ignore write failures (private mode, quota) */
     }
 }
 
@@ -168,7 +169,7 @@ function mapShortcut(code, key) {
             break;
     }
     if (c) return null;
-    /* 极旧浏览器缺少 KeyboardEvent.code 时退回 event.key */
+    /* Fall back to event.key on very old browsers without KeyboardEvent.code */
     const k = String(key || "").toLowerCase();
     if (k === "arrowup" || k === "k" || key === "8") return "up";
     if (k === "arrowdown" || k === "j" || key === "2") return "down";
@@ -242,7 +243,7 @@ function scrollRangeIntoView(rows, index, range) {
         const current = rows[index];
         if (current && typeof current.scrollIntoView === "function") current.scrollIntoView(opts);
     } catch (err) {
-        /* 忽略滚动失败 */
+        /* Ignore scroll failures */
     }
 }
 
@@ -258,7 +259,7 @@ function clickSelector(selector) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 插件主体                                                            */
+/* Plugin body                                                         */
 /* ------------------------------------------------------------------ */
 
 export default function setup(api) {
@@ -269,7 +270,7 @@ export default function setup(api) {
     const doc = document;
     const win = window;
 
-    /* 清理可能残留的同名 UI（例如热重载异常中断时）。 */
+    /* Remove leftover UI from the same plugin (e.g. after an interrupted hot reload). */
     try {
         doc.querySelectorAll('[data-awp="' + SLUG + '"]').forEach(function (node) {
             node.remove();
@@ -281,15 +282,16 @@ export default function setup(api) {
     const state = {
         enabled: loadPrefs().enabled,
         panelOpen: false,
+        panelElevated: false,
         fabVisible: false,
         seenDeckBrowser: false,
         pendingScroll: false,
         lastRowSignature: null,
     };
 
-    let wantId = null;       /* 本地锁定的目标牌组（等待后端/刷新确认） */
-    let syncedId = null;     /* 最近一次已同步到后端的牌组 */
-    let activeRun = null;    /* 正在执行的切换牌组流程 */
+    let wantId = null;       /* Target deck locked locally (waiting for backend/refresh confirmation) */
+    let syncedId = null;     /* Last deck successfully synced to the backend */
+    let activeRun = null;    /* Selection sync currently in progress */
     let lastSyncOk = false;
     let refreshAt = 0;
     let healTries = 0;
@@ -337,7 +339,7 @@ export default function setup(api) {
         return null;
     }
 
-    /* 当前行已经是应用选中的牌组时无需重复 RPC；否则请求切换并同步到后端 */
+    /* No RPC needed when the row is already the app's selected deck; otherwise request a change and sync it */
     function ensureSelected(row, id) {
         if (wantId == null && row && row.classList.contains("is-current")) {
             syncedId = id;
@@ -358,7 +360,7 @@ export default function setup(api) {
         return false;
     }
 
-    /* 选中牌组是否已确认写入后端/应用，决定是否可使用 deck:current 查询 */
+    /* Whether the selected deck is confirmed written to the backend/app; decides if deck:current can be used */
     function selectionConfirmed(id) {
         if (lastSyncOk && syncedId === id) return true;
         const rows = getDeckRows();
@@ -368,8 +370,8 @@ export default function setup(api) {
         return false;
     }
 
-    /* 对应原版 mw.web.setFocus() / focus_did_change：
-       焦点容器是主内容区（非激活容器，类似桌面主 webview；无该节点时退回牌组浏览容器）。 */
+    /* Mirrors the original mw.web.setFocus() / focus_did_change: the focus container is the main content area
+       (a non-activating container similar to the desktop main webview; falls back to the deck browser container). */
     function getFocusContainer() {
         try {
             return doc.querySelector(FOCUS_CONTAINER_SEL);
@@ -440,7 +442,7 @@ export default function setup(api) {
         clearHealTimer();
     }
 
-    /* ---------------- 选择同步 ---------------- */
+    /* ---------------- Selection sync ---------------- */
 
     function reconcileHighlight() {
         if (wantId == null) return;
@@ -465,14 +467,14 @@ export default function setup(api) {
             return;
         }
         if (target.classList.contains("is-current")) {
-            /* 应用状态已经追上目标牌组 */
+            /* App state has caught up with the target deck */
             for (let i = 0; i < rows.length; i += 1) {
                 if (rows[i].classList.contains(LOCAL_CLASS)) rows[i].classList.remove(LOCAL_CLASS);
             }
             clearWant();
             return;
         }
-        /* 乐观高亮：把旧行上的 is-current 移除，目标行用本地高亮类 */
+        /* Optimistic highlight: remove is-current from the old row and mark the target row with the local class */
         for (let i = 0; i < rows.length; i += 1) {
             const row = rows[i];
             if (row === target) continue;
@@ -481,7 +483,7 @@ export default function setup(api) {
         }
         if (!target.classList.contains(LOCAL_CLASS)) target.classList.add(LOCAL_CLASS);
 
-        /* RPC 已成功但应用状态还没追上来时，补发一次刷新（最多两次） */
+        /* RPC succeeded but app state has not caught up yet: issue one extra refresh (at most twice) */
         if (syncedId === wantId && lastSyncOk && !activeRun && healTries < 2) {
             const wait = 300 - (Date.now() - refreshAt);
             if (wait > 0) {
@@ -513,12 +515,12 @@ export default function setup(api) {
                     lastSyncOk = false;
                     if (!rpcWarned) {
                         rpcWarned = true;
-                        safeNotify("SwiftAnki：同步当前牌组失败，已仅在本地高亮所选牌组。", "error");
+                        safeNotify("SwiftAnki: failed to sync the current deck; only the local highlight was kept.", "error");
                     }
                     break;
                 }
             } else {
-                /* 没有真实核心（demo/mock）时，走应用自带的 Shift+点击选中牌组路径 */
+                /* No real core (demo/mock): use the app's own Shift+click deck selection path */
                 const row = findRow(target);
                 const link = row ? row.querySelector(".deck-row__name") : null;
                 if (!link) {
@@ -623,14 +625,14 @@ export default function setup(api) {
             }
         }
         if (!row) {
-            /* 与原插件一致：没有选中行时默认选中第一行 */
+            /* Same as the original: default to the first row when no row is selected */
             row = rows[0];
             selectRow(rows, row);
         }
         return row;
     }
 
-    /* ---------------- 快捷键动作 ---------------- */
+    /* ---------------- Shortcut actions ---------------- */
 
     function moveSelection(direction) {
         const rows = getDeckRows();
@@ -665,7 +667,7 @@ export default function setup(api) {
         if (btn) {
             try {
                 btn.click();
-                /* 原版在牌组浏览页重绘后会再次把当前牌组 ±3 行滚动到可视区 */
+                /* The original re-scrolls the current deck (+/-3 rows) into view after the deck browser re-renders */
                 scheduleScrollToCurrent();
             } catch (err) {
                 /* ignore */
@@ -710,12 +712,12 @@ export default function setup(api) {
                 /* fallthrough */
             }
         }
-        safeNotify("SwiftAnki：未找到当前牌组的打开入口。", "error");
+        safeNotify("SwiftAnki: no open action found for the current deck.", "error");
     }
 
-    /* 对应原插件 KeyO：先选中当前牌组，再触发当前行的选项（齿轮）入口。
-       原版点击选项链接会弹出牌组选项菜单；网页版同一入口也是 重命名 / 选项 / 导出 / 删除，
-       菜单支持方向键与 Enter，打开期间快捷键自动停用。 */
+    /* Mirrors KeyO in the original: select the current deck, then trigger the current row's options (gear) entry.
+       The original's options link opens the deck options menu; the web app's same entry offers Rename / Options /
+       Export / Delete. The menu supports arrow keys and Enter, and shortcuts pause while it is open. */
     function openCurrentOptions() {
         const rows = getDeckRows();
         if (!rows.length) return;
@@ -730,7 +732,7 @@ export default function setup(api) {
                 gear.click();
                 return;
             } catch (err) {
-                /* fallthrough：降级为直接打开牌组选项 */
+                /* fallthrough: degrade to opening deck options directly */
             }
         }
         try {
@@ -739,7 +741,7 @@ export default function setup(api) {
         } catch (err) {
             /* fallthrough */
         }
-        safeNotify("SwiftAnki：无法打开当前牌组选项。", "error");
+        safeNotify("SwiftAnki: could not open the current deck options.", "error");
     }
 
     async function openAdd() {
@@ -752,14 +754,14 @@ export default function setup(api) {
             /* fallthrough */
         }
         if (!clickSelector('[data-testid="toolbar-add"]')) {
-            safeNotify("SwiftAnki：无法打开添加窗口。", "error");
+            safeNotify("SwiftAnki: could not open the Add window.", "error");
         }
     }
 
     async function openBrowse() {
         const cur = await prepareCurrent();
         if (!cur) return;
-        /* 桌面版 mw.onBrowse() 默认按 deck:current 过滤；仅在同步未确认时退回按牌组名查询 */
+        /* Desktop mw.onBrowse() filters by deck:current by default; fall back to a deck-name query when sync is unconfirmed */
         const query = selectionConfirmed(cur.id) ? CURRENT_SEARCH : deckQueryFor(cur.row);
         try {
             api.openWindow("browse", { initialSearch: query });
@@ -768,14 +770,14 @@ export default function setup(api) {
             /* fallthrough */
         }
         if (!clickSelector('[data-testid="toolbar-browse"]')) {
-            safeNotify("SwiftAnki：无法打开浏览窗口。", "error");
+            safeNotify("SwiftAnki: could not open the Browse window.", "error");
         }
     }
 
     async function openStats() {
         const cur = await prepareCurrent();
         if (!cur) return;
-        /* 桌面版 mw.onStats() 以当前选中牌组打开「牌组」范围；同步未确认时退回按牌组名查询 */
+        /* Desktop mw.onStats() opens the Deck scope for the currently selected deck; fall back to a deck-name query when sync is unconfirmed */
         const query = selectionConfirmed(cur.id) ? CURRENT_SEARCH : deckQueryFor(cur.row);
         try {
             api.openWindow("stats", { search: query });
@@ -784,7 +786,7 @@ export default function setup(api) {
             /* fallthrough */
         }
         if (!clickSelector('[data-testid="toolbar-stats"]')) {
-            safeNotify("SwiftAnki：无法打开统计窗口。", "error");
+            safeNotify("SwiftAnki: could not open the Stats window.", "error");
         }
     }
 
@@ -793,7 +795,7 @@ export default function setup(api) {
         if (!cur) return;
         const btn = doc.querySelector('[data-testid="toolbar-sync"]');
         if (!btn) {
-            safeNotify("SwiftAnki：未找到同步按钮。", "error");
+            safeNotify("SwiftAnki: sync button not found.", "error");
             return;
         }
         try {
@@ -825,18 +827,18 @@ export default function setup(api) {
                 /* ignore */
             }
         }
-        /* 对应原版回到牌组浏览页后重新把当前行滚动到可视区 */
+        /* Mirrors the original: scroll the current row into view again after returning to the deck browser */
         if (opened && isDeckBrowserVisible()) scheduleScrollToCurrent();
     }
 
-    /* ---------------- 面板与按钮 ---------------- */
+    /* ---------------- Panel and button ---------------- */
 
     function updateFab() {
         if (!fab) return;
         fab.classList.toggle("is-paused", !state.enabled);
         fab.title = state.enabled
-            ? "SwiftAnki 快捷键说明（非官方自制）"
-            : "SwiftAnki 快捷键已暂停（点击查看或重新启用）";
+            ? "SwiftAnki shortcut help (unofficial web port)"
+            : "SwiftAnki shortcuts paused (click to view or re-enable)";
         if (toggleInput) toggleInput.checked = state.enabled;
     }
 
@@ -844,6 +846,7 @@ export default function setup(api) {
         state.panelOpen = !!open;
         if (panel) panel.hidden = !state.panelOpen;
         if (fab) fab.setAttribute("aria-expanded", state.panelOpen ? "true" : "false");
+        if (root) root.classList.toggle("awp-swiftanki-root--top", state.panelOpen && state.panelElevated);
         if (state.panelOpen) {
             if (panel) {
                 try {
@@ -856,11 +859,14 @@ export default function setup(api) {
                     }
                 }
             }
-        } else if (restoreFocus && fab) {
-            try {
-                fab.focus({ preventScroll: true });
-            } catch (err) {
-                /* ignore */
+        } else {
+            state.panelElevated = false;
+            if (restoreFocus && fab) {
+                try {
+                    fab.focus({ preventScroll: true });
+                } catch (err) {
+                    /* ignore */
+                }
             }
         }
     }
@@ -872,6 +878,13 @@ export default function setup(api) {
     function togglePanel() {
         if (!state.fabVisible) return;
         setPanel(!state.panelOpen, false);
+    }
+
+    /* Opened from the host Add-ons dialog settings button: show the panel even when the FAB
+       is hidden and raise it above modal layers so it stays reachable. */
+    function openSettingsPanel() {
+        state.panelElevated = true;
+        setPanel(true, false);
     }
 
     function buildUi() {
@@ -891,7 +904,7 @@ export default function setup(api) {
         fabIcon.setAttribute("aria-hidden", "true");
         fabIcon.textContent = "⌨";
         const fabText = doc.createElement("span");
-        fabText.textContent = "快捷键";
+        fabText.textContent = "Shortcuts";
         fab.appendChild(fabIcon);
         fab.appendChild(fabText);
         fab.addEventListener("click", function (e) {
@@ -903,7 +916,7 @@ export default function setup(api) {
         panel.className = "awp-swiftanki-panel";
         panel.id = "awp-swiftanki-panel";
         panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-label", "SwiftAnki 快捷键说明（非官方自制）");
+        panel.setAttribute("aria-label", "SwiftAnki shortcut help (unofficial web port)");
         panel.setAttribute("tabindex", "-1");
         panel.hidden = true;
 
@@ -911,11 +924,11 @@ export default function setup(api) {
         head.className = "awp-swiftanki-panel__head";
         const title = doc.createElement("span");
         title.className = "awp-swiftanki-panel__title";
-        title.textContent = "SwiftAnki 快捷键";
+        title.textContent = "SwiftAnki shortcuts";
         const closeBtn = doc.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "awp-swiftanki-close";
-        closeBtn.setAttribute("aria-label", "关闭快捷键说明");
+        closeBtn.setAttribute("aria-label", "Close shortcut help");
         closeBtn.textContent = "×";
         closeBtn.addEventListener("click", function () {
             closePanel(true);
@@ -935,7 +948,7 @@ export default function setup(api) {
             updateFab();
         });
         const toggleText = doc.createElement("span");
-        toggleText.textContent = "启用牌组浏览快捷键";
+        toggleText.textContent = "Enable deck browser shortcuts";
         toggleLabel.appendChild(toggleInput);
         toggleLabel.appendChild(toggleText);
 
@@ -963,18 +976,18 @@ export default function setup(api) {
         note.className = "awp-swiftanki-note";
         const noteTitle = doc.createElement("div");
         noteTitle.className = "awp-swiftanki-note__title";
-        noteTitle.textContent = "说明与限制";
+        noteTitle.textContent = "Notes and limitations";
         note.appendChild(noteTitle);
         const notes = doc.createElement("ul");
         notes.className = "awp-swiftanki-notes";
         [
-            "仅在牌组浏览页生效；输入框或可编辑区域、已打开菜单/弹窗/其它窗口、按住 Ctrl/Alt/Meta/Shift 或输入法组合时不触发。",
-            "切换行会同步当前牌组（SetCurrentDeck）。原版在选中行变化后禁用桌面原生 A/S/D/T/B/Y 快捷键以免冲突；网页版在牌组浏览页直接接管这些键并在动作前同步当前牌组，效果一致。",
-            "O 打开与原版相同的牌组选项菜单（重命名 / 选项 / 导出 / 删除），可用方向键与 Enter 选择；菜单不可用时退化为直接打开牌组选项。",
-            "浏览（B）与统计（T）以当前牌组（deck:current）打开，对应原版 mw.onBrowse()/mw.onStats()；添加（A）会预选当前牌组；同步失败时退回按牌组名查询。",
-            "原版进入牌组浏览页及焦点落到工具栏/底栏时会把焦点移回主视图（mw.web.setFocus()/focus_did_change）；网页版对应把焦点放到主内容区（非激活容器），焦点落到工具栏/底栏/菜单栏时移回主内容区。牌组浏览页内 Enter/S 等由插件统一 preventDefault 处理，不会触发聚焦链接/按钮的网页原生激活；输入框/可编辑区域、菜单、弹窗与其它窗口仍按原版忽略。",
-            "滚动范围与原版一致（当前行上下各 3 行，平滑滚动），边界处做钳制以规避原版负索引；无真实核心（mock）时改用应用的 Shift+点击选择路径；同步失败时仅保留本地高亮。",
-            "停用后恢复应用原有行为（A/B/D/T/Y 等仍可用，O/S/Enter 不再接管）。",
+            "Only active in the deck browser; ignored while focus is in an input or editable area, while a menu/dialog/other window is open, with Ctrl/Alt/Meta/Shift held, or during IME composition.",
+            "Moving the selection syncs the current deck (SetCurrentDeck). The original disables the desktop native A/S/D/T/B/Y shortcuts once the selected row changes; the web port captures these keys directly in the deck browser and syncs the current deck before acting, which is equivalent.",
+            "O opens the same deck options menu as the original (Rename / Options / Export / Delete), navigable with arrow keys and Enter; if the menu is unavailable it falls back to opening deck options directly.",
+            "Browse (B) and Stats (T) open for the current deck (deck:current), matching the original mw.onBrowse()/mw.onStats(); Add (A) preselects the current deck; if syncing the deck fails they fall back to a deck-name query.",
+            "The original moves focus back to the main view when entering the deck browser and when focus lands on the toolbar/bottom bar (mw.web.setFocus()/focus_did_change); the web port focuses the main content area (a non-activating container) and moves focus back there when it lands on the toolbar/bottom bar/menu bar. Inside the deck browser, Enter/S and other shortcuts are handled by the plugin with preventDefault, so focused links/buttons are not activated natively; inputs/editable areas, menus, dialogs and other windows remain ignored as in the original.",
+            "Scroll range matches the original (current row +/-3 rows, smooth scrolling), clamped at the edges to avoid the original negative-index bug; without a real core (mock) the app's Shift+click selection path is used; on sync failure only the local highlight remains.",
+            "Disabling restores the app's original behavior (A/B/D/T/Y etc. still work; O/S/Enter are no longer intercepted).",
         ].forEach(function (text) {
             const li = doc.createElement("li");
             li.textContent = text;
@@ -984,7 +997,7 @@ export default function setup(api) {
 
         const foot = doc.createElement("div");
         foot.className = "awp-swiftanki-foot";
-        foot.textContent = "非官方自制 · 与官方无关";
+        foot.textContent = "Unofficial web port - not affiliated with Anki";
 
         panel.appendChild(head);
         panel.appendChild(toggleLabel);
@@ -998,7 +1011,7 @@ export default function setup(api) {
         updateFab();
     }
 
-    /* ---------------- 视图观察 ---------------- */
+    /* ---------------- View observation ---------------- */
 
     function cancelScrollForLeave() {
         cancelScrollTimer();
@@ -1066,7 +1079,7 @@ export default function setup(api) {
         if (!state.seenDeckBrowser) {
             state.seenDeckBrowser = true;
             state.pendingScroll = true;
-            /* 原版 state_did_change：进入 deckBrowser 时 mw.web.setFocus() */
+            /* Mirrors the original state_did_change: entering deckBrowser calls mw.web.setFocus() */
             if (state.enabled && isDeckBrowserActive()) focusMainView();
         }
         const rowsNow = getDeckRows();
@@ -1081,7 +1094,7 @@ export default function setup(api) {
                 scheduleScrollToCurrent();
             }
         } else if (state.lastRowSignature !== null && signature !== state.lastRowSignature && rowsNow.length) {
-            /* 原版每次牌组浏览页重绘都会重新注入脚本，500ms 后滚动当前牌组 ±3 行 */
+            /* The original re-injects the script on every deck browser re-render and scrolls the current deck +/-3 rows after 500ms */
             scheduleScrollToCurrent();
         }
         state.lastRowSignature = signature;
@@ -1104,7 +1117,7 @@ export default function setup(api) {
         }
     }
 
-    /* ---------------- 事件处理 ---------------- */
+    /* ---------------- Event handlers ---------------- */
 
     function onPointerDown(e) {
         if (disposed) return;
@@ -1113,7 +1126,7 @@ export default function setup(api) {
             closePanel(false);
         }
         if (target instanceof Element && target.closest('[data-testid="deck-browser"] tr.deck-row')) {
-            /* 用户主动点击牌组行：以应用自身的选择为准 */
+            /* User clicked a deck row directly: trust the app's own selection */
             if (wantId != null) clearWant();
             const rows = getDeckRows();
             let hasCurrent = false;
@@ -1139,8 +1152,8 @@ export default function setup(api) {
         if (isOwnUiTarget(target) || isEditableTarget(target)) return;
         if (!isDeckBrowserActive()) return;
         if (!isChromeTarget(target)) return;
-        /* 原版 focus_did_change：焦点落到工具栏/底栏（网页版含菜单栏/状态栏）时切回主视图，
-           避免 Enter 等快捷键被这些控件截获 */
+        /* Mirrors the original focus_did_change: when focus lands on the toolbar/bottom bar (including the menu
+           bar/status bar on the web), move it back to the main view so shortcuts such as Enter are not swallowed by those controls */
         focusMainView();
     }
 
@@ -1180,8 +1193,8 @@ export default function setup(api) {
         if (!action) return;
 
         const isEnter = code === "Enter" || code === "NumpadEnter" || (!code && key === "Enter");
-        /* 原版在牌组浏览页始终由插件处理 Enter/S（键位统一 preventDefault，不触发聚焦链接/按钮的原生激活）；
-           仅本插件自己的浮层按钮（如帮助按钮）保留原生激活，方便键盘打开帮助面板 */
+        /* The original always handles Enter/S from the plugin inside the deck browser (uniform preventDefault, no native
+           activation of a focused link/button); only this plugin's own overlay buttons (e.g. the help button) keep native activation so the help panel can be opened from the keyboard */
         if (action === "open" && isEnter && isOwnUiTarget(e.target)) return;
 
         if (action !== "decks" && getDeckRows().length === 0) return;
@@ -1232,9 +1245,21 @@ export default function setup(api) {
         }
     }
 
-    /* ---------------- 初始化与清理 ---------------- */
+    /* ---------------- Init and cleanup ---------------- */
 
     buildUi();
+
+    if (typeof api.registerSettingsOpener === "function") {
+        try {
+            offs.push(
+                api.registerSettingsOpener(function () {
+                    openSettingsPanel();
+                })
+            );
+        } catch (err) {
+            /* Older or limited host: the settings opener is optional. */
+        }
+    }
 
     try {
         win.addEventListener("keydown", onKeyDown, true);

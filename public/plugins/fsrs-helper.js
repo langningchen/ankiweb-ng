@@ -1,39 +1,39 @@
 /**
- * FSRS Helper（网页版复刻 · 非官方自制）
+ * FSRS Helper (unofficial web port)
  *
- * 非官方自制网页版复刻，与 Anki 官方及原桌面插件作者无关。
- * 原桌面插件：FSRS Helper（addonId 759844606，open-spaced-repetition/fsrs4anki-helper）。
+ * Unofficial web port; not affiliated with Anki or the original desktop add-on authors.
+ * Original desktop add-on: FSRS Helper (addonId 759844606, open-spaced-repetition/fsrs4anki-helper).
  *
- * 本文件为单文件浏览器 ES module，通过宿主插件 API 与核心 RPC 工作：
+ * This file is a single-file browser ES module that works through the host plugin API and core RPCs:
  *   SearchService.SearchCards / NotesService.GetNotesAndCards / CardsService.GetCard+UpdateCards /
  *   SchedulerService.SetDueDate+ComputeMemoryState+FuzzDelta+SchedTimingToday / DecksService.* /
  *   DeckConfigService.GetDeckConfig / StatsService.Graphs /
- *   AnkidroidService.RunDbCommand（统计扩展的只读 SQL、Remedy/重置的 revlog 事务写入）。
- * 第三轮还包含：模板字段过滤器 fsrs-D/S/R（宿主 registerFieldFilter/Preparer）、统计窗口注入
- * （True Retention / FSRS Stats / 保留率图表 / Steps Stats）、Browser Target R 列注入、
- * Tools 菜单等价入口、外链（点击时 window.open）与 ExportDataset 下载。
- * 所有改期操作先预览数量并要求确认；直接修改 revlog 的操作需要额外勾选确认。
+ *   AnkidroidService.RunDbCommand (read-only SQL for stats extensions, transactional revlog writes for Remedy/reset).
+ * Round 3 also includes: template field filters fsrs-D/S/R (host registerFieldFilter/Preparer), stats window injection
+ * (True Retention / FSRS Stats / retention graph / Steps Stats), Browser Target R column injection,
+ * Tools menu equivalent entries, external links (window.open on click), and ExportDataset download.
+ * Every rescheduling operation previews counts and asks for confirmation; operations that edit revlog directly require an extra checkbox confirmation.
  */
 
 export const manifest = {
-    name: "FSRS Helper（网页版复刻）",
+    name: "FSRS Helper",
     version: "1.0.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。网页版复刻 FSRS Helper（原桌面插件 open-spaced-repetition/fsrs4anki-helper）：重算（Reschedule）、推迟/提前、分散兄弟卡、轻松日与特定日期、休息日（Schedule Break）、扁平化、待学分布统计、统计页注入（True Retention / FSRS Stats / 保留率图表 / Steps Stats）、模板过滤器 fsrs-D/S/R、Browser Target R 列、Remedy Hard Misuse、重置、Tools 菜单/外链/导出数据集；改期先预览确认，直接修改复习历史的操作需额外勾选确认，部分功能依赖 AnkidroidService.RunDbCommand。",
+        "Unofficial web port of the desktop add-on FSRS Helper (759844606 / open-spaced-repetition/fsrs4anki-helper). Not affiliated with Anki or the original authors. Web port of FSRS Helper: Reschedule, Postpone/Advance, Disperse Siblings, Easy Days and specific dates, Schedule Break, Flatten, future due distribution, stats page injection (True Retention / FSRS Stats / retention graph / Steps Stats), template filters fsrs-D/S/R, Browser Target R column, Remedy Hard Misuse, Reset, Tools menu / external links / dataset export; rescheduling previews and confirms first, operations that edit review history require an extra checkbox confirmation, and some features depend on AnkidroidService.RunDbCommand.",
 };
 
-const DISCLAIMER_TEXT = "非官方自制 · 与官方无关";
+const DISCLAIMER_TEXT = "Unofficial web port · Not affiliated with Anki";
 const SETTINGS_STORAGE_KEY = "ankiweb-ng.plugin.fsrs-helper";
 const CORE_UNAVAILABLE_TEXT =
-    "Anki 核心尚未就绪（可能是演示模式或仍在加载），无法读取或修改牌组数据。请等待主界面加载完成后重试。";
+    "The Anki core is not ready yet (demo mode or still loading), so deck data cannot be read or modified. Wait for the main window to finish loading and try again.";
 const DAY_SECS = 86400;
 const FETCH_BATCH = 300;
 const UPDATE_BATCH = 800;
 const MAX_SCOPE_CARDS = 20000;
 const PREVIEW_ROW_LIMIT = 25;
-const WEEKDAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
-const CHANGE_TABLE_COLUMNS = ["卡片 ID", "原到期日", "新到期日", "原间隔", "新间隔"];
+const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const CHANGE_TABLE_COLUMNS = ["Card ID", "Old Due", "New Due", "Old Interval", "New Interval"];
 
 function defaultSettings() {
     return {
@@ -1408,14 +1408,14 @@ function computeStepsRecommendation(stats, stability, desiredRetention) {
     if (candidates.length > 0) step2 = calc(Math.max(Math.min.apply(null, candidates), s[1]));
     const learningStep2Count = (c2 + c3 + c4) / 3;
     let learningText;
-    if (c1 < 100) learningText = "样本不足（首次 Again 需至少 100 个样本）";
-    else if (learningStep2Count < 100) learningText = step1 || "保持为空";
-    else if (!step1 && !step2) learningText = "无需学习步骤（保持为空）";
+    if (c1 < 100) learningText = "Not enough samples (first Again needs at least 100 samples)";
+    else if (learningStep2Count < 100) learningText = step1 || "Keep empty";
+    else if (!step1 && !step2) learningText = "No learning steps needed (keep empty)";
     else learningText = (step1 + " " + step2).trim();
     const relearnStep = calc(s[0]);
     let relearningText;
-    if (c0 < 100) relearningText = "样本不足（重新学习需至少 100 个样本）";
-    else if (!relearnStep) relearningText = "无需重新学习步骤";
+    if (c0 < 100) relearningText = "Not enough samples (relearning needs at least 100 samples)";
+    else if (!relearnStep) relearningText = "No relearning steps needed";
     else relearningText = relearnStep;
     return { learningText: learningText, relearningText: relearningText, desiredRetention: dr };
 }
@@ -1538,10 +1538,10 @@ export default async function setup(ankiApi) {
     }
 
     function errorText(err) {
-        if (!err) return "未知错误";
+        if (!err) return "Unknown error";
         if (typeof err === "string") return err.slice(0, 400);
         const msg = err.message || err.error || "";
-        return msg ? String(msg).slice(0, 400) : "未知错误";
+        return msg ? String(msg).slice(0, 400) : "Unknown error";
     }
 
     function persistSettings() {
@@ -1683,7 +1683,7 @@ export default async function setup(ankiApi) {
         if (!state.scope.loaded || state.scope.error) await refreshScopeInfo();
         if (state.scope.error) throw new Error(state.scope.error);
         if (state.settings.scope === "current" && !state.scope.deckId && !state.scope.deckName) {
-            throw new Error("未识别到当前牌组，请在牌组浏览页选中一个牌组后重试，或将作用范围改为「全部牌组」。");
+            throw new Error("Current deck not found. Select a deck in the deck browser and try again, or change the scope to \"All decks\".");
         }
         const timing = await getTiming();
         const baseDate = computeBaseDate(timing);
@@ -1817,14 +1817,14 @@ export default async function setup(ankiApi) {
     async function loadScopeCards() {
         const base = currentSearch();
         if (state.settings.scope === "current" && !base) {
-            throw new Error("未识别到当前牌组，无法确定查询范围。");
+            throw new Error("Current deck not found; cannot determine the search scope.");
         }
         const search = (base ? base + " " : "") + "is:review";
         const ids = await fetchSearchIds(search);
         if (ids.length === 0) return [];
         if (ids.length > MAX_SCOPE_CARDS) {
             throw new Error(
-                "范围内复习卡过多（" + ids.length + " 张，上限 " + MAX_SCOPE_CARDS + " 张），请缩小到具体牌组后再试。"
+                "Too many review cards in scope (" + ids.length + " cards, limit " + MAX_SCOPE_CARDS + "). Narrow to a specific deck and try again."
             );
         }
         return await fetchCardsByIds(ids);
@@ -1921,10 +1921,10 @@ export default async function setup(ankiApi) {
             res = await rpc("AnkidroidService", "RunDbCommand", { json: stringToBytes(payload) });
         } catch (err) {
             const msg = errorText(err);
-            if (/unknown service|unknown method|unavailable|尚未就绪|no core/i.test(msg)) {
-                throw new Error("当前核心不支持数据库查询接口（AnkidroidService.RunDbCommand）：" + msg);
+            if (/unknown service|unknown method|unavailable|not ready|no core/i.test(msg)) {
+                throw new Error("This core does not support the database query interface (AnkidroidService.RunDbCommand): " + msg);
             }
-            throw err instanceof Error ? err : new Error("数据库查询失败（AnkidroidService.RunDbCommand）：" + msg);
+            throw err instanceof Error ? err : new Error("Database query failed (AnkidroidService.RunDbCommand): " + msg);
         }
         let raw = res;
         if (
@@ -1972,7 +1972,7 @@ export default async function setup(ankiApi) {
         if (ids.length === 0) return [];
         if (ids.length > MAX_SCOPE_CARDS) {
             throw new Error(
-                "范围内卡片过多（" + ids.length + " 张，上限 " + MAX_SCOPE_CARDS + " 张），请缩小到具体牌组后再试。"
+                "Too many cards in scope (" + ids.length + " cards, limit " + MAX_SCOPE_CARDS + "). Narrow to a specific deck and try again."
             );
         }
         return await fetchCardsByIds(ids);
@@ -2162,14 +2162,14 @@ export default async function setup(ankiApi) {
     }
 
     function buildPreviewEl(preview) {
-        const moreLabel = preview.more > 0 ? "……还有 " + preview.more + " 张未列出" : "";
+        const moreLabel = preview.more > 0 ? "…and " + preview.more + " more not listed" : "";
         if (preview.ackText && state.previewAckFor !== preview) {
             state.previewAckFor = preview;
             state.previewAck = false;
         }
         const warningText =
             preview.warning ||
-            "此操作会修改牌组数据。请确认作用范围与数量；执行后可在主窗口按 Ctrl+Z 撤销（若分成多批更新，每批各占一次撤销记录）。";
+            "This will modify deck data. Confirm the scope and count; after execution you can undo in the main window with Ctrl+Z (if updates are split into batches, each batch takes one undo entry).";
         const confirmBtn = h(
             "button",
             {
@@ -2181,7 +2181,7 @@ export default async function setup(ankiApi) {
                     void confirmPreview();
                 },
             },
-            preview.confirmLabel || "确认执行"
+            preview.confirmLabel || "Confirm"
         );
         let ackRow = null;
         if (preview.ackText) {
@@ -2195,7 +2195,7 @@ export default async function setup(ankiApi) {
         return h(
             "section",
             { class: "awp-fsrs-helper-preview", "data-awp-preview": preview.kind },
-            h("div", { class: "awp-fsrs-helper-preview-title", text: "确认操作：" + preview.title }),
+            h("div", { class: "awp-fsrs-helper-preview-title", text: "Confirm action: " + preview.title }),
             h("div", { class: "awp-fsrs-helper-preview-summary", text: preview.summary }),
             h("div", {
                 class: "awp-fsrs-helper-warning",
@@ -2223,7 +2223,7 @@ export default async function setup(ankiApi) {
                             render();
                         },
                     },
-                    "取消"
+                    "Cancel"
                 )
             )
         );
@@ -2235,11 +2235,11 @@ export default async function setup(ankiApi) {
                 class: "awp-fsrs-helper-message",
                 "data-tone": "error",
                 role: "status",
-                text: "加载统计失败：" + state.statsError,
+                text: "Failed to load stats: " + state.statsError,
             });
         }
         if (!state.stats) {
-            return h("div", { class: "awp-fsrs-helper-hint", text: "尚未加载统计；点击「加载统计」读取未来到期分布。" });
+            return h("div", { class: "awp-fsrs-helper-hint", text: "Stats not loaded yet; click \"Load Stats\" to read the future due distribution." });
         }
         const stats = state.stats;
         const map = stats.map || {};
@@ -2273,16 +2273,16 @@ export default async function setup(ankiApi) {
         const tomorrowCount = Number(map[1] || 0);
         const avg = (total / (horizon + 1)).toFixed(1);
         const parts = [
-            "未来 " + horizon + " 天共 " + total + " 张",
-            "今天 " + todayCount,
-            "明天 " + tomorrowCount,
-            "日均 " + avg,
+            "Next " + horizon + " days: " + total + " cards",
+            "Today " + todayCount,
+            "Tomorrow " + tomorrowCount,
+            "Daily average " + avg,
         ];
-        if (stats.haveBacklog || backlog > 0) parts.push("积压 " + backlog);
-        if (stats.dailyLoad) parts.push("每日工作量 " + stats.dailyLoad);
+        if (stats.haveBacklog || backlog > 0) parts.push("Backlog " + backlog);
+        if (stats.dailyLoad) parts.push("Daily load " + stats.dailyLoad);
         const summaryText = parts.join(" · ");
         const bodyRows = rows.map(function (r) {
-            const label = formatDate(r.date) + (r.offset === 0 ? "（今天）" : r.offset === 1 ? "（明天）" : "");
+            const label = formatDate(r.date) + (r.offset === 0 ? " (today)" : r.offset === 1 ? " (tomorrow)" : "");
             const pct = maxCount > 0 ? Math.max(0, Math.round((r.count / maxCount) * 100)) : 0;
             return h(
                 "tr",
@@ -2299,7 +2299,7 @@ export default async function setup(ankiApi) {
                         h("div", { class: "awp-fsrs-helper-bar", style: { width: pct + "%" } })
                     )
                 ),
-                h("td", null, r.isEasy ? h("span", { class: "awp-fsrs-helper-tag", text: "轻松日" }) : null)
+                h("td", null, r.isEasy ? h("span", { class: "awp-fsrs-helper-tag", text: "Easy day" }) : null)
             );
         });
         const table = h(
@@ -2311,7 +2311,7 @@ export default async function setup(ankiApi) {
                 h(
                     "tr",
                     null,
-                    ["日期", "星期", "到期数量", "分布", ""].map(function (col) {
+                    ["Date", "Weekday", "Due", "Distribution", ""].map(function (col) {
                         return h("th", { text: col });
                     })
                 )
@@ -2362,7 +2362,7 @@ export default async function setup(ankiApi) {
             max: "100",
             step: "10",
             value: String(state.settings.weekdayWeights[index]),
-            "aria-label": WEEKDAY_NAMES[index] + "权重",
+            "aria-label": WEEKDAY_NAMES[index] + " weight",
             "data-weekday": String(index),
         });
         input.addEventListener("input", function () {
@@ -2494,21 +2494,21 @@ export default async function setup(ankiApi) {
                 class: "awp-fsrs-helper-message",
                 "data-tone": "error",
                 role: "status",
-                text: "Steps Stats 计算失败：" + state.stepsError,
+                text: "Steps Stats failed: " + state.stepsError,
             });
         }
         if (!state.steps) {
             return h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "点击「计算 Steps Stats」从复习历史统计短时记忆表现并给出学习步骤建议。",
+                text: "Click \"Compute Steps Stats\" to derive short-term memory performance from review history and get learning step suggestions.",
             });
         }
         const res = state.steps;
         const labels = {
-            0: "重新学习（Lapse）",
-            1: "首次 Again",
-            2: "首次 Hard",
-            3: "首次 Good",
+            0: "Relearn (Lapse)",
+            1: "First Again",
+            2: "First Hard",
+            3: "First Good",
             4: "Again → Good",
             5: "Good → Again",
         };
@@ -2533,7 +2533,7 @@ export default async function setup(ankiApi) {
                 Number.isFinite(stability) ? formatStepTime(stability) + " (" + stability + "s)" : "—",
             ]);
         }
-        const columns = ["评分场景", "样本数", "Q1 延迟", "Q2 延迟", "Q3 延迟", "R1", "R2", "R3", "R4", "总保留率", "拟合稳定性"];
+        const columns = ["Rating scenario", "Samples", "Q1 delay", "Q2 delay", "Q3 delay", "R1", "R2", "R3", "R4", "Total retention", "Fitted stability"];
         const rec = computeStepsRecommendation(res.stats, res.stability, state.settings.stepsDesiredRetention);
         const drInput = h("input", {
             class: "awp-fsrs-helper-input",
@@ -2542,7 +2542,7 @@ export default async function setup(ankiApi) {
             max: "0.98",
             step: "0.01",
             value: String(state.settings.stepsDesiredRetention),
-            "aria-label": "期望保留率",
+            "aria-label": "Desired retention",
             "data-setting": "stepsDesiredRetention",
         });
         const learningText = h("span", { class: "awp-fsrs-helper-steps-rec", "data-role": "steps-learning", text: rec.learningText });
@@ -2568,33 +2568,33 @@ export default async function setup(ankiApi) {
             "div",
             { class: "awp-fsrs-helper-steps" },
             h("div", { class: "awp-fsrs-helper-steps-summary", text: res.summaryText || "" }),
-            rows.length ? buildTable(columns, rows, "") : h("div", { class: "awp-fsrs-helper-hint", text: "没有足够的复习历史数据。" }),
+            rows.length ? buildTable(columns, rows, "") : h("div", { class: "awp-fsrs-helper-hint", text: "Not enough review history data." }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("label", { class: "awp-fsrs-helper-radio-label" }, "期望保留率：", drInput),
-                h("span", { class: "awp-fsrs-helper-hint", text: "修改期望留存率会即时更新推荐学习步骤（原版算法）。" })
+                h("label", { class: "awp-fsrs-helper-radio-label" }, "Desired retention: ", drInput),
+                h("span", { class: "awp-fsrs-helper-hint", text: "Changing desired retention immediately updates the recommended learning steps (original add-on algorithm)." })
             ),
-            h("div", { class: "awp-fsrs-helper-steps-rec-row" }, h("strong", { text: "推荐学习步骤：" }), learningText),
-            h("div", { class: "awp-fsrs-helper-steps-rec-row" }, h("strong", { text: "推荐重新学习步骤：" }), relearnText),
+            h("div", { class: "awp-fsrs-helper-steps-rec-row" }, h("strong", { text: "Recommended learning steps: " }), learningText),
+            h("div", { class: "awp-fsrs-helper-steps-rec-row" }, h("strong", { text: "Recommended relearning steps: " }), relearnText),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "原版阈值：每个场景至少 100 个样本才参与推荐；第二个学习步骤的候选为 S(Hard)*2-S(Again)、S(Good)、S(Again→Good) 的最小值（不小于 S(Again)）。拟合使用原版衰减 -0.2，推荐换算使用 -0.5。",
+                text: "Original thresholds: each scenario needs at least 100 samples to participate in recommendations; the second learning step candidate is the minimum of S(Hard)*2-S(Again), S(Good), S(Again→Good) (not less than S(Again)). Fitting uses the original decay -0.2; recommendation conversion uses -0.5.",
             })
         );
     }
 
     function scopeSummary() {
         const scope = state.scope;
-        if (scope.loading) return "正在读取牌组与日期信息…";
+        if (scope.loading) return "Loading deck and date information…";
         const parts = [];
-        if (state.settings.scope === "all") parts.push("范围：全部牌组");
-        else if (scope.deckName) parts.push("范围：当前牌组「" + scope.deckName + "」");
-        else if (scope.deckId) parts.push("范围：当前牌组 #" + scope.deckId);
-        else parts.push("范围：当前牌组（未识别到，请回到牌组浏览页）");
+        if (state.settings.scope === "all") parts.push("Scope: all decks");
+        else if (scope.deckName) parts.push("Scope: current deck \"" + scope.deckName + "\"");
+        else if (scope.deckId) parts.push("Scope: current deck #" + scope.deckId);
+        else parts.push("Scope: current deck (not detected; go back to the deck browser)");
         if (scope.baseDate) {
             const todayDate = dateForDue(scope.baseDate, scope.today, scope.today);
-            parts.push("今天 " + formatDate(todayDate) + "（" + weekdayLabel(todayDate) + "）");
+            parts.push("Today " + formatDate(todayDate) + " (" + weekdayLabel(todayDate) + ")");
         }
         return parts.join(" · ");
     }
@@ -2608,7 +2608,7 @@ export default async function setup(ankiApi) {
                 "div",
                 { class: "awp-fsrs-helper-title-row" },
                 h("h2", { class: "awp-fsrs-helper-title", text: "FSRS Helper" }),
-                h("span", { class: "awp-fsrs-helper-subtitle", text: "网页版复刻 · 学习调度辅助" }),
+                h("span", { class: "awp-fsrs-helper-subtitle", text: "Unofficial web port · study scheduling helper" }),
                 h("span", { class: "awp-fsrs-helper-badge", text: DISCLAIMER_TEXT })
             ),
             h(
@@ -2616,7 +2616,7 @@ export default async function setup(ankiApi) {
                 {
                     class: "awp-fsrs-helper-btn awp-fsrs-helper-close",
                     type: "button",
-                    "aria-label": "关闭",
+                    "aria-label": "Close",
                     disabled: state.busy,
                     onClick: function () {
                         if (!state.busy) closePanel();
@@ -2628,9 +2628,9 @@ export default async function setup(ankiApi) {
 
         const scopeSelect = h(
             "select",
-            { class: "awp-fsrs-helper-select", "aria-label": "作用范围", disabled: state.busy },
-            h("option", { value: "current", selected: s.scope === "current", text: "当前牌组（含子牌组）" }),
-            h("option", { value: "all", selected: s.scope === "all", text: "全部牌组" })
+            { class: "awp-fsrs-helper-select", "aria-label": "Scope", disabled: state.busy },
+            h("option", { value: "current", selected: s.scope === "current", text: "Current deck (with subdecks)" }),
+            h("option", { value: "all", selected: s.scope === "all", text: "All decks" })
         );
         scopeSelect.value = s.scope;
         scopeSelect.addEventListener("change", function () {
@@ -2653,7 +2653,7 @@ export default async function setup(ankiApi) {
         const scopeRow = h(
             "div",
             { class: "awp-fsrs-helper-scope-row" },
-            h("label", { class: "awp-fsrs-helper-scope-label", text: "作用范围" }),
+            h("label", { class: "awp-fsrs-helper-scope-label", text: "Scope" }),
             scopeSelect,
             h(
                 "button",
@@ -2677,7 +2677,7 @@ export default async function setup(ankiApi) {
                         });
                     },
                 },
-                "刷新牌组信息"
+                "Refresh deck info"
             )
         );
 
@@ -2690,26 +2690,26 @@ export default async function setup(ankiApi) {
               })
             : null;
         const busyEl = state.busy
-            ? h("div", { class: "awp-fsrs-helper-busy", role: "status", text: state.busyText || "正在处理…" })
+            ? h("div", { class: "awp-fsrs-helper-busy", role: "status", text: state.busyText || "Working…" })
             : null;
         const scopeErrorEl = state.scope.error
-            ? h("div", { class: "awp-fsrs-helper-message", "data-tone": "error", text: "牌组信息读取失败：" + state.scope.error })
+            ? h("div", { class: "awp-fsrs-helper-message", "data-tone": "error", text: "Failed to read deck info: " + state.scope.error })
             : null;
         const previewEl = state.preview ? buildPreviewEl(state.preview) : null;
 
         const postponeSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "postpone" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "推迟到期卡（Postpone）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Postpone due cards" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-postpone-mode", "days", "postponeMode"), " 按天数"),
-                numberInput("postponeDays", 1, 365, 1, "推迟天数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天" }),
-                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-postpone-mode", "count", "postponeMode"), " 原版按卡片数"),
-                numberInput("postponeCount", 1, 5000, 1, "推迟卡片数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "张" }),
+                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-postpone-mode", "days", "postponeMode"), " By days"),
+                numberInput("postponeDays", 1, 365, 1, "Postpone days"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days" }),
+                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-postpone-mode", "count", "postponeMode"), " Original by card count"),
+                numberInput("postponeCount", 1, 5000, 1, "Postpone card count"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "cards" }),
                 h(
                     "button",
                     {
@@ -2721,28 +2721,28 @@ export default async function setup(ankiApi) {
                             void previewPostpone();
                         },
                     },
-                    "预览并推迟…"
+                    "Preview & postpone…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "按天数：到期（含逾期）复习卡的新到期日设为「今天 + N 天」，通过 SchedulerService.SetDueDate 批量执行。原版按卡片数：按 FSRS 保留率损失排序，只推迟前 N 张，间隔增加约 5%–10% 并计入逾期延迟（需要卡片带有 FSRS 记忆状态 stability）。",
+                text: "By days: sets the new due date of due (including overdue) review cards to \"today + N days\", batch-applied via SchedulerService.SetDueDate. Original by card count: sorts by FSRS retention loss, postpones only the first N cards, increases intervals by about 5%–10% and adds overdue delay (requires FSRS memory state stability on the card).",
             })
         );
 
         const advanceSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "advance" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "提前未到期卡（Advance）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Advance not-yet-due cards" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-advance-mode", "days", "advanceMode"), " 按天数"),
-                numberInput("advanceDays", 1, 365, 1, "提前天数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天" }),
-                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-advance-mode", "count", "advanceMode"), " 原版按卡片数"),
-                numberInput("advanceCount", 1, 5000, 1, "提前卡片数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "张" }),
+                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-advance-mode", "days", "advanceMode"), " By days"),
+                numberInput("advanceDays", 1, 365, 1, "Advance days"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days" }),
+                h("label", { class: "awp-fsrs-helper-radio-label" }, modeRadio("awp-fsrs-helper-advance-mode", "count", "advanceMode"), " Original by card count"),
+                numberInput("advanceCount", 1, 5000, 1, "Advance card count"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "cards" }),
                 h(
                     "button",
                     {
@@ -2754,19 +2754,19 @@ export default async function setup(ankiApi) {
                             void previewAdvance();
                         },
                     },
-                    "预览并提前…"
+                    "Preview & advance…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "按天数：每张未到期复习卡的到期日提前 N 天，最早提前到今天。原版按卡片数：按 FSRS 保留率损失排序，只把前 N 张提前到今天。通过 CardsService.UpdateCards 更新到期日与等价间隔。",
+                text: "By days: moves each not-yet-due review card's due date earlier by N days, at earliest to today. Original by card count: sorts by FSRS retention loss and advances only the first N cards to today. Updates due date and equivalent interval via CardsService.UpdateCards.",
             })
         );
 
         const disperseSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "disperse" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "分散兄弟卡（Disperse Siblings）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Disperse Siblings" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
@@ -2781,19 +2781,19 @@ export default async function setup(ankiApi) {
                             void previewDisperse();
                         },
                     },
-                    "预览并分散…"
+                    "Preview & disperse…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "对同一笔记下的多张复习卡（未暂停），在 FSRS 模糊区间内尽量拉开最小间隔，并优先选择较晚日期；缺少 FSRS 记忆状态时按当前间隔的模糊区间近似。",
+                text: "For multiple review cards (not suspended) under the same note, spreads them as far apart as possible within the FSRS fuzz range, preferring later dates; without FSRS memory state, approximates using the fuzz range of the current interval.",
             })
         );
 
         const easyDaysSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "easy-days" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "轻松日（Easy Days）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Easy Days" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-weekdays" },
@@ -2804,9 +2804,9 @@ export default async function setup(ankiApi) {
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "处理未来" }),
-                numberInput("horizonDays", 1, 365, 1, "轻松日处理天数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天内到期的卡片" }),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Process cards due within the next" }),
+                numberInput("horizonDays", 1, 365, 1, "Easy Days horizon in days"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days" }),
                 h(
                     "button",
                     {
@@ -2818,7 +2818,7 @@ export default async function setup(ankiApi) {
                             void fillWeightsFromPreset();
                         },
                     },
-                    "读取牌组预设权重"
+                    "Read deck preset weights"
                 ),
                 h(
                     "button",
@@ -2834,7 +2834,7 @@ export default async function setup(ankiApi) {
                             render();
                         },
                     },
-                    "周末轻松"
+                    "Weekend easy"
                 ),
                 h(
                     "button",
@@ -2850,7 +2850,7 @@ export default async function setup(ankiApi) {
                             render();
                         },
                     },
-                    "全部 100"
+                    "All 100"
                 ),
                 h(
                     "button",
@@ -2863,7 +2863,7 @@ export default async function setup(ankiApi) {
                             void previewEasyDays();
                         },
                     },
-                    "预览并仅移动（简化）…"
+                    "Preview & move only (simplified)…"
                 )
             ),
             h(
@@ -2880,7 +2880,7 @@ export default async function setup(ankiApi) {
                             void previewEasyDaysOriginal();
                         },
                     },
-                    "预览并应用原版轻松日（重算间隔）…"
+                    "Preview & apply original Easy Days (reschedule intervals)…"
                 ),
                 h(
                     "button",
@@ -2893,7 +2893,7 @@ export default async function setup(ankiApi) {
                             void previewEasySpecificDates();
                         },
                     },
-                    "预览并应用特定日期轻松日（重算间隔）…"
+                    "Preview & apply specific-date Easy Days (reschedule intervals)…"
                 )
             ),
             h(
@@ -2902,9 +2902,9 @@ export default async function setup(ankiApi) {
                 h(
                     "div",
                     { class: "awp-fsrs-helper-row" },
-                    h("span", { class: "awp-fsrs-helper-unit", text: "特定轻松日期（easy_dates）：" }),
+                    h("span", { class: "awp-fsrs-helper-unit", text: "Specific easy dates (easy_dates): " }),
                     state.settings.easyDates.length === 0
-                        ? h("span", { class: "awp-fsrs-helper-hint", text: "（未添加）" })
+                        ? h("span", { class: "awp-fsrs-helper-hint", text: "(none added)" })
                         : h(
                               "span",
                               { class: "awp-fsrs-helper-chips" },
@@ -2920,7 +2920,7 @@ export default async function setup(ankiApi) {
                                               type: "button",
                                               "data-action": "remove-easy-date",
                                               "data-date": dateStr,
-                                              "aria-label": "删除日期 " + dateStr,
+                                              "aria-label": "Remove date " + dateStr,
                                               disabled: state.busy,
                                               onClick: function () {
                                                   if (state.busy) return;
@@ -2940,7 +2940,7 @@ export default async function setup(ankiApi) {
                         class: "awp-fsrs-helper-input awp-fsrs-helper-date-input",
                         type: "date",
                         value: "",
-                        "aria-label": "添加轻松日期",
+                        "aria-label": "Add easy date",
                         "data-role": "easy-date-input",
                     }),
                     h(
@@ -2955,12 +2955,12 @@ export default async function setup(ankiApi) {
                                 const input = document.querySelector('[data-role="easy-date-input"]');
                                 const val = input ? String(input.value || "") : "";
                                 if (!/^\d{4}-\d{2}-\d{2}$/.test(val) || Number.isNaN(parseIsoDateToLocalMs(val))) {
-                                    state.message = { tone: "error", text: "请输入有效的日期（YYYY-MM-DD）。" };
+                                    state.message = { tone: "error", text: "Enter a valid date (YYYY-MM-DD)." };
                                     render();
                                     return;
                                 }
                                 if (val < todayIsoDate()) {
-                                    state.message = { tone: "info", text: "原版不允许添加过去的日期作为特定轻松日。" };
+                                    state.message = { tone: "info", text: "The original add-on does not allow adding past dates as specific easy days." };
                                     render();
                                     return;
                                 }
@@ -2968,33 +2968,33 @@ export default async function setup(ankiApi) {
                                     state.settings.easyDates.push(val);
                                     state.settings.easyDates.sort();
                                     persistSettings();
-                                    state.message = { tone: "success", text: "已添加特定轻松日期：" + val };
+                                    state.message = { tone: "success", text: "Added specific easy date: " + val };
                                 } else {
-                                    state.message = { tone: "info", text: "该日期已在列表中。" };
+                                    state.message = { tone: "info", text: "That date is already in the list." };
                                 }
                                 render();
                             },
                         },
-                        "添加日期"
+                        "Add date"
                     )
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "权重 0–100，默认全部 100；未手动修改时会自动跟随当前牌组预设的轻松日权重（easyDaysPercentages），修改后以面板设置为准。「原版轻松日」作用于全部牌组中未来 35 天内到期的复习卡：按完整复习历史重算记忆状态，并在模糊区间内用负载均衡与星期权重避免轻松日（与原版 easy_days.py 一致）；「特定日期轻松日」重算所有到期日落在上述日期（请与今天/未来日期对齐）的卡片，并在模糊区间内避开这些日期；「仅移动（简化）」只移动落在轻松日的卡片到期日，不重算 FSRS 状态。",
+                text: "Weights 0–100, all 100 by default; unless edited manually, they follow the current deck preset's Easy Days weights (easyDaysPercentages), and panel settings take precedence after editing. \"Original Easy Days\" applies to review cards due within the next 35 days in all decks: it recomputes memory state from full review history and uses load balancing plus weekday weights within the fuzz range to avoid easy days (matching the original easy_days.py); \"Specific-date Easy Days\" reschedules all cards whose due date falls on those dates (align dates with today/future dates) and avoids them within the fuzz range; \"Move only (simplified)\" only moves due dates that fall on easy days without recomputing FSRS state.",
             })
         );
 
         const flattenSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "flatten" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "扁平化（Flatten · 每日上限）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Flatten · daily limit" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "每日最多" }),
-                numberInput("flattenLimit", 1, 1000, 1, "每日上限"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "张复习卡" }),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Max per day" }),
+                numberInput("flattenLimit", 1, 1000, 1, "Daily limit"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "review cards" }),
                 h(
                     "button",
                     {
@@ -3006,12 +3006,12 @@ export default async function setup(ankiApi) {
                             void previewFlatten();
                         },
                     },
-                    "预览并扁平化…"
+                    "Preview & flatten…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "把逾期的积压复习卡以及超出每日上限的卡片，从今天起填充到有空余额度的日期（每天不超过上限）；稳定性低的卡片优先被提前。",
+                text: "Fills overdue backlog review cards and cards over the daily limit into days with spare capacity starting today (never exceeding the limit per day); cards with lower stability are moved earlier first.",
             })
         );
 
@@ -3021,7 +3021,7 @@ export default async function setup(ankiApi) {
             h(
                 "div",
                 { class: "awp-fsrs-helper-section-head" },
-                h("h3", { class: "awp-fsrs-helper-h3", text: "待学分布（Future Due）" }),
+                h("h3", { class: "awp-fsrs-helper-h3", text: "Future Due" }),
                 h(
                     "button",
                     {
@@ -3033,12 +3033,12 @@ export default async function setup(ankiApi) {
                             void loadStats();
                         },
                     },
-                    state.stats ? "刷新统计" : "加载统计"
+                    state.stats ? "Refresh stats" : "Load stats"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "数据来自 StatsService.Graphs 的 futureDue（与统计页「未来到期」一致），用表格与条形图展示每日到期数量。",
+                text: "Data comes from StatsService.Graphs futureDue (same as the stats page \"Future Due\"), shown as a table and bar chart of daily due counts.",
             }),
             buildStatsEl()
         );
@@ -3046,16 +3046,16 @@ export default async function setup(ankiApi) {
         const rescheduleSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "reschedule" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "重算（Reschedule · 按完整复习历史）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Reschedule · from full review history" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "最近" }),
-                numberInput("daysToReschedule", 1, 365, 1, "最近重算天数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天（days_to_reschedule）" }),
-                h("span", { class: "awp-fsrs-helper-unit", text: "保留率阈值" }),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Last" }),
+                numberInput("daysToReschedule", 1, 365, 1, "Reschedule recent days"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days (days_to_reschedule)" }),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Retention threshold" }),
                 floatInput("rescheduleThreshold", 0, 0.5, 0.05, "reschedule_threshold"),
-                checkboxInput("rescheduleSetDueDate", "覆盖手动设置到期日的卡片（reschedule-set-due-date）")
+                checkboxInput("rescheduleSetDueDate", "Overwrite manually set due dates (reschedule-set-due-date)")
             ),
             h(
                 "div",
@@ -3071,7 +3071,7 @@ export default async function setup(ankiApi) {
                             void previewReschedule("all");
                         },
                     },
-                    "预览重算全部卡片…"
+                    "Preview reschedule all cards…"
                 ),
                 h(
                     "button",
@@ -3084,27 +3084,27 @@ export default async function setup(ankiApi) {
                             void previewReschedule("recent");
                         },
                     },
-                    "预览重算最近 " + clampInt(state.settings.daysToReschedule, 1, 365, 7) + " 天复习的卡片…"
+                    "Preview reschedule cards reviewed in the last " + clampInt(state.settings.daysToReschedule, 1, 365, 7) + " days…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "通过 SchedulerService.ComputeMemoryState 按完整复习历史与当前 FSRS 参数重算记忆状态（S/D/decay），再按期望保留率计算新间隔，并使用负载均衡与轻松日权重做模糊（fuzz）；复习卡会更新间隔与到期日（写自定义标记 v=reschedule），非复习卡只更新记忆状态。阈值 > 0 时跳过已接近最优间隔的卡片；默认跳过最近一次为手动改期的卡片。阈值与负载均衡均按原版公式实现；自动应用负载均衡与轻松日（含特定轻松日期）。",
+                text: "Uses SchedulerService.ComputeMemoryState to recompute memory state (S/D/decay) from full review history and current FSRS parameters, then computes new intervals from desired retention and applies fuzz with load balancing and Easy Days weights; review cards get updated intervals and due dates (custom marker v=reschedule), while non-review cards only get memory state updates. With threshold > 0, cards already near the optimal interval are skipped; by default cards whose last change was manual rescheduling are skipped. Threshold and load balancing follow the original formulas; load balancing and Easy Days (including specific easy dates) are applied automatically.",
             })
         );
 
         const breakSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "schedule-break" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "安排休息日（Schedule Break）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Schedule Break" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "休息天数" }),
-                numberInput("breakDays", 1, 60, 1, "休息天数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天；分散到随后" }),
-                numberInput("breakSpreadDays", 1, 180, 1, "分散天数"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天" }),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Break days" }),
+                numberInput("breakDays", 1, 60, 1, "Break days"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days; spread over the following" }),
+                numberInput("breakSpreadDays", 1, 180, 1, "Spread days"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days" }),
                 h(
                     "button",
                     {
@@ -3116,12 +3116,12 @@ export default async function setup(ankiApi) {
                             void previewScheduleBreak();
                         },
                     },
-                    "预览并安排休息日…"
+                    "Preview & schedule break…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "休息日 = 今天起 break 天；随后 spread 天为可重排日期。将窗口内（至休息日 + 分散日结束）到期的复习卡按原版算法重新分配：休息日内到期的卡尽量平均摊到分散日，分散日内原有卡片按容量重新平衡；按原始间隔从小到大分配，选择使 |新日期 - 原到期日| / 原间隔 最小的日期。缺少记忆状态的卡片会被跳过（若核心能计算则先补算）。此操作会降低未来记忆保留率，可用 Ctrl+Z 撤销。",
+                text: "Break = break days starting today; the following spread days are reschedule days. Review cards due in the window (through the end of the spread days) are redistributed with the original algorithm: cards due during the break are spread as evenly as possible across the spread days, and existing cards on spread days are rebalanced by capacity; processing in ascending original interval order, pick the date minimizing |new date - original due| / original interval. Cards without memory state are skipped (computed first if the core can). This lowers future retention and can be undone with Ctrl+Z.",
             })
         );
 
@@ -3131,7 +3131,7 @@ export default async function setup(ankiApi) {
             h(
                 "div",
                 { class: "awp-fsrs-helper-section-head" },
-                h("h3", { class: "awp-fsrs-helper-h3", text: "Steps Stats（学习步骤统计）" }),
+                h("h3", { class: "awp-fsrs-helper-h3", text: "Steps Stats" }),
                 h(
                     "button",
                     {
@@ -3143,26 +3143,26 @@ export default async function setup(ankiApi) {
                             void computeStepsStats();
                         },
                     },
-                    state.steps ? "重新计算 Steps Stats" : "计算 Steps Stats"
+                    state.steps ? "Recompute Steps Stats" : "Compute Steps Stats"
                 )
             ),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "时间范围：" }),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Time range: " }),
                 selectInput(
                     "stepsPeriod",
                     [
-                        { value: "all", label: "全部时间" },
-                        { value: "year", label: "最近一年" },
-                        { value: "month", label: "最近一月" },
+                        { value: "all", label: "All time" },
+                        { value: "year", label: "Last year" },
+                        { value: "month", label: "Last month" },
                     ],
-                    "Steps Stats 时间范围"
+                    "Steps Stats time range"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "通过只读数据库查询（AnkidroidService.RunDbCommand，SELECT）读取 revlog，按原版 steps.py 的 SQL 语义统计首次评分/再次评分的短时记忆表现与稳定性并推荐学习步骤；当前选择「当前牌组」时按相同牌组预设聚合（与统计页语义一致），「全部牌组」时为整个集合。",
+                text: "Reads revlog through read-only database queries (AnkidroidService.RunDbCommand, SELECT), computes short-term performance and stability for first/review ratings with the original steps.py SQL semantics, and recommends learning steps; when scope is \"Current deck\" it aggregates decks sharing the same deck preset (same semantics as the stats page), and \"All decks\" uses the whole collection.",
             }),
             buildStepsEl()
         );
@@ -3170,14 +3170,14 @@ export default async function setup(ankiApi) {
         const remedySection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "remedy" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "纠正 Hard 误用（Remedy Hard Misuse）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Remedy Hard Misuse" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "开始日期：" }),
-                dateField("remedyStartDate", "2006-01-01", "开始日期"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "结束日期（含当天）：" }),
-                dateField("remedyEndDate", todayIsoDate(), "结束日期")
+                h("span", { class: "awp-fsrs-helper-unit", text: "Start date: " }),
+                dateField("remedyStartDate", "2006-01-01", "Start date"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "End date (inclusive): " }),
+                dateField("remedyEndDate", todayIsoDate(), "End date")
             ),
             h(
                 "div",
@@ -3193,7 +3193,7 @@ export default async function setup(ankiApi) {
                             void previewRemedy(false);
                         },
                     },
-                    "预览 Remedy Hard Misuse…"
+                    "Preview Remedy Hard Misuse…"
                 ),
                 h(
                     "button",
@@ -3206,34 +3206,34 @@ export default async function setup(ankiApi) {
                             void previewRemedy(true);
                         },
                     },
-                    "预览撤销上次 Remedy…"
+                    "Preview undo last Remedy…"
                 )
             ),
             state.settings.remedyRecord
                 ? h("div", {
                       class: "awp-fsrs-helper-hint",
                       text:
-                          "已保存的上次 Remedy 记录：" +
+                          "Saved last Remedy record: " +
                           state.settings.remedyRecord.ids.length +
-                          " 条 revlog（" +
+                          " revlog entries (" +
                           (state.settings.remedyRecord.startDate || "?") +
                           " ~ " +
                           (state.settings.remedyRecord.endDate || "?") +
-                          "，范围：" +
-                          (state.settings.remedyRecord.scope || "全部牌组") +
-                          "）。",
+                          ", scope: " +
+                          (state.settings.remedyRecord.scope || "All decks") +
+                          ").",
                   })
-                : h("div", { class: "awp-fsrs-helper-hint", text: "尚无 Remedy 撤销记录。" }),
+                : h("div", { class: "awp-fsrs-helper-hint", text: "No Remedy undo record yet." }),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "原版逻辑：把指定日期范围（及顶部作用范围对应牌组）内 Hard 评分（ease=2）的复习记录改为 Again（ease=1），并将 usn 置为 -1；作用范围在顶部选择。此操作直接修改复习历史（需要核心支持 AnkidroidService.RunDbCommand），会影响 FSRS 参数与同步，建议先备份并准备单向同步；操作前会显示数量并要求额外勾选确认，执行失败会尝试回滚事务。撤销通过本插件保存的最近一次 revlog id 列表恢复 ease=2（记录保存在 localStorage 设置中，可随设置同步）。",
+                text: "Original logic: changes Hard reviews (ease=2) within the given date range (and the deck scope selected at the top) to Again (ease=1) and sets usn to -1; scope is selected at the top. This directly modifies review history (requires core support for AnkidroidService.RunDbCommand) and affects FSRS parameters and sync; back up first and prepare for a one-way sync. The count is shown and an extra checkbox confirmation is required; failures attempt to roll back the transaction. Undo restores ease=2 using the last saved list of revlog ids in this plugin (stored in localStorage settings, which can sync with settings).",
             })
         );
 
         const resetSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "reset" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "重置（Reset）" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Reset" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
@@ -3248,7 +3248,7 @@ export default async function setup(ankiApi) {
                             void previewClearCustomData();
                         },
                     },
-                    "预览：清除自定义数据…"
+                    "Preview: clear custom data…"
                 ),
                 h(
                     "button",
@@ -3261,49 +3261,49 @@ export default async function setup(ankiApi) {
                             void previewClearManualRescheduling();
                         },
                     },
-                    "预览：清除手动改期记录…"
+                    "Preview: clear manual reschedule records…"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "清除自定义数据：清空全体卡片中本插件写入的自定义数据（custom_data/cd，例如 v=reschedule/postpone 等标记），保留 FSRS 记忆状态与其他字段，通过 UpdateCards 执行（可撤销）。清除手动改期记录：删除 revlog 中连续的手动/重排记录（原版 SQL 条件：type>=4、factor!=0 且下一条 revlog 的 type>=4），直接修改复习历史，不能用 Ctrl+Z 撤销，需额外勾选确认。",
+                text: "Clear custom data: removes custom data written by this plugin from all cards (custom_data/cd, e.g. v=reschedule/postpone markers), keeping FSRS memory state and other fields; executed via UpdateCards (undoable). Clear manual reschedule records: deletes consecutive manual/reschedule records in revlog (original SQL condition: type>=4, factor!=0, and the next revlog entry has type>=4); directly modifies review history, cannot be undone with Ctrl+Z, and requires an extra checkbox confirmation.",
             })
         );
 
         const configSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "settings" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "原版设置项与自动化" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Original settings and automation" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-checks" },
-                checkboxInput("autoRescheduleAfterSync", "同步后自动重算其他设备复习的卡片（auto_reschedule_after_sync）"),
-                checkboxInput("autoDisperseAfterSync", "同步后自动分散其他设备复习卡片的兄弟卡（auto_disperse_after_sync）"),
-                checkboxInput("autoDisperseAfterReschedule", "重算/应用轻松日后自动分散兄弟卡（auto_disperse_after_reschedule）"),
-                checkboxInput("autoDisperseWhenReview", "复习评分后自动分散该笔记的兄弟卡（auto_disperse_when_review）"),
-                checkboxInput("displayMemoryState", "答题后显示记忆状态 D/S/R（display_memory_state）"),
-                checkboxInput("showStepsStats", "启用 Steps Stats（show_steps_stats；原版统计页开关，面板始终可手动计算）"),
-                checkboxInput("showTrueRetention", "在统计页注入真实保留率（show_true_retention）"),
-                checkboxInput("fsrsStats", "在统计页注入 FSRS 统计与保留率图表（fsrs_stats）"),
-                checkboxInput("debugNotify", "调试通知（debug_notify）")
+                checkboxInput("autoRescheduleAfterSync", "Auto-reschedule cards reviewed on other devices after sync (auto_reschedule_after_sync)"),
+                checkboxInput("autoDisperseAfterSync", "Auto-disperse siblings of cards reviewed on other devices after sync (auto_disperse_after_sync)"),
+                checkboxInput("autoDisperseAfterReschedule", "Auto-disperse siblings after reschedule / Easy Days (auto_disperse_after_reschedule)"),
+                checkboxInput("autoDisperseWhenReview", "Auto-disperse siblings of the note after rating a review card (auto_disperse_when_review)"),
+                checkboxInput("displayMemoryState", "Show memory state D/S/R after answering (display_memory_state)"),
+                checkboxInput("showStepsStats", "Enable Steps Stats (show_steps_stats; original stats-page toggle; the panel can always compute manually)"),
+                checkboxInput("showTrueRetention", "Inject True Retention into the stats page (show_true_retention)"),
+                checkboxInput("fsrsStats", "Inject FSRS Stats and retention graph into the stats page (fsrs_stats)"),
+                checkboxInput("debugNotify", "Debug notifications (debug_notify)")
             ),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
-                h("span", { class: "awp-fsrs-helper-unit", text: "成熟卡阈值 mature_ivl：" }),
-                numberInput("matureIvl", 1, 365, 1, "成熟卡间隔阈值"),
-                h("span", { class: "awp-fsrs-helper-unit", text: "天（原版默认 21）" })
+                h("span", { class: "awp-fsrs-helper-unit", text: "Mature card threshold mature_ivl: " }),
+                numberInput("matureIvl", 1, 365, 1, "Mature card interval threshold"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "days (original default 21)" })
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "自动同步钩子监听宿主 sync:finished 的 started/synced 事件；若核心支持 RunDbCommand，通过 revlog 差异定位同步新增的复习记录，否则跳过并在调试通知中提示。auto_disperse_after_sync 在同时启用 auto_reschedule_after_sync 与 auto_disperse_after_reschedule 时按原版规则忽略。",
+                text: "Auto-sync hooks listen to the host sync:finished started/synced events; if the core supports RunDbCommand, newly synced review records are located via revlog diffs, otherwise skipped with a debug notification. auto_disperse_after_sync is ignored per the original rule when both auto_reschedule_after_sync and auto_disperse_after_reschedule are enabled.",
             })
         );
 
         const toolsSection = h(
             "section",
             { class: "awp-fsrs-helper-section", "data-section": "tools" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "工具、链接与导出" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Tools, links and export" }),
             h(
                 "div",
                 { class: "awp-fsrs-helper-row" },
@@ -3318,7 +3318,7 @@ export default async function setup(ankiApi) {
                             void exportDataset();
                         },
                     },
-                    "导出复习记录（下载数据集）…"
+                    "Export review history (download dataset)…"
                 ),
                 h(
                     "button",
@@ -3331,7 +3331,7 @@ export default async function setup(ankiApi) {
                             void openVisualizer();
                         },
                     },
-                    "可视化 FSRS 排程（打开链接）"
+                    "Visualize FSRS schedule (open link)"
                 ),
                 h(
                     "button",
@@ -3343,7 +3343,7 @@ export default async function setup(ankiApi) {
                             openExternalUrl("https://github.com/open-spaced-repetition/fsrs4anki-helper", false);
                         },
                     },
-                    "联系作者（GitHub）"
+                    "Contact author (GitHub)"
                 ),
                 h(
                     "button",
@@ -3355,7 +3355,7 @@ export default async function setup(ankiApi) {
                             openExternalUrl("https://ankiweb.net/shared/review/759844606", true);
                         },
                     },
-                    state.settings.hasRated ? "在 AnkiWeb 上评价插件（已评价）" : "在 AnkiWeb 上评价插件"
+                    state.settings.hasRated ? "Rate this plugin on AnkiWeb (rated)" : "Rate this plugin on AnkiWeb"
                 ),
                 h(
                     "button",
@@ -3366,7 +3366,7 @@ export default async function setup(ankiApi) {
                             openExternalUrl("https://ankiweb.net/shared/info/876946123", false);
                         },
                     },
-                    "推荐：通过/失败"
+                    "Recommended: Pass/Fail"
                 ),
                 h(
                     "button",
@@ -3377,7 +3377,7 @@ export default async function setup(ankiApi) {
                             openExternalUrl("https://ankiweb.net/shared/info/1021636467", false);
                         },
                     },
-                    "推荐：AJT 卡片管理"
+                    "Recommended: AJT Card Management"
                 ),
                 h(
                     "button",
@@ -3388,40 +3388,40 @@ export default async function setup(ankiApi) {
                             openExternalUrl("https://ankiweb.net/shared/info/1613056169", false);
                         },
                     },
-                    "推荐：搜索统计扩展"
+                    "Recommended: Search Stats Extended"
                 )
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "导出优先调用 SchedulerService.ExportDataset 写入 /anki/exports 并读取虚拟文件系统字节后通过浏览器 Blob 下载（与原版二进制 Dataset 格式一致）；若当前宿主/核心不可用则回退为只读 SQL 导出等价 revlog CSV 并注明差异。所有外链只在你点击时通过 window.open 打开，不做静默网络请求。原版「捐赠/研究活动（campaign）」依赖桌面端捐赠活动集成，网页版无对应设施，未包含且不会静默上报数据。",
+                text: "Export first calls SchedulerService.ExportDataset to write under /anki/exports, reads the virtual filesystem bytes and downloads via a browser Blob (same binary Dataset format as the original); if unavailable, falls back to read-only SQL exporting an equivalent revlog CSV and notes the difference. External links only open via window.open on click, with no silent network requests. The original donation/research campaign depends on desktop donation-campaign integration, which has no web equivalent here; it is not included and never silently reports data.",
             })
         );
 
         const notesSection = h(
             "section",
             { class: "awp-fsrs-helper-section awp-fsrs-helper-notes" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "说明与限制" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Notes and limitations" }),
             h(
                 "ul",
                 { class: "awp-fsrs-helper-list" },
-                h("li", { text: "本插件是非官方网页版自制复刻，与 Anki 官方及原桌面插件作者无关；功能与行为可能与原插件存在差异。" }),
+                h("li", { text: "This plugin is an unofficial web port and is not affiliated with Anki or the original desktop add-on authors; features and behavior may differ from the original add-on." }),
                 h("li", {
-                    text: "重算（Reschedule）、轻松日、休息日与自动同步重算使用核心 ComputeMemoryState 按完整复习历史计算 S/D/decay，再由本插件按原版公式做模糊/负载均衡/轻松日重排并批量 UpdateCards；负载均衡统计在「当前牌组」范围下仅基于当前范围卡片（原版基于同预设全部牌组），上次复习间隔以当前间隔近似（不做逐卡 revlog 读取），属于近似实现。",
+                    text: "Reschedule, Easy Days, Schedule Break and auto-sync reschedule use the core ComputeMemoryState to compute S/D/decay from full review history, then this plugin applies fuzz / load balancing / Easy Days per the original formulas and updates cards in batches via UpdateCards; load-balancing statistics under \"Current deck\" scope use only cards in the current scope (the original uses all decks sharing the preset), and the previous review interval is approximated by the current interval (no per-card revlog reads), so this is an approximation.",
                 }),
                 h("li", {
-                    text: "Remedy Hard Misuse 与「清除手动改期记录」通过 AnkidroidService.RunDbCommand 的事务化 SQL 直接修改 revlog（与桌面原版一致），不会进入撤销栈；Remedy 的撤销记录保存在本插件 localStorage 设置中；此类修改可能要求在同步时选择单向/全量上传，建议先备份。若核心未暴露该 RPC 会给出失败提示并保持数据不变。",
+                    text: "Remedy Hard Misuse and \"Clear manual reschedule records\" directly modify revlog via transactional SQL through AnkidroidService.RunDbCommand (matching the desktop original) and do not enter the undo stack; the Remedy undo record is stored in this plugin's localStorage settings; such changes may require choosing one-way/full upload during sync, so back up first. If the core does not expose this RPC, an error is shown and data is left unchanged.",
                 }),
                 h("li", {
-                    text: "统计页注入：打开「统计」窗口时注入真实保留率、FSRS 统计、保留率图表与初学/重学统计（Steps Stats）卡片，使用只读 SQL 计算并按 show_true_retention / fsrs_stats / show_steps_stats 开关显示；依赖核心 AnkidroidService.RunDbCommand，若不可用会显示降级提示而不影响宿主统计图。图表样式与分组为近似原版，时间范围按网页版统计页的「最近一年 / 全部」计算；Steps Stats 默认关闭。",
+                    text: "Stats page injection: when the Stats window opens, injects True Retention, FSRS Stats, retention graph and Steps Stats cards, computed with read-only SQL and shown according to show_true_retention / fsrs_stats / show_steps_stats; requires AnkidroidService.RunDbCommand, and if unavailable shows a fallback notice without affecting host charts. Chart styling and grouping approximate the original, and the time range follows the web stats page's \"Last year / All\"; Steps Stats is off by default.",
                 }),
                 h("li", {
-                    text: "模板字段过滤器 fsrs-D / fsrs-S / fsrs-R 通过宿主 registerFieldFilter / registerFieldFilterPreparer API 实现（旧宿主会自动跳过），支持 {{text:字段|fsrs-D}} 与 {{fsrs-D}} 形式；D=(difficulty-1)/9 百分比、S=稳定性（2 位小数，单位天）、R=按上次复习日与稳定性/decay 计算的可提取率（1 位小数百分比）；无 memory_state 时输出空。答题后的 D/S/R 浮层仍由 display_memory_state 控制。",
+                    text: "Template field filters fsrs-D / fsrs-S / fsrs-R are implemented via the host registerFieldFilter / registerFieldFilterPreparer APIs (automatically skipped on older hosts) and support {{text:Field|fsrs-D}} and {{fsrs-D}} forms; D=(difficulty-1)/9 as a percentage, S=stability (2 decimals, in days), R=retrievability from last review day and stability/decay (1-decimal percentage); outputs empty when there is no memory_state. The post-answer D/S/R overlay is still controlled by display_memory_state.",
                 }),
                 h("li", {
-                    text: "Browser Target R 列通过 DOM 注入到浏览结果表（卡片模式按卡片；笔记模式取该笔记第一张有 FSRS 状态卡片的预测值，取不到时显示 N/A），附加列宽 86px，缓存约 12 秒；支持点击表头在升序/降序间切换（首点降序，与原版 SORTING_DESCENDING 一致），通过宿主 registerBrowserSortValue + ankiweb-ng:browse-sort 事件实现，表头显示 ▲/▼ 指示并随宿主 sort-changed 事件更新；N/A 按 -1 参与排序（降序时排在最后）；浏览器表格虚拟滚动或重排重绘后会自动补注入并恢复指示。",
+                    text: "Browser Target R column is injected via DOM into the browse results table (cards mode uses the card; notes mode uses the predicted value of the note's first card with FSRS state, showing N/A if unavailable), with 86px extra column width and ~12s cache; clicking the header toggles ascending/descending (first click descending, matching the original SORTING_DESCENDING), implemented via host registerBrowserSortValue + ankiweb-ng:browse-sort event, with a ▲/▼ header indicator updated by the host sort-changed event; N/A sorts as -1 (last in descending); virtual scrolling, reordering or re-rendering automatically re-injects the column and restores the indicator.",
                 }),
                 h("li", {
-                    text: "工具菜单项为等价平铺入口（不重建宿主嵌套子菜单），外链只在点击时 window.open；ExportDataset 通过虚拟文件系统读写并下载，若不可用回退 SQL CSV；休息日与 Remedy 不写本地日志文件；原版捐赠/研究活动（campaign）依赖桌面端设施，未包含且不做静默网络请求；请在批量操作前做好备份并注意同步方向。",
+                    text: "Tools menu items are equivalent flat entries (they do not rebuild host nested submenus); external links use window.open only on click; ExportDataset reads/writes via the virtual filesystem and downloads, falling back to SQL CSV if unavailable; Schedule Break and Remedy do not write local log files; the original donation/research campaign depends on desktop facilities, is not included, and makes no silent network requests; back up before batch operations and mind the sync direction.",
                 })
             )
         );
@@ -3432,7 +3432,7 @@ export default async function setup(ankiApi) {
             h("span", { class: "awp-fsrs-helper-disclaimer", text: DISCLAIMER_TEXT }),
             h("span", {
                 class: "awp-fsrs-helper-footer-hint",
-                text: "改期操作请先预览确认；卡片改期可用 Ctrl+Z 撤销，直接修改 revlog 的 Remedy/重置操作不可撤销，请先备份。",
+                text: "Preview and confirm before rescheduling; card rescheduling can be undone with Ctrl+Z, while Remedy/reset operations that directly modify revlog cannot be undone, so back up first.",
             })
         );
 
@@ -3442,7 +3442,7 @@ export default async function setup(ankiApi) {
                 class: "awp-fsrs-helper-panel",
                 role: "dialog",
                 "aria-modal": "true",
-                "aria-label": "FSRS Helper 面板（非官方自制）",
+                "aria-label": "FSRS Helper panel (unofficial web port)",
                 tabindex: "-1",
                 "data-testid": "awp-fsrs-helper-panel",
             },
@@ -3482,7 +3482,7 @@ export default async function setup(ankiApi) {
     async function withBusy(label, fn) {
         if (state.busy) return;
         state.busy = true;
-        state.busyText = label || "正在处理…";
+        state.busyText = label || "Working…";
         state.message = null;
         render();
         try {
@@ -3498,12 +3498,12 @@ export default async function setup(ankiApi) {
 
     async function previewPostpone() {
         if (state.busy || state.preview) return;
-        await withBusy("正在读取到期复习卡…", async function () {
+        await withBusy("Reading due review cards…", async function () {
             const timing = await ensureScopeReady();
             const cards = await loadScopeCards();
             const s = state.settings;
             if (cards.length === 0) {
-                state.message = { tone: "info", text: "范围内没有复习卡。" };
+                state.message = { tone: "info", text: "No review cards in scope." };
                 return;
             }
             if (s.postponeMode === "count") {
@@ -3515,40 +3515,40 @@ export default async function setup(ankiApi) {
                 if (plan.candidateCnt === 0) {
                     state.message = {
                         tone: "info",
-                        text: "范围内没有带 FSRS 记忆状态（stability）的到期复习卡；请改用「按天数」模式，或确认牌组已启用 FSRS。",
+                        text: "No due review cards with FSRS memory state (stability) in scope; use \"By days\" mode instead, or confirm the deck has FSRS enabled.",
                     };
                     return;
                 }
                 if (plan.changes.length === 0) {
-                    state.message = { tone: "info", text: "没有可推迟的卡片。" };
+                    state.message = { tone: "info", text: "No cards to postpone." };
                     return;
                 }
                 const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
                 state.preview = {
                     kind: "postpone",
-                    title: "推迟（原版按卡片数）",
+                    title: "Postpone (original by card count)",
                     summary:
-                        "候选到期复习卡 " +
+                        "Candidate due review cards: " +
                         plan.candidateCnt +
-                        " 张，其中安全范围（保留率损失约 <15%）约 " +
+                        " (safe range with retention loss <15%: about " +
                         plan.safeCnt +
-                        " 张；将推迟前 " +
+                        "); will postpone the first " +
                         plan.changes.length +
-                        " 张（请求 " +
+                        " (requested " +
                         count +
-                        " 张）。",
+                        ").",
                     columns: CHANGE_TABLE_COLUMNS,
                     rows: sample.rows,
                     more: sample.more,
-                    busyText: "正在推迟卡片…",
+                    busyText: "Postponing cards…",
                     execute: async function (onProgress) {
                         const r = await applyCardUpdates(plan.changes, "postpone", onProgress);
                         return {
                             summary:
-                                "已按原版算法推迟 " +
+                                "Postponed " +
                                 r.changed +
-                                " 张卡片" +
-                                (plan.reachMax > 0 ? "（其中 " + plan.reachMax + " 张已达最大间隔）" : ""),
+                                " cards using the original algorithm" +
+                                (plan.reachMax > 0 ? " (" + plan.reachMax + " reached the maximum interval)" : ""),
                             batches: r.batches,
                         };
                     },
@@ -3560,22 +3560,22 @@ export default async function setup(ankiApi) {
             persistSettings();
             const changes = planPostponeDays(cards, timing, days);
             if (changes.length === 0) {
-                state.message = { tone: "info", text: "范围内没有到期（含逾期）的复习卡可推迟。" };
+                state.message = { tone: "info", text: "No due (including overdue) review cards to postpone in scope." };
                 return;
             }
             const sample = sampleChangeRows(changes, PREVIEW_ROW_LIMIT, timing);
             const newDate = formatDate(dateForDue(timing.baseDate, timing.today, timing.today + days));
             state.preview = {
                 kind: "postpone",
-                title: "推迟（按天数）",
-                summary: "将影响 " + changes.length + " 张到期复习卡：新到期日设为今天 + " + days + " 天（" + newDate + "）。",
+                title: "Postpone (by days)",
+                summary: "Will affect " + changes.length + " due review cards: new due date set to today + " + days + " days (" + newDate + ").",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在推迟卡片…",
+                busyText: "Postponing cards…",
                 execute: async function (onProgress) {
                     const r = await applySetDueDate(changes, days, onProgress);
-                    return { summary: "已推迟 " + r.changed + " 张卡片到 " + newDate, batches: r.batches };
+                    return { summary: "Postponed " + r.changed + " cards to " + newDate, batches: r.batches };
                 },
             };
         });
@@ -3583,12 +3583,12 @@ export default async function setup(ankiApi) {
 
     async function previewAdvance() {
         if (state.busy || state.preview) return;
-        await withBusy("正在读取未到期复习卡…", async function () {
+        await withBusy("Reading not-yet-due review cards…", async function () {
             const timing = await ensureScopeReady();
             const cards = await loadScopeCards();
             const s = state.settings;
             if (cards.length === 0) {
-                state.message = { tone: "info", text: "范围内没有复习卡。" };
+                state.message = { tone: "info", text: "No review cards in scope." };
                 return;
             }
             if (s.advanceMode === "count") {
@@ -3600,35 +3600,35 @@ export default async function setup(ankiApi) {
                 if (plan.candidateCnt === 0) {
                     state.message = {
                         tone: "info",
-                        text: "范围内没有带 FSRS 记忆状态（stability）的未到期复习卡；请改用「按天数」模式。",
+                        text: "No not-yet-due review cards with FSRS memory state (stability) in scope; use \"By days\" mode instead.",
                     };
                     return;
                 }
                 if (plan.changes.length === 0) {
-                    state.message = { tone: "info", text: "没有可提前的卡片。" };
+                    state.message = { tone: "info", text: "No cards to advance." };
                     return;
                 }
                 const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
                 state.preview = {
                     kind: "advance",
-                    title: "提前（原版按卡片数）",
+                    title: "Advance (original by card count)",
                     summary:
-                        "候选未到期复习卡 " +
+                        "Candidate not-yet-due review cards: " +
                         plan.candidateCnt +
-                        " 张，其中安全范围（保留率损失约 <13%）约 " +
+                        " (safe range with retention loss <13%: about " +
                         plan.safeCnt +
-                        " 张；将提前前 " +
+                        "); will advance the first " +
                         plan.changes.length +
-                        " 张到今天（请求 " +
+                        " to today (requested " +
                         count +
-                        " 张）。",
+                        ").",
                     columns: CHANGE_TABLE_COLUMNS,
                     rows: sample.rows,
                     more: sample.more,
-                    busyText: "正在提前卡片…",
+                    busyText: "Advancing cards…",
                     execute: async function (onProgress) {
                         const r = await applyCardUpdates(plan.changes, "advance", onProgress);
-                        return { summary: "已按原版算法提前 " + r.changed + " 张卡片到今天", batches: r.batches };
+                        return { summary: "Advanced " + r.changed + " cards to today using the original algorithm", batches: r.batches };
                     },
                 };
                 return;
@@ -3638,26 +3638,26 @@ export default async function setup(ankiApi) {
             persistSettings();
             const changes = planAdvanceDays(cards, timing, days);
             if (changes.length === 0) {
-                state.message = { tone: "info", text: "范围内没有未到期的复习卡可提前。" };
+                state.message = { tone: "info", text: "No not-yet-due review cards to advance in scope." };
                 return;
             }
             const sample = sampleChangeRows(changes, PREVIEW_ROW_LIMIT, timing);
             state.preview = {
                 kind: "advance",
-                title: "提前（按天数）",
+                title: "Advance (by days)",
                 summary:
-                    "将影响 " +
+                    "Will affect " +
                     changes.length +
-                    " 张未到期复习卡：每张到期日提前 " +
+                    " not-yet-due review cards: advance each due date by " +
                     days +
-                    " 天（最早提前到今天）。",
+                    " days (at earliest to today).",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在提前卡片…",
+                busyText: "Advancing cards…",
                 execute: async function (onProgress) {
                     const r = await applyCardUpdates(changes, "advance", onProgress);
-                    return { summary: "已将 " + r.changed + " 张卡片提前 " + days + " 天（最多提前到今天）", batches: r.batches };
+                    return { summary: "Advanced " + r.changed + " cards by " + days + " days (at earliest to today)", batches: r.batches };
                 },
             };
         });
@@ -3665,11 +3665,11 @@ export default async function setup(ankiApi) {
 
     async function previewDisperse() {
         if (state.busy || state.preview) return;
-        await withBusy("正在分析兄弟卡…", async function () {
+        await withBusy("Analyzing siblings…", async function () {
             const timing = await ensureScopeReady();
             const cards = await loadScopeCards();
             if (cards.length === 0) {
-                state.message = { tone: "info", text: "范围内没有复习卡。" };
+                state.message = { tone: "info", text: "No review cards in scope." };
                 return;
             }
             const configForCard = await buildConfigLookup(cards);
@@ -3677,28 +3677,28 @@ export default async function setup(ankiApi) {
             if (plan.changes.length === 0) {
                 state.message = {
                     tone: "info",
-                    text: plan.siblingGroups === 0 ? "范围内没有同笔记多张复习卡的兄弟卡组。" : "兄弟卡到期日已足够分散，无需调整。",
+                    text: plan.siblingGroups === 0 ? "No sibling groups with multiple review cards under the same note in scope." : "Sibling due dates are already spread enough; no adjustment needed.",
                 };
                 return;
             }
             const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
             state.preview = {
                 kind: "disperse",
-                title: "分散兄弟卡",
+                title: "Disperse Siblings",
                 summary:
-                    "将调整 " +
+                    "Will adjust " +
                     plan.notesAffected +
-                    " 个笔记中的 " +
+                    " notes: " +
                     plan.changes.length +
-                    " 张兄弟卡到期日（在模糊区间内尽量拉开间隔，优先较晚日期）。",
+                    " sibling card due dates (spread within the fuzz range, preferring later dates).",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在分散兄弟卡…",
+                busyText: "Dispersing siblings…",
                 execute: async function (onProgress) {
                     const r = await applyCardUpdates(plan.changes, "disperse", onProgress);
                     return {
-                        summary: "已分散 " + r.changed + " 张兄弟卡（涉及 " + plan.notesAffected + " 个笔记）",
+                        summary: "Dispersed " + r.changed + " sibling cards (across " + plan.notesAffected + " notes)",
                         batches: r.batches,
                     };
                 },
@@ -3708,7 +3708,7 @@ export default async function setup(ankiApi) {
 
     async function previewEasyDays() {
         if (state.busy || state.preview) return;
-        await withBusy("正在分析轻松日…", async function () {
+        await withBusy("Analyzing Easy Days…", async function () {
             const timing = await ensureScopeReady();
             const weights = normalizeWeekdayWeights(state.settings.weekdayWeights);
             state.settings.weekdayWeights = weights;
@@ -3722,7 +3722,7 @@ export default async function setup(ankiApi) {
             if (!hasEasy) {
                 state.message = {
                     tone: "info",
-                    text: "当前所有星期权重相同（均为 " + maxW + "），没有轻松日；请先把某些星期的权重调低（例如 0）。",
+                    text: "All weekday weights are equal (all " + maxW + "), so there are no easy days; lower the weight of some weekdays first (e.g. 0).",
                 };
                 return;
             }
@@ -3732,35 +3732,35 @@ export default async function setup(ankiApi) {
                 state.message = {
                     tone: "info",
                     text:
-                        "未来 " +
+                        "In the next " +
                         horizon +
-                        " 天内没有落在轻松日的可移动卡片" +
-                        (plan.skipped > 0 ? "（有 " + plan.skipped + " 张因间隔过短无法移动）" : "") +
-                        "。",
+                        " days there are no movable cards falling on easy days" +
+                        (plan.skipped > 0 ? " (" + plan.skipped + " skipped because intervals were too short)" : "") +
+                        ".",
                 };
                 return;
             }
             const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
             state.preview = {
                 kind: "easy-days",
-                title: "应用轻松日",
+                title: "Apply Easy Days",
                 summary:
-                    "将在未来 " +
+                    "Will move cards due within the next " +
                     horizon +
-                    " 天内移动 " +
+                    " days: " +
                     plan.changes.length +
-                    " 张落在轻松日的卡片到最近的最高权重日" +
-                    (plan.skipped > 0 ? "（另有 " + plan.skipped + " 张因间隔过短跳过）" : "") +
-                    "。",
+                    " cards on easy days to the nearest highest-weight day" +
+                    (plan.skipped > 0 ? " (another " + plan.skipped + " skipped because intervals were too short)" : "") +
+                    ".",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在移出轻松日…",
+                busyText: "Moving cards off easy days…",
                 execute: async function (onProgress) {
                     const r = await applyCardUpdates(plan.changes, "easy_days", onProgress);
                     return {
                         summary:
-                            "已将 " + r.changed + " 张卡片移出轻松日" + (plan.skipped > 0 ? "（跳过 " + plan.skipped + " 张）" : ""),
+                            "Moved " + r.changed + " cards off easy days" + (plan.skipped > 0 ? " (skipped " + plan.skipped + ")" : ""),
                         batches: r.batches,
                     };
                 },
@@ -3770,44 +3770,44 @@ export default async function setup(ankiApi) {
 
     async function previewFlatten() {
         if (state.busy || state.preview) return;
-        await withBusy("正在分析每日上限…", async function () {
+        await withBusy("Analyzing daily limit…", async function () {
             const timing = await ensureScopeReady();
             const limit = clampInt(state.settings.flattenLimit, 1, 1000, 50);
             state.settings.flattenLimit = limit;
             persistSettings();
             const cards = await loadScopeCards();
             if (cards.length === 0) {
-                state.message = { tone: "info", text: "范围内没有复习卡。" };
+                state.message = { tone: "info", text: "No review cards in scope." };
                 return;
             }
             const plan = planFlatten(cards, timing, limit);
             if (plan.changes.length === 0) {
                 state.message = {
                     tone: "info",
-                    text: "当前到期分布已满足每日上限（" + limit + " 张/天），无需扁平化。",
+                    text: "The current due distribution already satisfies the daily limit (" + limit + " cards/day); no flattening needed.",
                 };
                 return;
             }
             const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
             state.preview = {
                 kind: "flatten",
-                title: "扁平化（每日上限 " + limit + "）",
+                title: "Flatten (daily limit " + limit + ")",
                 summary:
-                    "将调整 " +
+                    "Will adjust " +
                     plan.changes.length +
-                    " 张卡片：积压 " +
+                    " cards: backlog " +
                     plan.backlogCount +
-                    " 张，超出每日上限 " +
+                    " cards, over the daily limit " +
                     plan.overflowCount +
-                    " 张，从今天起填满每天的空余额度。",
+                    " cards; fills spare capacity from today onward.",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在扁平化…",
+                busyText: "Flattening…",
                 execute: async function (onProgress) {
                     const r = await applyCardUpdates(plan.changes, "flatten", onProgress);
                     return {
-                        summary: "已扁平化调整 " + r.changed + " 张卡片（每日上限 " + limit + " 张）",
+                        summary: "Flattened " + r.changed + " cards (daily limit " + limit + " cards)",
                         batches: r.batches,
                     };
                 },
@@ -3817,11 +3817,11 @@ export default async function setup(ankiApi) {
 
     async function previewReschedule(mode) {
         if (state.busy || state.preview) return;
-        await withBusy(mode === "recent" ? "正在读取最近复习的卡片…" : "正在读取卡片…", async function () {
+        await withBusy(mode === "recent" ? "Reading recently reviewed cards…" : "Reading cards…", async function () {
             const timing = await ensureScopeReady();
             const base = currentSearch();
             if (state.settings.scope === "current" && !base) {
-                throw new Error("未识别到当前牌组，无法确定范围。");
+                throw new Error("Current deck not found; cannot determine scope.");
             }
             const search = (base ? base + " " : "") + "-is:new -is:suspended";
             const rawCards = await loadCardsForSearch(search);
@@ -3849,19 +3849,19 @@ export default async function setup(ankiApi) {
                     tone: "info",
                     text:
                         mode === "recent"
-                            ? "最近 " + clampInt(state.settings.daysToReschedule, 1, 365, 7) + " 天内没有复习过的可重算卡片。"
-                            : "范围内没有可重算的卡片。",
+                            ? "No reschedulable cards reviewed in the last " + clampInt(state.settings.daysToReschedule, 1, 365, 7) + " days."
+                            : "No reschedulable cards in scope.",
                 };
                 return;
             }
             cards.sort(function (a, b) {
                 return a.interval - b.interval || a.id - b.id;
             });
-            updateBusyText("正在重算记忆状态… 0 / " + cards.length);
+            updateBusyText("Recomputing memory state… 0 / " + cards.length);
             const states = await computeMemoryStates(cards, function (done, total) {
-                updateBusyText("正在重算记忆状态… " + done + " / " + total);
+                updateBusyText("Recomputing memory state… " + done + " / " + total);
             });
-            updateBusyText("正在计算新间隔与负载均衡…");
+            updateBusyText("Computing new intervals and load balancing…");
             const configForCard = await buildConfigLookup(cards);
             const settings = state.settings;
             const loadCtx = buildLoadContext(cards, timing, configForCard, settings);
@@ -3893,12 +3893,12 @@ export default async function setup(ankiApi) {
                 state.message = {
                     tone: "info",
                     text:
-                        "没有可重算的卡片（缺少复习历史或记忆状态）。" +
-                        (plan.skippedNoState > 0 ? "跳过 " + plan.skippedNoState + " 张。" : ""),
+                        "No reschedulable cards (missing review history or memory state)." +
+                        (plan.skippedNoState > 0 ? "Skipped " + plan.skippedNoState + " cards." : ""),
                 };
                 return;
             }
-            const columns = ["卡片 ID", "原到期日", "新到期日", "原间隔", "新间隔", "新稳定性 S"];
+            const columns = ["Card ID", "Old Due", "New Due", "Old Interval", "New Interval", "New Stability S"];
             const rows = plan.changes.slice(0, PREVIEW_ROW_LIMIT).map(function (ch) {
                 return [
                     String(ch.card.id),
@@ -3911,15 +3911,15 @@ export default async function setup(ankiApi) {
             });
             const more = Math.max(0, plan.changes.length - rows.length);
             const parts = [
-                "将重算 " + plan.stateCount + " 张卡片的记忆状态",
-                "调整 " + plan.reviewChanged + " 张复习卡的间隔与到期日",
+                "Will recompute memory state for " + plan.stateCount + " cards",
+                "Adjust intervals and due dates for " + plan.reviewChanged + " review cards",
             ];
-            if (plan.skippedThreshold > 0) parts.push("阈值跳过 " + plan.skippedThreshold + " 张");
-            if (plan.skippedManual > 0) parts.push("跳过手动改期 " + plan.skippedManual + " 张");
-            if (plan.skippedNoState > 0) parts.push("无记忆状态跳过 " + plan.skippedNoState + " 张");
-            if (manualApprox) parts.push("未能读取手动改期记录，未过滤手动到期日卡片");
-            if (recentApprox) parts.push("未能读取 revlog，最近复习范围按卡片上次复习时间近似");
-            let summary = parts.join("；") + "。";
+            if (plan.skippedThreshold > 0) parts.push("Skipped by threshold: " + plan.skippedThreshold);
+            if (plan.skippedManual > 0) parts.push("Skipped manual reschedule: " + plan.skippedManual);
+            if (plan.skippedNoState > 0) parts.push("Skipped without memory state: " + plan.skippedNoState);
+            if (manualApprox) parts.push("Could not read manual reschedule records; cards with manually set due dates were not filtered");
+            if (recentApprox) parts.push("Could not read revlog; the recent-review scope is approximated by each card's last review time");
+            let summary = parts.join("; ") + ".";
             if (plan.changes.length > 0) {
                 const newDueDates = plan.changes
                     .map(function (ch) {
@@ -3929,29 +3929,29 @@ export default async function setup(ankiApi) {
                         return a - b;
                     });
                 summary +=
-                    " 新到期日范围：" +
+                    " New due date range: " +
                     formatDate(dateForDue(timing.baseDate, timing.today, newDueDates[0])) +
                     " ~ " +
                     formatDate(dateForDue(timing.baseDate, timing.today, newDueDates[newDueDates.length - 1])) +
-                    "。";
+                    ".";
             }
             state.preview = {
                 kind: "reschedule",
-                title: mode === "recent" ? "重算最近复习的卡片" : "重算全部卡片",
+                title: mode === "recent" ? "Reschedule recently reviewed cards" : "Reschedule all cards",
                 summary: summary,
                 columns: columns,
                 rows: rows,
                 more: more,
-                busyText: "正在写入重算结果…",
+                busyText: "Writing reschedule results…",
                 execute: async function (onProgress) {
                     const r = await applyRawUpdates(plan.updates, onProgress);
                     let extra = "";
                     if (state.settings.autoDisperseAfterReschedule && plan.affectedNoteIds.size > 0) {
                         const d = await applyDisperseForNotes(plan.affectedNoteIds, null);
-                        if (d.changed > 0) extra = "；自动分散兄弟卡 " + d.changed + " 张";
+                        if (d.changed > 0) extra = "; auto-dispersed " + d.changed + " siblings";
                     }
                     return {
-                        summary: "已重算 " + plan.stateCount + " 张卡片的记忆状态，调整 " + plan.reviewChanged + " 张复习卡" + extra,
+                        summary: "Recomputed memory state for " + plan.stateCount + " cards and adjusted " + plan.reviewChanged + " review cards" + extra,
                         batches: r.batches,
                     };
                 },
@@ -3966,10 +3966,10 @@ export default async function setup(ankiApi) {
         state.settings.breakDays = breakDays;
         state.settings.breakSpreadDays = spreadDays;
         persistSettings();
-        await withBusy("正在分析休息日窗口…", async function () {
+        await withBusy("Analyzing Schedule Break window…", async function () {
             const timing = await ensureScopeReady();
             const base = currentSearch();
-            if (state.settings.scope === "current" && !base) throw new Error("未识别到当前牌组，无法确定范围。");
+            if (state.settings.scope === "current" && !base) throw new Error("Current deck not found; cannot determine scope.");
             const windowEnd = timing.today + breakDays + spreadDays - 1;
             const search = (base ? base + " " : "") + "is:review";
             const all = await loadCardsForSearch(search);
@@ -3983,7 +3983,7 @@ export default async function setup(ankiApi) {
                 );
             });
             if (cards.length === 0) {
-                state.message = { tone: "info", text: "休息日窗口内没有到期的复习卡。" };
+                state.message = { tone: "info", text: "No due review cards in the Schedule Break window." };
                 return;
             }
             const missing = cards.filter(function (c) {
@@ -3991,9 +3991,9 @@ export default async function setup(ankiApi) {
             });
             let states = null;
             if (missing.length > 0) {
-                updateBusyText("正在补算缺少记忆状态的卡片… 0 / " + missing.length);
+                updateBusyText("Computing missing memory states… 0 / " + missing.length);
                 states = await computeMemoryStates(missing, function (done, total) {
-                    updateBusyText("正在补算缺少记忆状态的卡片… " + done + " / " + total);
+                    updateBusyText("Computing missing memory states… " + done + " / " + total);
                 });
             }
             const plan = planScheduleBreakWithStates(cards, timing, breakDays, spreadDays, states);
@@ -4002,8 +4002,8 @@ export default async function setup(ankiApi) {
                     tone: "info",
                     text:
                         plan.skipped > 0
-                            ? "窗口内卡片缺少记忆状态，已跳过 " + plan.skipped + " 张。"
-                            : "休息日窗口内没有可安排的复习卡。",
+                            ? "Cards in the window are missing memory state; skipped " + plan.skipped + " cards."
+                            : "No reschedulable review cards in the Schedule Break window.",
                 };
                 return;
             }
@@ -4012,27 +4012,27 @@ export default async function setup(ankiApi) {
             const lastDate = formatDate(dateForDue(timing.baseDate, timing.today, plan.windowEnd));
             state.preview = {
                 kind: "schedule-break",
-                title: "安排休息日（" + breakDays + " 天休息 + " + spreadDays + " 天分散）",
+                title: "Schedule Break (" + breakDays + " break days + " + spreadDays + " spread days)",
                 summary:
-                    "休息日：今天起 " +
+                    "Break: starting today for " +
                     breakDays +
-                    " 天；分散日：" +
+                    " days; spread days: " +
                     firstDate +
                     " ~ " +
                     lastDate +
-                    "。窗口内复习卡 " +
+                    ". Review cards in window: " +
                     plan.windowTotal +
-                    " 张，其中休息日内到期 " +
+                    ", due during break: " +
                     plan.breakPeriodCards +
-                    " 张；将更新 " +
+                    "; will update " +
                     plan.changes.length +
-                    " 张卡片" +
-                    (plan.skipped > 0 ? "，跳过 " + plan.skipped + " 张（缺少记忆状态）" : "") +
-                    "。",
+                    " cards" +
+                    (plan.skipped > 0 ? ", skipped " + plan.skipped + " cards (missing memory state)" : "") +
+                    ".",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在重新分配休息日卡片…",
+                busyText: "Redistributing Schedule Break cards…",
                 execute: async function (onProgress) {
                     const r = await applyCardUpdates(plan.changes, "reschedule", onProgress);
                     let extra = "";
@@ -4042,11 +4042,11 @@ export default async function setup(ankiApi) {
                             if (ch.card.noteId) nids.add(ch.card.noteId);
                         });
                         const d = await applyDisperseForNotes(nids, null);
-                        if (d.changed > 0) extra = "；自动分散兄弟卡 " + d.changed + " 张";
+                        if (d.changed > 0) extra = "; auto-dispersed " + d.changed + " siblings";
                     }
                     return {
                         summary:
-                            "已重新分配 " + r.changed + " 张卡片（休息日 " + breakDays + " 天，分散 " + spreadDays + " 天）" + extra,
+                            "Redistributed " + r.changed + " cards (" + breakDays + " break days, " + spreadDays + " spread days)" + extra,
                         batches: r.batches,
                     };
                 },
@@ -4056,7 +4056,7 @@ export default async function setup(ankiApi) {
 
     async function previewEasyDaysOriginal() {
         if (state.busy || state.preview) return;
-        await withBusy("正在分析未来 35 天内到期的卡片…", async function () {
+        await withBusy("Analyzing cards due within the next 35 days…", async function () {
             const timing = await ensureScopeReady();
             const all = await loadCardsForSearch("is:review");
             const today = timing.today;
@@ -4073,15 +4073,15 @@ export default async function setup(ankiApi) {
             if (cards.length === 0) {
                 state.message = {
                     tone: "info",
-                    text: "未来 35 天内没有带 FSRS 记忆状态的到期卡片可应用轻松日。",
+                    text: "No due cards with FSRS memory state within the next 35 days to apply Easy Days to.",
                 };
                 return;
             }
-            updateBusyText("正在重算记忆状态… 0 / " + cards.length);
+            updateBusyText("Recomputing memory state… 0 / " + cards.length);
             const states = await computeMemoryStates(cards, function (done, total) {
-                updateBusyText("正在重算记忆状态… " + done + " / " + total);
+                updateBusyText("Recomputing memory state… " + done + " / " + total);
             });
-            updateBusyText("正在按轻松日权重与负载均衡重排…");
+            updateBusyText("Rescheduling by Easy Days weights and load balancing…");
             const configForCard = await buildConfigLookup(all);
             const loadCtx = buildLoadContext(all, timing, configForCard, state.settings);
             const easySpecific = isoDatesToOffsets(state.settings.easyDates, timing.baseDate, today);
@@ -4099,34 +4099,34 @@ export default async function setup(ankiApi) {
                 recompute: true,
             });
             if (plan.stateCount === 0) {
-                state.message = { tone: "info", text: "没有可重算的卡片（缺少复习历史或记忆状态）。" };
+                state.message = { tone: "info", text: "No reschedulable cards (missing review history or memory state)." };
                 return;
             }
             const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
             state.preview = {
                 kind: "easy-days-original",
-                title: "应用原版轻松日（重算间隔，全部牌组）",
+                title: "Apply original Easy Days (reschedule intervals, all decks)",
                 summary:
-                    "将按原版轻松日逻辑重算未来 35 天内到期的 " +
+                    "Will recompute " +
                     plan.stateCount +
-                    " 张卡片（调整 " +
+                    " cards due within the next 35 days using the original Easy Days logic (adjusting " +
                     plan.reviewChanged +
-                    " 张复习卡的间隔与到期日；使用星期权重与特定轻松日期做负载均衡；跳过 " +
+                    " review cards' intervals and due dates; load balancing uses weekday weights and specific easy dates; skipped " +
                     plan.skippedNoState +
-                    " 张）。",
+                    " cards).",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在应用轻松日重算结果…",
+                busyText: "Applying Easy Days reschedule results…",
                 execute: async function (onProgress) {
                     const r = await applyRawUpdates(plan.updates, onProgress);
                     let extra = "";
                     if (state.settings.autoDisperseAfterReschedule && plan.affectedNoteIds.size > 0) {
                         const d = await applyDisperseForNotes(plan.affectedNoteIds, null);
-                        if (d.changed > 0) extra = "；自动分散兄弟卡 " + d.changed + " 张";
+                        if (d.changed > 0) extra = "; auto-dispersed " + d.changed + " siblings";
                     }
                     return {
-                        summary: "已按原版轻松日逻辑重算 " + plan.stateCount + " 张卡片（调整 " + plan.reviewChanged + " 张）" + extra,
+                        summary: "Recomputed " + plan.stateCount + " cards with original Easy Days logic (adjusted " + plan.reviewChanged + ")" + extra,
                         batches: r.batches,
                     };
                 },
@@ -4136,13 +4136,13 @@ export default async function setup(ankiApi) {
 
     async function previewEasySpecificDates() {
         if (state.busy || state.preview) return;
-        await withBusy("正在读取特定轻松日期…", async function () {
+        await withBusy("Reading specific easy dates…", async function () {
             const timing = await ensureScopeReady();
             const dates = (state.settings.easyDates || []).filter(function (s) {
                 return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseIsoDateToLocalMs(s));
             });
             if (dates.length === 0) {
-                state.message = { tone: "info", text: "尚未配置特定轻松日期。" };
+                state.message = { tone: "info", text: "No specific easy dates configured." };
                 return;
             }
             const allOffsets = isoDatesToOffsets(dates, timing.baseDate, timing.today);
@@ -4154,7 +4154,7 @@ export default async function setup(ankiApi) {
                 return dayNumberOfIso(s) >= dayNumberOfDate(timing.baseDate);
             });
             if (futureOffsets.size === 0) {
-                state.message = { tone: "info", text: "所配置的特定轻松日期都在今天之前，已过期。" };
+                state.message = { tone: "info", text: "All configured specific easy dates are before today and have passed." };
                 return;
             }
             const all = await loadCardsForSearch("is:review");
@@ -4169,14 +4169,14 @@ export default async function setup(ankiApi) {
                     return a.interval - b.interval || a.id - b.id;
                 });
             if (cards.length === 0) {
-                state.message = { tone: "info", text: "没有到期日落在特定轻松日期的复习卡。" };
+                state.message = { tone: "info", text: "No review cards due on specific easy dates." };
                 return;
             }
-            updateBusyText("正在重算记忆状态… 0 / " + cards.length);
+            updateBusyText("Recomputing memory state… 0 / " + cards.length);
             const states = await computeMemoryStates(cards, function (done, total) {
-                updateBusyText("正在重算记忆状态… " + done + " / " + total);
+                updateBusyText("Recomputing memory state… " + done + " / " + total);
             });
-            updateBusyText("正在按特定轻松日期重排…");
+            updateBusyText("Rescheduling by specific easy dates…");
             const configForCard = await buildConfigLookup(all);
             const loadCtx = buildLoadContext(all, timing, configForCard, state.settings);
             const plan = planRescheduleWithStates(cards, states, {
@@ -4193,36 +4193,36 @@ export default async function setup(ankiApi) {
                 recompute: true,
             });
             if (plan.stateCount === 0) {
-                state.message = { tone: "info", text: "没有可重算的卡片（缺少复习历史或记忆状态）。" };
+                state.message = { tone: "info", text: "No reschedulable cards (missing review history or memory state)." };
                 return;
             }
             const sample = sampleChangeRows(plan.changes, PREVIEW_ROW_LIMIT, timing);
             state.preview = {
                 kind: "easy-specific-dates",
-                title: "应用特定日期轻松日（重算间隔，全部牌组）",
+                title: "Apply specific-date Easy Days (reschedule intervals, all decks)",
                 summary:
-                    "特定轻松日期：" +
-                    futureDates.join("、") +
-                    "；将重算到期日落在这些日期的 " +
+                    "Specific easy dates: " +
+                    futureDates.join(", ") +
+                    "; will recompute " +
                     plan.stateCount +
-                    " 张卡片（调整 " +
+                    " cards due within the next 35 days using the original Easy Days logic (adjusting " +
                     plan.reviewChanged +
-                    " 张复习卡的间隔与到期日，使其避开这些日期；跳过 " +
+                    " review cards' intervals and due dates to avoid these dates; skipped " +
                     plan.skippedNoState +
-                    " 张）。",
+                    " cards).",
                 columns: CHANGE_TABLE_COLUMNS,
                 rows: sample.rows,
                 more: sample.more,
-                busyText: "正在应用特定日期轻松日…",
+                busyText: "Applying specific-date Easy Days…",
                 execute: async function (onProgress) {
                     const r = await applyRawUpdates(plan.updates, onProgress);
                     let extra = "";
                     if (state.settings.autoDisperseAfterReschedule && plan.affectedNoteIds.size > 0) {
                         const d = await applyDisperseForNotes(plan.affectedNoteIds, null);
-                        if (d.changed > 0) extra = "；自动分散兄弟卡 " + d.changed + " 张";
+                        if (d.changed > 0) extra = "; auto-dispersed " + d.changed + " siblings";
                     }
                     return {
-                        summary: "已按特定日期轻松日重算 " + plan.stateCount + " 张卡片（调整 " + plan.reviewChanged + " 张）" + extra,
+                        summary: "Recomputed " + plan.stateCount + " cards with specific-date Easy Days (adjusted " + plan.reviewChanged + ")" + extra,
                         batches: r.batches,
                     };
                 },
@@ -4232,13 +4232,13 @@ export default async function setup(ankiApi) {
 
     async function computeStepsStats() {
         if (state.busy || state.preview) return;
-        await withBusy("正在计算 Steps Stats…", async function () {
+        await withBusy("Computing Steps Stats…", async function () {
             try {
                 const timing = await ensureScopeReady();
                 let cardLim = "";
-                let scopeNote = "全部牌组（整个集合）";
+                let scopeNote = "All decks (whole collection)";
                 if (state.settings.scope === "current") {
-                    if (!state.scope.deckId) throw new Error("未识别到当前牌组。");
+                    if (!state.scope.deckId) throw new Error("Current deck not found.");
                     let presetId = 0;
                     let presetName = "";
                     let deckIds = [];
@@ -4266,18 +4266,18 @@ export default async function setup(ankiApi) {
                             }
                             if (matching.length > 0) {
                                 deckIds = matching;
-                                scopeNote = "当前牌组预设「" + (presetName || presetId) + "」的所有牌组";
+                                scopeNote = "All decks in current deck preset \"" + (presetName || presetId) + "\"";
                             }
                         }
                         if (deckIds.length === 0) {
                             const meta = await loadDeckTreeMeta();
                             deckIds = deckIdsUnder(meta, state.scope.deckId);
-                            scopeNote = "当前牌组「" + (state.scope.deckName || state.scope.deckId) + "」";
+                            scopeNote = "Current deck \"" + (state.scope.deckName || state.scope.deckId) + "\"";
                         }
                     } catch (err) {
                         const meta = await loadDeckTreeMeta();
                         deckIds = deckIdsUnder(meta, state.scope.deckId);
-                        scopeNote = "当前牌组「" + (state.scope.deckName || state.scope.deckId) + "」";
+                        scopeNote = "Current deck \"" + (state.scope.deckName || state.scope.deckId) + "\"";
                     }
                     cardLim = deckIds.length
                         ? "cid in (select id from cards where did in (" +
@@ -4324,11 +4324,11 @@ export default async function setup(ankiApi) {
                     cardSql +
                     periodSql +
                     "), next_review AS (SELECT f.cid, f.first_id, MIN(r.id) AS next_id, CASE WHEN r.ease = 1 THEN 0 ELSE 1 END AS recall FROM first_fail f JOIN revlog r ON f.cid = r.cid AND r.id > f.first_id WHERE r.ease BETWEEN 1 AND 4 GROUP BY f.cid, f.first_id), review_stats AS (SELECT nr.cid, (nr.next_id - nr.first_id) / 1000.0 AS delta_t, nr.recall FROM next_review nr) SELECT delta_t, recall FROM review_stats ORDER BY delta_t";
-                updateBusyText("正在查询首次学习记录…");
+                updateBusyText("Querying first-review records…");
                 const learning = await dbQuery(qLearning, []);
                 const againThenGood = await dbQuery(qAgainThenGood, []);
                 const goodThenAgain = await dbQuery(qGoodThenAgain, []);
-                updateBusyText("正在查询重新学习记录…");
+                updateBusyText("Querying relearning records…");
                 const relearning = await dbQuery(qRelearning, []);
                 const results = computeStepsStatsResults({
                     learning: learning,
@@ -4337,57 +4337,57 @@ export default async function setup(ankiApi) {
                     relearning: relearning,
                 });
                 const hasData = Object.keys(results.stats).length > 0;
-                const periodLabel = period === "year" ? "最近一年" : period === "month" ? "最近一月" : "全部时间";
+                const periodLabel = period === "year" ? "Last year" : period === "month" ? "Last month" : "All time";
                 state.steps = {
                     stats: results.stats,
                     stability: results.stability,
-                    summaryText: "范围：" + scopeNote + " · 时间：" + periodLabel + (hasData ? "" : " · 数据不足"),
+                    summaryText: "Scope: " + scopeNote + " · Time: " + periodLabel + (hasData ? "" : " · Not enough data"),
                 };
                 state.stepsError = null;
                 if (!hasData) {
-                    state.message = { tone: "info", text: "Steps Stats 没有可统计的复习记录。" };
+                    state.message = { tone: "info", text: "No review records for Steps Stats." };
                 }
             } catch (err) {
                 state.steps = null;
                 state.stepsError = errorText(err);
-                state.message = { tone: "error", text: "Steps Stats 计算失败：" + state.stepsError };
+                state.message = { tone: "error", text: "Steps Stats failed: " + state.stepsError };
             }
         });
     }
 
     async function previewRemedy(undo) {
         if (state.busy || state.preview) return;
-        await withBusy(undo ? "正在读取上次 Remedy 记录…" : "正在查找 Hard 评分记录…", async function () {
+        await withBusy(undo ? "Reading last Remedy record…" : "Finding Hard review records…", async function () {
             await ensureScopeReady();
             if (undo) {
                 const rec = state.settings.remedyRecord;
                 if (!rec || !rec.ids || rec.ids.length === 0) {
-                    state.message = { tone: "info", text: "没有可撤销的 Remedy 记录。" };
+                    state.message = { tone: "info", text: "No Remedy record to undo." };
                     return;
                 }
                 const ids = rec.ids.slice();
                 state.preview = {
                     kind: "remedy-undo",
-                    title: "撤销上次 Remedy Hard Misuse",
+                    title: "Undo last Remedy Hard Misuse",
                     summary:
-                        "将把保存的 " +
+                        "Will restore the saved " +
                         ids.length +
-                        " 条 revlog 从 ease=1 恢复为 ease=2（usn=-1）。记录来自 " +
+                        " revlog entries from ease=1 back to ease=2 (usn=-1). Record from " +
                         (rec.startDate || "?") +
                         " ~ " +
                         (rec.endDate || "?") +
-                        "，范围：" +
-                        (rec.scope || "全部牌组") +
-                        "。",
+                        ", scope: " +
+                        (rec.scope || "All decks") +
+                        ".",
                     warning:
-                        "此操作直接修改复习历史（revlog），不会进入撤销栈；请确认这是最近一次 Remedy 的记录。若同步异常，可能需要在同步时选择单向/全量上传。",
+                        "This directly modifies review history (revlog) and does not enter the undo stack; confirm this is the most recent Remedy record. If sync misbehaves, you may need to choose one-way/full upload during sync.",
                     columns: [],
                     rows: [],
                     more: 0,
                     danger: true,
-                    confirmLabel: "确认恢复",
-                    ackText: "我确认要把这 " + ids.length + " 条 Hard 评分的复习记录恢复为 ease=2。",
-                    busyText: "正在恢复 revlog…",
+                    confirmLabel: "Confirm restore",
+                    ackText: "I confirm restoring these " + ids.length + " Hard review records to ease=2.",
+                    busyText: "Restoring revlog…",
                     execute: async function () {
                         await dbExecuteMany(
                             "UPDATE revlog SET ease = 2, usn = -1 WHERE id = ?",
@@ -4398,10 +4398,10 @@ export default async function setup(ankiApi) {
                         state.settings.remedyRecord = null;
                         persistSettings();
                         return {
-                            summary: "已将 " + ids.length + " 条 revlog 恢复为 ease=2",
+                            summary: "Restored " + ids.length + " revlog entries to ease=2",
                             batches: 1,
                             noUndo: true,
-                            note: "直接修改复习历史，未进入撤销栈",
+                            note: "Directly modifies review history; not added to the undo stack",
                         };
                     },
                 };
@@ -4416,16 +4416,16 @@ export default async function setup(ankiApi) {
             const startMs = parseIsoDateToLocalMs(startDate);
             const endMs = parseIsoDateToLocalMs(endDate);
             if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
-                throw new Error("请检查 Remedy 的开始/结束日期（格式 YYYY-MM-DD，且结束日期不早于开始日期）。");
+                throw new Error("Check the Remedy start/end dates (format YYYY-MM-DD, and end date not earlier than start date).");
             }
             const endExclusive = endMs + 86400000;
             let deckIds = [];
-            let scopeLabel = "全部牌组";
+            let scopeLabel = "All decks";
             if (state.settings.scope === "current") {
-                if (!state.scope.deckId) throw new Error("未识别到当前牌组。");
+                if (!state.scope.deckId) throw new Error("Current deck not found.");
                 const meta = await loadDeckTreeMeta();
                 deckIds = deckIdsUnder(meta, state.scope.deckId);
-                scopeLabel = "当前牌组「" + (state.scope.deckName || state.scope.deckId) + "」";
+                scopeLabel = "Current deck \"" + (state.scope.deckName || state.scope.deckId) + "\"";
             }
             let sql = "SELECT id FROM revlog WHERE ease = 2 AND id > ? AND id < ?";
             const args = [startMs, endExclusive];
@@ -4439,7 +4439,7 @@ export default async function setup(ankiApi) {
                         .join(",") +
                     "))";
             }
-            updateBusyText("正在查询 Hard 评分记录…");
+            updateBusyText("Querying Hard review records…");
             const rows = await dbQuery(sql, args);
             const ids = [];
             for (let i = 0; i < rows.length; i++) {
@@ -4449,37 +4449,37 @@ export default async function setup(ankiApi) {
             if (ids.length === 0) {
                 state.message = {
                     tone: "info",
-                    text: "指定日期范围与范围内没有 Hard 评分（ease=2）的复习记录。",
+                    text: "No Hard (ease=2) review records in the specified date range and scope.",
                 };
                 return;
             }
             if (ids.length > 100000) {
-                throw new Error("匹配的复习记录过多（" + ids.length + " 条），请缩小日期范围或牌组范围。");
+                throw new Error("Too many matching review records (" + ids.length + "); narrow the date or deck scope.");
             }
             state.preview = {
                 kind: "remedy",
-                title: "Remedy Hard Misuse（Hard → Again）",
+                title: "Remedy Hard Misuse(Hard → Again)",
                 summary:
-                    "范围：" +
+                    "Scope: " +
                     scopeLabel +
-                    "；日期：" +
+                    "; dates: " +
                     startDate +
                     " ~ " +
                     endDate +
-                    "；匹配 " +
+                    "; matched " +
                     ids.length +
-                    " 条 ease=2 的复习记录，将改为 ease=1（usn=-1）。",
+                    " ease=2 review records will be changed to ease=1 (usn=-1).",
                 warning:
-                    "严重提示：此操作会直接修改复习历史（revlog），影响 FSRS 参数计算与同步；不会进入撤销栈。建议先导出/备份牌组，并在同步时准备单向/全量上传。执行前请勾选确认；若数据库操作失败会回滚事务。",
-                columns: ["revlog id 样例"],
+                    "Important: this directly modifies review history (revlog) and affects FSRS parameter calculation and sync; it does not enter the undo stack. Export/back up the collection first and prepare for one-way/full upload during sync. Confirm with the checkbox before execution; database failures roll back the transaction.",
+                columns: ["revlog id sample"],
                 rows: ids.slice(0, 10).map(function (id) {
                     return [String(id)];
                 }),
                 more: Math.max(0, ids.length - 10),
                 danger: true,
-                confirmLabel: "确认修改 " + ids.length + " 条记录",
-                ackText: "我已了解这会把 " + ids.length + " 条 Hard 评分改为 Again（直接修改复习历史），并已做好备份。",
-                busyText: "正在修改 revlog…",
+                confirmLabel: "Confirm modifying " + ids.length + " records",
+                ackText: "I understand this changes " + ids.length + " Hard reviews to Again (directly modifying review history) and I have backed up.",
+                busyText: "Modifying revlog…",
                 execute: async function () {
                     await dbExecuteMany(
                         "UPDATE revlog SET ease = 1, usn = -1 WHERE id = ?",
@@ -4497,13 +4497,13 @@ export default async function setup(ankiApi) {
                     const saved = persistSettings();
                     return {
                         summary:
-                            "已将 " +
+                            "Changed " +
                             ids.length +
-                            " 条 Hard 复习记录改为 Again" +
-                            (saved ? "" : "（注意：撤销记录未能写入本地存储，可能超出配额）"),
+                            " Hard review records to Again" +
+                            (saved ? "" : " (note: the undo record could not be written to local storage; quota may be exceeded)"),
                         batches: 1,
                         noUndo: true,
-                        note: "直接修改复习历史，未进入撤销栈；可用「撤销上次 Remedy」恢复",
+                        note: "Directly modifies review history; not added to the undo stack; use \"Undo last Remedy\" to restore",
                     };
                 },
             };
@@ -4512,7 +4512,7 @@ export default async function setup(ankiApi) {
 
     async function previewClearCustomData() {
         if (state.busy || state.preview) return;
-        await withBusy("正在查找带自定义数据的卡片…", async function () {
+        await withBusy("Finding cards with custom data…", async function () {
             let ids = null;
             let approx = false;
             try {
@@ -4540,21 +4540,21 @@ export default async function setup(ankiApi) {
                     });
             }
             if (ids.length === 0) {
-                state.message = { tone: "info", text: "没有找到带自定义数据的卡片。" };
+                state.message = { tone: "info", text: "No cards with custom data found." };
                 return;
             }
             state.preview = {
                 kind: "clear-custom-data",
-                title: "清除自定义数据",
+                title: "Clear custom data",
                 summary:
-                    "将在全部牌组中找到 " +
+                    "Will find " +
                     ids.length +
-                    " 张带自定义数据的卡片并清空其 custom_data（cd）。" +
-                    (approx ? "（未能通过数据库查询，使用复习卡扫描结果近似）" : ""),
+                    " cards with custom data across all decks and clear their custom_data (cd)." +
+                    (approx ? " (database query unavailable; approximated by scanning review cards)" : ""),
                 columns: [],
                 rows: [],
                 more: 0,
-                busyText: "正在清除自定义数据…",
+                busyText: "Clearing custom data…",
                 execute: async function (onProgress) {
                     const cards = await fetchCardsByIds(ids);
                     const raws = [];
@@ -4564,7 +4564,7 @@ export default async function setup(ankiApi) {
                         raws.push(raw);
                     }
                     const r = await applyRawUpdates(raws, onProgress);
-                    return { summary: "已清除 " + r.changed + " 张卡片的自定义数据", batches: r.batches };
+                    return { summary: "Cleared custom data from " + r.changed + " cards", batches: r.batches };
                 },
             };
         });
@@ -4572,10 +4572,10 @@ export default async function setup(ankiApi) {
 
     async function previewClearManualRescheduling() {
         if (state.busy || state.preview) return;
-        await withBusy("正在查找手动改期记录…", async function () {
+        await withBusy("Finding manual reschedule records…", async function () {
             const sql =
                 "SELECT cur.id FROM revlog AS cur WHERE cur.type >= 4 AND cur.factor <> 0 AND (SELECT type FROM revlog WHERE id = (SELECT min(id) FROM revlog WHERE id > cur.id AND cid = cur.cid)) >= 4";
-            updateBusyText("正在查询手动改期记录…");
+            updateBusyText("Querying manual reschedule records…");
             const rows = await dbQuery(sql, []);
             const ids = [];
             for (let i = 0; i < rows.length; i++) {
@@ -4583,30 +4583,30 @@ export default async function setup(ankiApi) {
                 if (Number.isFinite(n)) ids.push(Math.trunc(n));
             }
             if (ids.length === 0) {
-                state.message = { tone: "info", text: "没有找到可清除的手动改期记录。" };
+                state.message = { tone: "info", text: "No manual reschedule records to clear." };
                 return;
             }
             if (ids.length > 100000) {
-                throw new Error("匹配记录过多（" + ids.length + " 条），已中止。");
+                throw new Error("Too many matching records (" + ids.length + "); aborted.");
             }
             state.preview = {
                 kind: "clear-manual-rescheduling",
-                title: "清除手动改期记录（删除 revlog）",
+                title: "Clear manual reschedule records (delete revlog)",
                 summary:
-                    "匹配到 " +
+                    "Matched " +
                     ids.length +
-                    " 条连续的手动/重排 revlog 记录（原版 SQL 条件），将从 revlog 中删除。",
+                    " consecutive manual/reschedule revlog records (original SQL condition); they will be deleted from revlog.",
                 warning:
-                    "严重提示：此操作会直接删除复习历史记录，影响统计与 FSRS 参数，且不会进入撤销栈；原版提示需要单向同步。建议先备份/导出，执行前请勾选确认；失败会尝试回滚事务。",
-                columns: ["revlog id 样例"],
+                    "Important: this directly deletes review history records, affecting stats and FSRS parameters, and does not enter the undo stack; the original warns that one-way sync is needed. Back up/export first and confirm with the checkbox before execution; failures attempt to roll back the transaction.",
+                columns: ["revlog id sample"],
                 rows: ids.slice(0, 10).map(function (id) {
                     return [String(id)];
                 }),
                 more: Math.max(0, ids.length - 10),
                 danger: true,
-                confirmLabel: "确认删除 " + ids.length + " 条记录",
-                ackText: "我已了解会直接删除这 " + ids.length + " 条复习历史记录且无法撤销，并已做好备份。",
-                busyText: "正在删除 revlog…",
+                confirmLabel: "Confirm deleting " + ids.length + " records",
+                ackText: "I understand this directly deletes these " + ids.length + " review history records with no undo, and I have backed up.",
+                busyText: "Deleting revlog…",
                 execute: async function () {
                     await dbExecuteMany(
                         "DELETE FROM revlog WHERE id = ?",
@@ -4615,10 +4615,10 @@ export default async function setup(ankiApi) {
                         })
                     );
                     return {
-                        summary: "已删除 " + ids.length + " 条手动改期 revlog 记录",
+                        summary: "Deleted " + ids.length + " manual reschedule revlog records",
                         batches: 1,
                         noUndo: true,
-                        note: "直接修改复习历史，未进入撤销栈",
+                        note: "Directly modifies review history; not added to the undo stack",
                     };
                 },
             };
@@ -4643,17 +4643,17 @@ export default async function setup(ankiApi) {
 
     async function fillWeightsFromPreset() {
         if (state.busy || state.preview) return;
-        await withBusy("正在读取牌组预设…", async function () {
+        await withBusy("Reading deck preset…", async function () {
             await ensureScopeReady();
             if (state.settings.scope !== "current") {
-                state.message = { tone: "info", text: "请先把作用范围切换为「当前牌组」，再读取该牌组预设的轻松日权重。" };
+                state.message = { tone: "info", text: "Switch the scope to \"Current deck\" first, then read that deck preset's Easy Days weights." };
                 return;
             }
-            if (!state.scope.deckId) throw new Error("未识别到当前牌组，无法读取预设。");
+            if (!state.scope.deckId) throw new Error("Current deck not found; cannot read preset.");
             const cfg = await getDeckConfig(state.scope.deckId);
-            if (!cfg) throw new Error("读取当前牌组预设失败。");
+            if (!cfg) throw new Error("Failed to read the current deck preset.");
             if (!Array.isArray(cfg.easyDaysPercentages) || cfg.easyDaysPercentages.length !== 7) {
-                state.message = { tone: "info", text: "当前牌组预设中没有 7 天轻松日权重（easyDaysPercentages）。" };
+                state.message = { tone: "info", text: "The current deck preset has no 7-day Easy Days weights (easyDaysPercentages)." };
                 return;
             }
             const weights = cfg.easyDaysPercentages.map(function (v) {
@@ -4662,13 +4662,13 @@ export default async function setup(ankiApi) {
             state.settings.weekdayWeights = weights;
             state.settings.weightsFromPreset = false;
             persistSettings();
-            state.message = { tone: "success", text: "已读取当前牌组预设轻松日权重（0–100）：" + weights.join(" / ") };
+            state.message = { tone: "success", text: "Read Easy Days weights (0–100) from the current deck preset: " + weights.join(" / ") };
         });
     }
 
     async function loadStats() {
         if (state.busy) return;
-        await withBusy("正在读取待学分布…", async function () {
+        await withBusy("Reading future due distribution…", async function () {
             try {
                 const timing = await ensureScopeReady();
                 const search = state.settings.scope === "all" ? "" : currentSearch();
@@ -4698,7 +4698,7 @@ export default async function setup(ankiApi) {
             } catch (err) {
                 state.stats = null;
                 state.statsError = errorText(err);
-                state.message = { tone: "error", text: "加载待学分布失败：" + state.statsError };
+                state.message = { tone: "error", text: "Failed to load future due distribution: " + state.statsError };
             }
         });
     }
@@ -4707,7 +4707,7 @@ export default async function setup(ankiApi) {
         if (state.busy || !state.preview) return;
         const preview = state.preview;
         if (preview.ackText && !state.previewAck) {
-            state.message = { tone: "info", text: "请先勾选上方的确认项后再执行。" };
+            state.message = { tone: "info", text: "Check the confirmation box above before executing." };
             render();
             return;
         }
@@ -4715,14 +4715,14 @@ export default async function setup(ankiApi) {
         state.previewAckFor = null;
         state.previewAck = false;
         state.busy = true;
-        state.busyText = preview.busyText || "正在执行…";
+        state.busyText = preview.busyText || "Executing…";
         state.message = null;
         render();
         let result = null;
         let failure = null;
         try {
             result = await preview.execute(function (done, total) {
-                state.busyText = "正在执行… " + done + " / " + total;
+                state.busyText = "Executing… " + done + " / " + total;
                 if (!disposed && state.panelOpen) render();
             });
         } catch (err) {
@@ -4732,18 +4732,18 @@ export default async function setup(ankiApi) {
         state.busyText = "";
         if (failure) {
             const text = errorText(failure);
-            state.message = { tone: "error", text: "执行失败：" + text };
+            state.message = { tone: "error", text: "Execution failed: " + text };
             try {
-                if (api && typeof api.notify === "function") api.notify("FSRS Helper 执行失败：" + text, "error");
+                if (api && typeof api.notify === "function") api.notify("FSRS Helper failed: " + text, "error");
             } catch (e) {
                 /* ignore */
             }
         } else if (result) {
             const batchNote = result.noUndo
-                ? "（" + (result.note || "此操作未进入撤销栈，建议先备份") + "）"
+                ? " (" + (result.note || "This operation is not added to the undo stack; back up first") + ")"
                 : result.batches > 1
-                  ? "（分 " + result.batches + " 批更新，撤销需按 Ctrl+Z " + result.batches + " 次）"
-                  : "（已完成，可在主窗口按 Ctrl+Z 撤销）";
+                  ? " (" + result.batches + " batches updated; press Ctrl+Z " + result.batches + " times to undo)"
+                  : " (Done; press Ctrl+Z in the main window to undo)";
             state.message = { tone: "success", text: result.summary + batchNote };
             try {
                 if (api && typeof api.notify === "function") api.notify(result.summary, "success");
@@ -4903,7 +4903,7 @@ export default async function setup(ankiApi) {
             if (state.settings.debugNotify) {
                 try {
                     if (api && typeof api.notify === "function") {
-                        api.notify("FSRS Helper：无法读取 revlog 差异，跳过同步后自动处理。", "info");
+                        api.notify("FSRS Helper: could not read revlog diff; skipping post-sync auto processing.", "info");
                     }
                 } catch (e) {
                     /* ignore */
@@ -4920,7 +4920,7 @@ export default async function setup(ankiApi) {
                 if (state.settings.debugNotify && res.total > 0) {
                     try {
                         if (api && typeof api.notify === "function") {
-                            api.notify("同步后自动重算 " + res.total + " 张卡片（调整 " + res.changed + " 张）", "info");
+                            api.notify("Auto-rescheduled after sync: " + res.total + " cards (adjusted " + res.changed + ")", "info");
                         }
                     } catch (e) {
                         /* ignore */
@@ -4932,7 +4932,7 @@ export default async function setup(ankiApi) {
                     if (d.changed > 0) {
                         try {
                             if (api && typeof api.notify === "function") {
-                                api.notify("同步后自动分散 " + d.changed + " 张兄弟卡", "info");
+                                api.notify("Auto-dispersed " + d.changed + " sibling cards after sync", "info");
                             }
                         } catch (e) {
                             /* ignore */
@@ -4946,7 +4946,7 @@ export default async function setup(ankiApi) {
                 if (d.changed > 0) {
                     try {
                         if (api && typeof api.notify === "function") {
-                            api.notify("同步后自动分散 " + d.changed + " 张兄弟卡", "info");
+                            api.notify("Auto-dispersed " + d.changed + " sibling cards after sync", "info");
                         }
                     } catch (e) {
                         /* ignore */
@@ -4962,7 +4962,7 @@ export default async function setup(ankiApi) {
             if (state.settings.debugNotify) {
                 try {
                     if (api && typeof api.notify === "function") {
-                        api.notify("同步后自动处理失败：" + errorText(err), "error");
+                        api.notify("Post-sync auto processing failed: " + errorText(err), "error");
                     }
                 } catch (e) {
                     /* ignore */
@@ -5001,7 +5001,7 @@ export default async function setup(ankiApi) {
             if (state.settings.debugNotify) {
                 try {
                     if (api && typeof api.notify === "function") {
-                        api.notify("已自动分散笔记 " + noteId + " 的 " + plan.changes.length + " 张兄弟卡", "info");
+                        api.notify("Auto-dispersed " + plan.changes.length + " sibling cards of note " + noteId, "info");
                     }
                 } catch (e) {
                     /* ignore */
@@ -5011,7 +5011,7 @@ export default async function setup(ankiApi) {
             if (state.settings.debugNotify) {
                 try {
                     if (api && typeof api.notify === "function") {
-                        api.notify("自动分散失败：" + errorText(err), "error");
+                        api.notify("Auto-disperse failed: " + errorText(err), "error");
                     }
                 } catch (e) {
                     /* ignore */
@@ -5100,7 +5100,7 @@ export default async function setup(ankiApi) {
                     lrt > 0 && timing.nextDayAt > 0 ? Math.max(0, Math.floor((timing.nextDayAt - lrt) / DAY_SECS)) : 0;
                 const retrievability = powerForgettingCurve(elapsed, card.stability, -cardDecayValue(card));
                 text =
-                    "FSRS: 已启用\nD: " +
+                    "FSRS: enabled\nD: " +
                     difficulty.toFixed(0) +
                     "%\nS: " +
                     Math.round(card.stability * 100) / 100 +
@@ -5108,7 +5108,7 @@ export default async function setup(ankiApi) {
                     (retrievability * 100).toFixed(1) +
                     "%";
             } else {
-                text = "FSRS: 无记忆状态\nD: —\nS: —\nR: —";
+                text = "FSRS: no memory state\nD: —\nS: —\nR: —";
             }
             el.textContent = text;
             el.hidden = false;
@@ -5394,7 +5394,7 @@ export default async function setup(ankiApi) {
         if (!card.memoryState || !(card.stability > 0)) return "";
         if (kind === "s") {
             const rounded = Math.round(card.stability * 100) / 100;
-            return String(rounded) + " 天";
+            return String(rounded) + " days";
         }
         if (kind === "d") {
             const difficulty = ((card.memoryState.difficulty - 1) / 9) * 100;
@@ -5483,7 +5483,7 @@ export default async function setup(ankiApi) {
         if (!dids) {
             return {
                 mode: "collection",
-                label: "整个集合",
+                label: "Whole collection",
                 rootId: 0,
                 deckIds: [],
                 revlogLim: "",
@@ -5493,7 +5493,7 @@ export default async function setup(ankiApi) {
         }
         return {
             mode: "deck",
-            label: "牌组「" + label + "」",
+            label: "Deck \"" + label + "\"",
             rootId: rootId || ids[0],
             deckIds: ids,
             revlogLim:
@@ -5514,7 +5514,7 @@ export default async function setup(ankiApi) {
         if (!search) {
             return {
                 mode: "collection",
-                label: "整个集合",
+                label: "Whole collection",
                 rootId: 0,
                 deckIds: [],
                 revlogLim: "",
@@ -5530,12 +5530,12 @@ export default async function setup(ankiApi) {
                 const node = meta.find(function (n) {
                     return n.id === deckId;
                 });
-                const label = (deck && deck.name) || (node && node.name) || "牌组 #" + deckId;
+                const label = (deck && deck.name) || (node && node.name) || "Deck #" + deckId;
                 return makeDeckStatsScope(ids.length ? ids : [deckId], label, deckId);
             }
             return {
                 mode: "collection",
-                label: "整个集合",
+                label: "Whole collection",
                 rootId: 0,
                 deckIds: [],
                 revlogLim: "",
@@ -5557,7 +5557,7 @@ export default async function setup(ankiApi) {
         if (ids.length === 0) {
             return {
                 mode: "empty",
-                label: "搜索「" + search + "」",
+                label: "Search \"" + search + "\"",
                 rootId: 0,
                 deckIds: [],
                 revlogLim: " AND 1 = 0",
@@ -5566,7 +5566,7 @@ export default async function setup(ankiApi) {
             };
         }
         if (ids.length > 50000) {
-            throw new Error("搜索范围过大（" + ids.length + " 张卡片），请缩小搜索条件后再查看统计扩展。");
+            throw new Error("Search scope too large (" + ids.length + " cards); narrow the search before viewing stats extensions.");
         }
         const idList = ids
             .map(function (n) {
@@ -5575,7 +5575,7 @@ export default async function setup(ankiApi) {
             .join(",");
         return {
             mode: "search",
-            label: "搜索「" + search + "」",
+            label: "Search \"" + search + "\"",
             rootId: 0,
             deckIds: [],
             revlogLim: " AND cid IN (" + idList + ")",
@@ -5642,10 +5642,10 @@ export default async function setup(ankiApi) {
         };
         return {
             rows: [
-                { label: "今天", data: day },
-                { label: "昨天", data: yesterday },
-                { label: "最近一周", data: week },
-                { label: range === "all" ? "全部历史" : "最近一年", data: period },
+                { label: "Today", data: day },
+                { label: "Yesterday", data: yesterday },
+                { label: "Last week", data: week },
+                { label: range === "all" ? "All history" : "Last year", data: period },
             ],
         };
     }
@@ -5838,7 +5838,7 @@ export default async function setup(ankiApi) {
                                     })
                                     .join(",") +
                                 "))",
-                            label: "牌组预设「" + (cfg.name || String(cfg.configId)) + "」的所有牌组",
+                            label: "All decks in preset \"" + (cfg.name || String(cfg.configId)) + "\"",
                         };
                     }
                 }
@@ -5886,9 +5886,9 @@ export default async function setup(ankiApi) {
         const hdr1 = h(
             "tr",
             null,
-            h("th", { rowspan: "3", class: "awp-fsrs-helper-trl", text: "过去" }),
-            h("th", { colspan: "9", class: "awp-fsrs-helper-trc", text: "卡片上的复习" }),
-            h("th", { colspan: "2", class: "awp-fsrs-helper-trc", text: "卡片" })
+            h("th", { rowspan: "3", class: "awp-fsrs-helper-trl", text: "Past" }),
+            h("th", { colspan: "9", class: "awp-fsrs-helper-trc", text: "Reviews on cards" }),
+            h("th", { colspan: "2", class: "awp-fsrs-helper-trc", text: "Cards" })
         );
         const hdr2 = h(
             "tr",
@@ -5896,27 +5896,27 @@ export default async function setup(ankiApi) {
             h("th", {
                 colspan: "3",
                 class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-young",
-                text: "欠熟练（间隔 < " + matureIvl + " 天）",
+                text: "Young (interval < " + matureIvl + " days)",
             }),
             h("th", {
                 colspan: "3",
                 class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-mature",
-                text: "已熟练（间隔 ≥ " + matureIvl + " 天）",
+                text: "Mature (interval ≥ " + matureIvl + " days)",
             }),
-            h("th", { colspan: "3", class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-total", text: "总计" }),
-            h("th", { rowspan: "2", class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-young", text: "已学习" }),
-            h("th", { rowspan: "2", class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-relearn", text: "已重新学习" })
+            h("th", { colspan: "3", class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-total", text: "Total" }),
+            h("th", { rowspan: "2", class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-young", text: "Learned" }),
+            h("th", { rowspan: "2", class: "awp-fsrs-helper-trc awp-fsrs-helper-tr-relearn", text: "Relearned" })
         );
         const subCols = [
-            ["通过", "young"],
-            ["失败", "young"],
-            ["保留率", "young"],
-            ["通过", "mature"],
-            ["失败", "mature"],
-            ["保留率", "mature"],
-            ["通过", "total"],
-            ["失败", "total"],
-            ["保留率", "total"],
+            ["Pass", "young"],
+            ["Fail", "young"],
+            ["Retention", "young"],
+            ["Pass", "mature"],
+            ["Fail", "mature"],
+            ["Retention", "mature"],
+            ["Pass", "total"],
+            ["Fail", "total"],
+            ["Retention", "total"],
         ];
         const hdr3 = h(
             "tr",
@@ -5955,18 +5955,18 @@ export default async function setup(ankiApi) {
             return h("tr", null, cells);
         });
         return buildStatsCard(
-            "真实保留率（True Retention）",
-            "仅统计间隔 ≥ 1 天的卡片的通过率（原版 True Retention 语义）。",
+            "True Retention",
+            "Pass rate for cards with interval ≥ 1 day only (original True Retention semantics).",
             [
                 statsTable([hdr1, hdr2, hdr3], body),
                 h("div", {
                     class: "awp-fsrs-helper-statscard-note",
                     text:
-                        "已熟练阈值 mature_ivl = " +
+                        "Mature threshold mature_ivl = " +
                         matureIvl +
-                        " 天；可在面板「原版设置项与自动化」或工具菜单中调整。时间范围按「" +
-                        (range === "all" ? "全部历史" : "最近一年") +
-                        "」计算周期行。",
+                        " days; adjust it in the panel's \"Original settings and automation\" or the Tools menu. Time range uses \"" +
+                        (range === "all" ? "All history" : "Last year") +
+                        "\" to compute period rows.",
                 }),
             ]
         );
@@ -5974,12 +5974,12 @@ export default async function setup(ankiApi) {
 
     function buildFsrsStatsCard(stats, scopeLabel) {
         const rows = [
-            h("tr", null, h("td", { class: "awp-fsrs-helper-trl", text: "已学习卡片" }), h("td", { class: "awp-fsrs-helper-trr", text: stats.cardCnt + " 张卡片" })),
+            h("tr", null, h("td", { class: "awp-fsrs-helper-trl", text: "Learned cards" }), h("td", { class: "awp-fsrs-helper-trr", text: stats.cardCnt + " cards" })),
             h(
                 "tr",
                 null,
-                h("td", { class: "awp-fsrs-helper-trl", text: "总复习时间" }),
-                h("td", { class: "awp-fsrs-helper-trr", text: (stats.timeSumSecs / 3600).toFixed(1) + " 小时" })
+                h("td", { class: "awp-fsrs-helper-trl", text: "Total review time" }),
+                h("td", { class: "awp-fsrs-helper-trr", text: (stats.timeSumSecs / 3600).toFixed(1) + " hours" })
             ),
         ];
         if (stats.timeSumSecs > 0) {
@@ -5987,14 +5987,14 @@ export default async function setup(ankiApi) {
                 h(
                     "tr",
                     null,
-                    h("td", { class: "awp-fsrs-helper-trl", text: "知识获取率" }),
-                    h("td", { class: "awp-fsrs-helper-trr", text: stats.cardsPerHour.toFixed(1) + " 张卡片/小时" })
+                    h("td", { class: "awp-fsrs-helper-trl", text: "Knowledge acquisition rate" }),
+                    h("td", { class: "awp-fsrs-helper-trr", text: stats.cardsPerHour.toFixed(1) + " cards/hour" })
                 )
             );
         }
         const children = [
             statsTable(
-                [h("tr", null, h("th", { text: "指标" }), h("th", { text: "数值（估算）" }))],
+                [h("tr", null, h("th", { text: "Metric" }), h("th", { text: "Value (estimated)" }))],
                 rows
             ),
         ];
@@ -6002,29 +6002,29 @@ export default async function setup(ankiApi) {
             children.push(
                 h("div", {
                     class: "awp-fsrs-helper-statscard-note",
-                    text: "未检测到 FSRS 记忆状态；请确认已启用 FSRS，或该范围内没有已学习卡片。",
+                    text: "No FSRS memory state detected; confirm FSRS is enabled, or there are no learned cards in this scope.",
                 })
             );
         }
         children.push(
             h("div", {
                 class: "awp-fsrs-helper-statscard-note",
-                text: "已学习卡片：具有 FSRS 记忆状态且未暂停的卡片数；总复习时间：这些卡片在 revlog 中记录的时间总和；知识获取率：估算总知识量 / 总复习小时。",
+                text: "Learned cards: cards with FSRS memory state that are not suspended; total review time: total time recorded in revlog for these cards; knowledge acquisition rate: estimated total knowledge / total review hours.",
             })
         );
-        return buildStatsCard("FSRS 统计", "范围：" + scopeLabel, children);
+        return buildStatsCard("FSRS Stats", "Scope: " + scopeLabel, children);
     }
 
     function buildRetentionGraphCard(graph, range, timing) {
-        const title = "保留率图表";
+        const title = "Retention Graph";
         const subtitle =
-            "按 " +
-            (graph.chunk === 7 ? "7 天" : "30 天") +
-            " 分组（原版 Retention Graph 语义；范围：" +
-            (range === "all" ? "全部历史" : "最近一年") +
-            "）";
+            "Grouped by " +
+            (graph.chunk === 7 ? "7 days" : "30 days") +
+            " (original Retention Graph semantics; scope: " +
+            (range === "all" ? "All history" : "Last year") +
+            ")";
         if (!graph.bins || graph.bins.length === 0) {
-            return buildStatsCard(title, subtitle, h("div", { class: "awp-fsrs-helper-statscard-note", text: "所选范围内暂无复习记录。" }));
+            return buildStatsCard(title, subtitle, h("div", { class: "awp-fsrs-helper-statscard-note", text: "No review records in the selected scope." }));
         }
         const W = 900;
         const H = 200;
@@ -6046,7 +6046,7 @@ export default async function setup(ankiApi) {
             viewBox: "0 0 " + W + " " + H,
             class: "awp-fsrs-helper-retention-svg",
             role: "img",
-            "aria-label": "保留率图表",
+            "aria-label": "Retention graph",
         });
         for (let g = 0; g <= 2; g++) {
             const y = padT + (innerH * g) / 2;
@@ -6100,15 +6100,15 @@ export default async function setup(ankiApi) {
                     "title",
                     {},
                     formatDate(binDate) +
-                        " 附近：复习 " +
+                        " nearby: reviews " +
                         total +
-                        " 次（欠熟练 " +
+                        " (young " +
                         b.youngCount +
-                        "，已熟练 " +
+                        ", mature " +
                         b.matureCount +
-                        "）；保留率 欠熟练 " +
+                        "); retention young " +
                         (b.youngRate * 100).toFixed(1) +
-                        "%，已熟练 " +
+                        "%, mature " +
                         (b.matureRate * 100).toFixed(1) +
                         "%"
                 )
@@ -6192,25 +6192,25 @@ export default async function setup(ankiApi) {
                 "span",
                 { class: "awp-fsrs-helper-legend-item" },
                 h("span", { class: "awp-fsrs-helper-legend-swatch", style: { background: "#8fb3ff" } }),
-                "复习次数（欠熟练）"
+                "Reviews (young)"
             ),
             h(
                 "span",
                 { class: "awp-fsrs-helper-legend-item" },
                 h("span", { class: "awp-fsrs-helper-legend-swatch", style: { background: "#4c7cf0" } }),
-                "复习次数（已熟练）"
+                "Reviews (mature)"
             ),
             h(
                 "span",
                 { class: "awp-fsrs-helper-legend-item" },
                 h("span", { class: "awp-fsrs-helper-legend-line", style: { background: "#2f9e44" } }),
-                "保留率（欠熟练）"
+                "Retention (young)"
             ),
             h(
                 "span",
                 { class: "awp-fsrs-helper-legend-item" },
                 h("span", { class: "awp-fsrs-helper-legend-line", style: { background: "#166534" } }),
-                "保留率（已熟练）"
+                "Retention (mature)"
             )
         );
         return buildStatsCard(title, subtitle, [legend, svg]);
@@ -6218,15 +6218,15 @@ export default async function setup(ankiApi) {
 
     function buildStatsStepsCard(result, subtitle) {
         const labels = {
-            0: "重新学习（Lapse）",
-            1: "首次 Again",
-            2: "首次 Hard",
-            3: "首次 Good",
+            0: "Relearn (Lapse)",
+            1: "First Again",
+            2: "First Hard",
+            3: "First Good",
             4: "Again → Good",
             5: "Good → Again",
         };
         const order = [1, 2, 3, 4, 5, 0];
-        const headCols = ["评分场景", "样本数", "Q1 延迟", "Q2 延迟", "Q3 延迟", "R1", "R2", "R3", "R4", "总保留率", "拟合稳定性"];
+        const headCols = ["Rating scenario", "Samples", "Q1 delay", "Q2 delay", "Q3 delay", "R1", "R2", "R3", "R4", "Total retention", "Fitted stability"];
         const head = h(
             "tr",
             null,
@@ -6271,7 +6271,7 @@ export default async function setup(ankiApi) {
             max: "0.98",
             step: "0.01",
             value: String(state.settings.stepsDesiredRetention),
-            "aria-label": "期望留存率",
+            "aria-label": "Desired retention",
         });
         const learningText = h("span", { class: "awp-fsrs-helper-steps-rec", text: rec.learningText });
         const relearnText = h("span", { class: "awp-fsrs-helper-steps-rec", text: rec.relearningText });
@@ -6294,19 +6294,19 @@ export default async function setup(ankiApi) {
         });
         const children = [];
         if (rows.length > 0) children.push(statsTable([head], rows));
-        else children.push(h("div", { class: "awp-fsrs-helper-statscard-note", text: "没有足够的复习历史数据。" }));
+        else children.push(h("div", { class: "awp-fsrs-helper-statscard-note", text: "Not enough review history data." }));
         children.push(
             h(
                 "div",
                 { class: "awp-fsrs-helper-steps-rec-row" },
-                h("label", { class: "awp-fsrs-helper-radio-label" }, "期望留存率：", drInput)
+                h("label", { class: "awp-fsrs-helper-radio-label" }, "Desired retention: ", drInput)
             )
         );
         children.push(
             h(
                 "div",
                 { class: "awp-fsrs-helper-steps-rec-row" },
-                h("strong", { text: "推荐学习步骤：" }),
+                h("strong", { text: "Recommended learning steps: " }),
                 learningText
             )
         );
@@ -6314,17 +6314,17 @@ export default async function setup(ankiApi) {
             h(
                 "div",
                 { class: "awp-fsrs-helper-steps-rec-row" },
-                h("strong", { text: "推荐重新学习步骤：" }),
+                h("strong", { text: "Recommended relearning steps: " }),
                 relearnText
             )
         );
         children.push(
             h("div", {
                 class: "awp-fsrs-helper-statscard-note",
-                text: "原版阈值：每个场景至少 100 个样本才参与推荐；拟合使用衰减 -0.2，推荐换算使用 -0.5。",
+                text: "Original thresholds: at least 100 samples per scenario to participate in recommendations; fitting uses decay -0.2, and recommendation conversion uses -0.5.",
             })
         );
-        return buildStatsCard("初学/重学统计（Steps Stats）", subtitle, children);
+        return buildStatsCard("Steps Stats", subtitle, children);
     }
 
     async function refreshStatsInjection(ctx, key) {
@@ -6337,7 +6337,7 @@ export default async function setup(ankiApi) {
             } catch (err) {
                 scope = {
                     mode: "collection",
-                    label: "整个集合",
+                    label: "Whole collection",
                     rootId: 0,
                     deckIds: [],
                     revlogLim: "",
@@ -6357,7 +6357,7 @@ export default async function setup(ankiApi) {
                     if (disposed || token !== statsInjectToken) return;
                     nodes.push(buildTrueRetentionCard(tr, matureIvl, ctx.range));
                 } catch (err) {
-                    errors.push("True Retention：" + errorText(err));
+                    errors.push("True Retention: " + errorText(err));
                 }
             }
             if (s.fsrsStats !== false) {
@@ -6366,14 +6366,14 @@ export default async function setup(ankiApi) {
                     if (disposed || token !== statsInjectToken) return;
                     nodes.push(buildFsrsStatsCard(fsrs, scope.label));
                 } catch (err) {
-                    errors.push("FSRS 统计：" + errorText(err));
+                    errors.push("FSRS Stats: " + errorText(err));
                 }
                 try {
                     const graph = await computeRetentionGraphData(scope, timing, ctx.range);
                     if (disposed || token !== statsInjectToken) return;
                     nodes.push(buildRetentionGraphCard(graph, ctx.range, timing));
                 } catch (err) {
-                    errors.push("保留率图表：" + errorText(err));
+                    errors.push("Retention graph: " + errorText(err));
                 }
             }
             if (s.showStepsStats === true) {
@@ -6386,49 +6386,49 @@ export default async function setup(ankiApi) {
                     const rowsByKind = await fetchStepsRowsForStats(stepsScope.cardLim || "", periodLim);
                     if (disposed || token !== statsInjectToken) return;
                     const result = computeStepsStatsResults(rowsByKind);
-                    const periodLabel = ctx.range === "year" ? "最近一年" : "全部时间";
+                    const periodLabel = ctx.range === "year" ? "Last year" : "All time";
                     nodes.push(
                         buildStatsStepsCard(
                             result,
-                            "范围：" + stepsScope.label + " · 时间：" + periodLabel + " · 只读 SQL 统计"
+                            "Scope: " + stepsScope.label + " · Time: " + periodLabel + " · Read-only SQL stats"
                         )
                     );
                 } catch (err) {
-                    errors.push("Steps Stats：" + errorText(err));
+                    errors.push("Steps Stats: " + errorText(err));
                 }
             } else {
                 nodes.push(
                     buildStatsCard(
-                        "初学/重学统计（Steps Stats）",
+                        "Steps Stats",
                         null,
                         h("div", {
                             class: "awp-fsrs-helper-statscard-note",
-                            text: "未启用 show_steps_stats；可在工具菜单 → FSRS Helper 或插件面板的「原版设置项与自动化」中开启后在统计页显示。",
+                            text: "show_steps_stats is not enabled; enable it in Tools menu → FSRS Helper or the panel's \"Original settings and automation\" to show it on the stats page.",
                         })
                     )
                 );
             }
             if (disposed || token !== statsInjectToken) return;
             if (errors.length > 0) {
-                const msg = errors.join("；");
-                if (msg.indexOf("不支持数据库查询接口") >= 0) {
+                const msg = errors.join("; ");
+                if (msg.indexOf("does not support the database query interface") >= 0) {
                     nodes.length = 0;
                     nodes.push(
                         buildStatsCard(
-                            "FSRS Helper 统计扩展不可用",
+                            "FSRS Helper stats extension unavailable",
                             null,
                             h("div", {
                                 class: "awp-fsrs-helper-statscard-note",
                                 text:
                                     msg +
-                                    "。请确认核心支持 AnkidroidService.RunDbCommand；插件面板中的手动功能仍可使用。",
+                                    ". Confirm the core supports AnkidroidService.RunDbCommand; manual features in the plugin panel remain usable.",
                             })
                         )
                     );
                 } else {
                     nodes.push(
                         buildStatsCard(
-                            "FSRS Helper 统计扩展错误",
+                            "FSRS Helper stats extension error",
                             null,
                             h("div", { class: "awp-fsrs-helper-statscard-note", text: msg })
                         )
@@ -6443,11 +6443,11 @@ export default async function setup(ankiApi) {
             if (disposed || token !== statsInjectToken || !statsInjectRoot) return;
             statsInjectRoot.replaceChildren(
                 buildStatsCard(
-                    "FSRS Helper 统计扩展不可用",
+                    "FSRS Helper stats extension unavailable",
                     null,
                     h("div", {
                         class: "awp-fsrs-helper-statscard-note",
-                        text: "统计扩展计算失败：" + errorText(err) + "。插件面板中的手动功能仍可使用。",
+                        text: "Stats extension failed: " + errorText(err) + ". Manual features in the plugin panel remain usable.",
                     })
                 )
             );
@@ -6611,7 +6611,7 @@ export default async function setup(ankiApi) {
             ind.textContent = dir === "asc" ? " ▲" : " ▼";
             th.setAttribute(
                 "title",
-                "Target R（非官方自制 FSRS Helper；点击切换升/降序，当前" + (dir === "asc" ? "升序" : "降序") + "）"
+                "Target R (unofficial web port of FSRS Helper; click to toggle asc/desc; current: " + (dir === "asc" ? "ascending" : "descending") + ")"
             );
         } else {
             if (typeof th.removeAttribute === "function") {
@@ -6619,7 +6619,7 @@ export default async function setup(ankiApi) {
                 th.removeAttribute("aria-sort");
             }
             ind.textContent = "";
-            th.setAttribute("title", "Target R（非官方自制 FSRS Helper；点击按 Target R 排序）");
+            th.setAttribute("title", "Target R (unofficial web port of FSRS Helper; click to sort by Target R)");
         }
     }
 
@@ -6811,12 +6811,12 @@ export default async function setup(ankiApi) {
                     browserCellCache.set("c:" + cid, {
                         at: now,
                         value: card ? browserTargetRText(card) : "N/A",
-                        title: "Target R：按当前间隔与 FSRS 稳定性预测的可提取概率（非官方自制）",
+                        title: "Target R: predicted retrievability from current interval and FSRS stability (unofficial web port)",
                     });
                 }
             } catch (err) {
                 for (let i = 0; i < ids.length; i++) {
-                    browserCellCache.set("c:" + ids[i], { at: now, value: "N/A", title: "Target R 获取失败" });
+                    browserCellCache.set("c:" + ids[i], { at: now, value: "N/A", title: "Target R fetch failed" });
                 }
             }
         } else {
@@ -6859,7 +6859,7 @@ export default async function setup(ankiApi) {
                 browserCellCache.set("n:" + nid, {
                     at: now,
                     value: value,
-                    title: "Target R：笔记模式显示该笔记第一张有 FSRS 状态卡片的预测值（非官方自制）",
+                    title: "Target R: notes mode shows the predicted value of the note's first card with FSRS state (unofficial web port)",
                 });
             }
         }
@@ -7041,7 +7041,7 @@ export default async function setup(ankiApi) {
 
     async function exportDataset() {
         if (state.busy) return;
-        await withBusy("正在导出复习数据集…", async function () {
+        await withBusy("Exporting review dataset…", async function () {
             let nativeErr = null;
             let exported = false;
             try {
@@ -7056,11 +7056,11 @@ export default async function setup(ankiApi) {
                 }
                 await rpc("SchedulerService", "ExportDataset", { minEntries: 0, targetPath: path });
                 if (!anki || typeof anki.readFile !== "function") {
-                    throw new Error("当前宿主未暴露虚拟文件读取接口");
+                    throw new Error("Current host does not expose a virtual file read API");
                 }
                 const bytes = await anki.readFile(path);
                 const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
-                if (!u8 || u8.length === 0) throw new Error("导出的数据集为空");
+                if (!u8 || u8.length === 0) throw new Error("Exported dataset is empty");
                 const profile = (api && typeof api.getProfileId === "function" && api.getProfileId()) || "profile";
                 triggerDownload(u8, "fsrs_dataset_" + profile + ".revlog", "application/octet-stream");
                 try {
@@ -7072,9 +7072,9 @@ export default async function setup(ankiApi) {
                 state.message = {
                     tone: "success",
                     text:
-                        "已通过 SchedulerService.ExportDataset 生成并下载数据集（" +
+                        "Generated and downloaded dataset via SchedulerService.ExportDataset (" +
                         u8.length +
-                        " 字节，核心二进制 Dataset 格式，与原版导出文件一致；保存于浏览器下载目录）。",
+                        " bytes, core binary Dataset format, same as the original export file; saved to the browser download folder).",
                 };
             } catch (err) {
                 nativeErr = err;
@@ -7101,14 +7101,14 @@ export default async function setup(ankiApi) {
                     state.message = {
                         tone: "success",
                         text:
-                            "核心 ExportDataset 不可用（" +
+                            "Core ExportDataset unavailable (" +
                             errorText(nativeErr) +
-                            "），已改用只读 SQL 导出等价 revlog CSV（" +
+                            "), fell back to read-only SQL exporting an equivalent revlog CSV (" +
                             rows.length +
-                            " 条记录；CSV 与原版二进制 Dataset 格式不同，可用于研究/审阅）。",
+                            " records; CSV differs from the original binary Dataset format and can be used for research/review).",
                     };
                 } catch (err2) {
-                    throw new Error("导出失败：" + errorText(nativeErr) + "；SQL 回退也失败：" + errorText(err2));
+                    throw new Error("Export failed: " + errorText(nativeErr) + "; SQL fallback also failed: " + errorText(err2));
                 }
             }
         });
@@ -7255,13 +7255,13 @@ export default async function setup(ankiApi) {
         try {
             removeInjectedFsrsMenuItems();
             appendMenuSeparator(menu);
-            appendMenuRow(menu, "FSRS Helper 面板…", {
+            appendMenuRow(menu, "FSRS Helper panel…", {
                 testId: "menu-fsrs-panel",
                 onClick: function () {
                     void openPanel();
                 },
             });
-            appendMenuRow(menu, "重新安排所有卡片（Reschedule）…", {
+            appendMenuRow(menu, "Reschedule all cards…", {
                 testId: "menu-fsrs-reschedule-all",
                 onClick: function () {
                     void openPanelWithAction("reschedule", function () {
@@ -7269,42 +7269,42 @@ export default async function setup(ankiApi) {
                     });
                 },
             });
-            appendMenuRow(menu, "重新安排最近 " + clampInt(s.daysToReschedule, 1, 365, 7) + " 天内复习的卡片…", {
+            appendMenuRow(menu, "Reschedule cards reviewed in the last " + clampInt(s.daysToReschedule, 1, 365, 7) + " days…", {
                 onClick: function () {
                     void openPanelWithAction("reschedule", function () {
                         return previewReschedule("recent");
                     });
                 },
             });
-            appendMenuRow(menu, "安排休息（Schedule Break）…", {
+            appendMenuRow(menu, "Schedule Break…", {
                 onClick: function () {
                     void openPanelWithAction("schedule-break", function () {
                         return previewScheduleBreak();
                     });
                 },
             });
-            appendMenuRow(menu, "推迟卡片（Postpone）…", {
+            appendMenuRow(menu, "Postpone cards…", {
                 onClick: function () {
                     void openPanelWithAction("postpone", function () {
                         return previewPostpone();
                     });
                 },
             });
-            appendMenuRow(menu, "提前卡片（Advance）…", {
+            appendMenuRow(menu, "Advance cards…", {
                 onClick: function () {
                     void openPanelWithAction("advance", function () {
                         return previewAdvance();
                     });
                 },
             });
-            appendMenuRow(menu, "展平未来到期卡片（Flatten）…", {
+            appendMenuRow(menu, "Flatten future due cards…", {
                 onClick: function () {
                     void openPanelWithAction("flatten", function () {
                         return previewFlatten();
                     });
                 },
             });
-            appendMenuRow(menu, "分散兄弟卡片（Disperse Siblings）…", {
+            appendMenuRow(menu, "Disperse Siblings…", {
                 onClick: function () {
                     void openPanelWithAction("disperse", function () {
                         return previewDisperse();
@@ -7312,14 +7312,14 @@ export default async function setup(ankiApi) {
                 },
             });
             appendMenuSeparator(menu);
-            appendMenuRow(menu, "立即应用轻松日（重算间隔）…", {
+            appendMenuRow(menu, "Apply Easy Days now (reschedule intervals)…", {
                 onClick: function () {
                     void openPanelWithAction("easy-days", function () {
                         return previewEasyDaysOriginal();
                     });
                 },
             });
-            appendMenuRow(menu, "为特定日期应用轻松日…", {
+            appendMenuRow(menu, "Apply Easy Days for specific dates…", {
                 onClick: function () {
                     void openPanelWithAction("easy-days", function () {
                         return previewEasySpecificDates();
@@ -7327,7 +7327,7 @@ export default async function setup(ankiApi) {
                 },
             });
             appendMenuSeparator(menu);
-            appendMenuRow(menu, "初学/重学统计（Steps Stats）…", {
+            appendMenuRow(menu, "Steps Stats…", {
                 testId: "menu-fsrs-steps",
                 onClick: function () {
                     void openPanelWithAction("steps-stats", function () {
@@ -7336,28 +7336,28 @@ export default async function setup(ankiApi) {
                 },
             });
             appendMenuSeparator(menu);
-            appendMenuRow(menu, "清除所有卡片中的自定义数据…", {
+            appendMenuRow(menu, "Clear custom data from all cards…", {
                 onClick: function () {
                     void openPanelWithAction("reset", function () {
                         return previewClearCustomData();
                     });
                 },
             });
-            appendMenuRow(menu, "删除冗余的手动复习记录…", {
+            appendMenuRow(menu, "Delete redundant manual review records…", {
                 onClick: function () {
                     void openPanelWithAction("reset", function () {
                         return previewClearManualRescheduling();
                     });
                 },
             });
-            appendMenuRow(menu, "修复困难按钮误用（Remedy Hard Misuse）…", {
+            appendMenuRow(menu, "Remedy Hard Misuse…", {
                 onClick: function () {
                     void openPanelWithAction("remedy", function () {
                         return previewRemedy(false);
                     });
                 },
             });
-            appendMenuRow(menu, "撤销上次修复（Undo Remedy）…", {
+            appendMenuRow(menu, "Undo last Remedy…", {
                 disabled: !(s.remedyRecord && s.remedyRecord.ids && s.remedyRecord.ids.length),
                 onClick: function () {
                     void openPanelWithAction("remedy", function () {
@@ -7367,15 +7367,15 @@ export default async function setup(ankiApi) {
             });
             appendMenuSeparator(menu);
             const toggles = [
-                ["autoRescheduleAfterSync", "同步后自动重新安排在其他设备上复习的卡片"],
-                ["autoDisperseAfterSync", "同步后自动分散在其他设备上复习的关联卡片"],
-                ["rescheduleSetDueDate", "重新安排时覆盖设置到期日"],
-                ["autoDisperseWhenReview", "复习时自动分散关联卡片"],
-                ["displayMemoryState", "回答后显示记忆状态 D/S/R"],
-                ["showStepsStats", "在统计页显示初学/重学统计（Steps Stats）"],
-                ["showTrueRetention", "在统计页显示真实保留率（True Retention）"],
-                ["autoDisperseAfterReschedule", "重新安排后自动分散关联卡片"],
-                ["fsrsStats", "在统计页显示 FSRS 统计与保留率图表"],
+                ["autoRescheduleAfterSync", "Auto-reschedule cards reviewed on other devices after sync"],
+                ["autoDisperseAfterSync", "Auto-disperse siblings of cards reviewed on other devices after sync"],
+                ["rescheduleSetDueDate", "Overwrite manually set due dates when rescheduling"],
+                ["autoDisperseWhenReview", "Auto-disperse siblings when reviewing"],
+                ["displayMemoryState", "Show memory state D/S/R after answering"],
+                ["showStepsStats", "Show Steps Stats on the stats page"],
+                ["showTrueRetention", "Show True Retention on the stats page"],
+                ["autoDisperseAfterReschedule", "Auto-disperse siblings after rescheduling"],
+                ["fsrsStats", "Show FSRS Stats and retention graph on the stats page"],
             ];
             for (let ti = 0; ti < toggles.length; ti++) {
                 (function (item) {
@@ -7388,39 +7388,39 @@ export default async function setup(ankiApi) {
                 })(toggles[ti]);
             }
             appendMenuSeparator(menu);
-            appendMenuRow(menu, "在 GitHub 上联系作者（打开链接）", {
+            appendMenuRow(menu, "Contact author on GitHub (open link)", {
                 onClick: function () {
                     openExternalUrl("https://github.com/open-spaced-repetition/fsrs4anki-helper", false);
                 },
             });
-            appendMenuRow(menu, "在 AnkiWeb 上评价插件（打开链接）", {
+            appendMenuRow(menu, "Rate this plugin on AnkiWeb (open link)", {
                 onClick: function () {
                     openExternalUrl("https://ankiweb.net/shared/review/759844606", true);
                 },
             });
-            appendMenuRow(menu, "可视化您的 FSRS 排程（打开链接）", {
+            appendMenuRow(menu, "Visualize your FSRS schedule (open link)", {
                 onClick: function () {
                     void openVisualizer();
                 },
             });
-            appendMenuRow(menu, "将复习记录导出到磁盘（下载）…", {
+            appendMenuRow(menu, "Export review history to disk (download)…", {
                 testId: "menu-fsrs-export",
                 onClick: function () {
                     void exportDataset();
                 },
             });
             appendMenuSeparator(menu);
-            appendMenuRow(menu, "推荐插件：通过/失败（Pass/Fail）", {
+            appendMenuRow(menu, "Recommended plugin: Pass/Fail", {
                 onClick: function () {
                     openExternalUrl("https://ankiweb.net/shared/info/876946123", false);
                 },
             });
-            appendMenuRow(menu, "推荐插件：AJT 卡片管理", {
+            appendMenuRow(menu, "Recommended plugin: AJT Card Management", {
                 onClick: function () {
                     openExternalUrl("https://ankiweb.net/shared/info/1021636467", false);
                 },
             });
-            appendMenuRow(menu, "推荐插件：搜索统计扩展", {
+            appendMenuRow(menu, "Recommended plugin: Search Stats Extended", {
                 onClick: function () {
                     openExternalUrl("https://ankiweb.net/shared/info/1613056169", false);
                 },
@@ -7759,8 +7759,8 @@ export default async function setup(ankiApi) {
     fab.className = "awp-fsrs-helper-fab";
     fab.setAttribute("data-awp", "fsrs-helper");
     fab.setAttribute("data-testid", "awp-fsrs-helper-fab");
-    fab.title = "FSRS Helper（非官方自制 · 与官方无关）";
-    fab.setAttribute("aria-label", "打开 FSRS Helper 面板（非官方自制）");
+    fab.title = "FSRS Helper (unofficial web port · not affiliated with Anki)";
+    fab.setAttribute("aria-label", "Open FSRS Helper panel (unofficial web port)");
     fab.textContent = "FSRS Helper";
     fab.addEventListener("click", function () {
         void openPanel();
@@ -7785,6 +7785,13 @@ export default async function setup(ankiApi) {
     registerDsrFieldFilters();
     registerBrowserSortIntegrations();
     installToolsMenuIntegration();
+    if (api && typeof api.registerSettingsOpener === "function") {
+        try {
+            api.registerSettingsOpener(() => { void openPanel(); });
+        } catch (err) {
+            /* older host without settings opener API */
+        }
+    }
 
     if (api && typeof api.on === "function") {
         try {

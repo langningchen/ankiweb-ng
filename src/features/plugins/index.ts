@@ -30,6 +30,7 @@ export {
     getPluginError,
     getPluginErrors,
     getPlugins,
+    hasPluginSettings,
     initPlugins,
     installPluginFromFile,
     installPluginFromUrl,
@@ -37,6 +38,7 @@ export {
     isPluginLoaded,
     isPluginsInitialized,
     onPluginEvent,
+    openPluginSettings,
     reloadPlugin,
     setPluginEnabled,
     subscribePlugins,
@@ -54,6 +56,7 @@ export type {
     PluginModuleLoader,
     PluginModuleShape,
     PluginRecord,
+    PluginSettingsOpener,
     PluginSetupFn,
     PluginTone,
 } from "./runtime";

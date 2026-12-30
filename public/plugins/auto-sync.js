@@ -1,31 +1,31 @@
 /**
- * Auto Sync（自动同步）— 非官方自制网页版复刻
+ * Auto Sync — unofficial web port
  *
- * 非官方自制网页版复刻，与 Anki 官方及原作者无关。
- * 原桌面插件：Auto Sync（桌面插件编号 501542723）。
+ * Unofficial web port. Not affiliated with Anki or the original authors.
+ * Original desktop add-on: Auto Sync (add-on id 501542723).
  *
- * 对照原桌面插件逐项还原：
- *   - 选项：Sync after（分钟，默认 1）、When the program is idle, sync every（分钟，默认 10）、
- *     Strictly avoid interruptions (recommended)（默认开）、Show log ...、Close；
- *   - 行为：0.2 分钟倒计时检查 → 同步定时器（0.9 / 9.9 分钟，对应原版减去半个倒计时）→
- *     到点前检测联网（navigator.onLine 替代原版 TCP 探测）→ 优先调用 window.__ankiUi.syncNow()
- *     （主窗口被 screen-layer 覆盖也可用），仅在宿主的旧版本没有该钩子时回退点击工具栏同步按钮；
- *   - 暂停条件：Sync in progress、对话框/子窗口打开、主窗口有焦点、主窗口不在
- *     deckBrowser/overview（如复习中）；用户键鼠操作会停止同步定时器并重新倒计时；
- *   - 日志：原版同款文本（Loaded config / Waiting / Started sync timer / Can't start sync timer /
- *     User activity / Syncing / Sync initiated / Sync completed ...），以独立可拖动非模态的
- *     「Auto Sync Log」窗口显示（保留最近 100000 行；原版无上限，内存中累积）；
- *   - 后台：Web Worker 唤醒定时器 + visibilitychange/focus/online 恢复时立即补触发；
- *   - 入口：右上角状态徽标 + Tools 菜单注入的「Auto Sync Options ...」；
- *   - 设置保存在 localStorage: ankiweb-ng.plugin.auto-sync（交给宿主做媒体同步镜像）。
+ * Mirrors the original desktop add-on:
+ *   - Options: Sync after (minutes, default 1), When the program is idle, sync every (minutes, default 10),
+ *     Strictly avoid interruptions (recommended) (default on), Show log ..., Close;
+ *   - Behaviour: 0.2-minute countdown check -> sync timer (0.9 / 9.9 minutes, original half-countdown offset) ->
+ *     connectivity check (navigator.onLine replaces the original raw TCP probe) -> prefer window.__ankiUi.syncNow()
+ *     (works even when the main window is covered by a screen-layer); fall back to clicking the toolbar sync button
+ *     only when the host lacks that hook; Pause conditions: Sync in progress, dialogs/child windows open, main window
+ *     has focus, main window not on deckBrowser/overview (e.g. reviewing); keyboard/mouse activity stops the timer;
+ *   - Log: original-style lines (Loaded config / Waiting / Started sync timer / Can't start sync timer /
+ *     User activity / Syncing / Sync initiated / Sync completed ...) in an independent draggable non-modal
+ *     "Auto Sync Log" window (keeps the latest 100000 lines; the original keeps them in memory unbounded);
+ *   - Background: Web Worker wake timer + immediate catch-up on visibilitychange/focus/online;
+ *   - Entry points: top-right status badge + injected Tools menu item "Auto Sync Options ...";
+ *   - Settings are stored in localStorage: ankiweb-ng.plugin.auto-sync (mirrored by the host for media sync).
  */
 
 export const manifest = {
-    name: "Auto Sync（自动同步）",
+    name: "Auto Sync",
     version: "3.0.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。按原桌面插件 Auto Sync（编号 501542723）逻辑自动同步：Sync after 操作后等待、空闲时按空闲间隔后台同步、Strictly avoid interruptions 在复习/打开窗口/主窗口有焦点时避开打断；通过宿主 window.__ankiUi.syncNow() 触发同步（旧宿主回退点击工具栏按钮），提供 Auto Sync Options 设置、独立可拖动 Auto Sync Log 日志窗口、Tools 菜单入口与状态徽标。",
+        "Unofficial web port of the desktop add-on Auto Sync (501542723). Not affiliated with Anki or the original authors. Auto-syncs the collection on the original add-on's schedule: waits Sync after minutes after the last interaction, syncs every idle interval in the background, and Strictly avoid interruptions avoids syncing while reviewing, with windows open, or while the main window has focus. Triggers sync through the host window.__ankiUi.syncNow() hook (falls back to clicking the toolbar sync button) and provides Auto Sync Options, a draggable non-modal Auto Sync Log window, a Tools menu entry, and a status badge.",
 };
 
 export default function setup(ankiApi) {
@@ -34,7 +34,7 @@ export default function setup(ankiApi) {
     const SLUG = "auto-sync";
     const STORAGE_KEY = "ankiweb-ng.plugin.auto-sync";
     const SYNC_ACCOUNT_PREFIX = "ankiweb-ng.sync.";
-    const DISCLAIMER = "非官方自制 · 与官方无关";
+    const DISCLAIMER = "Unofficial web port - not affiliated with Anki";
     const TICK_MS = 250;
     const COUNTDOWN_TO_SYNC_TIMER_MS = 0.2 * 60 * 1000;
     const COUNTDOWN_OFFSET_MS = Math.round(COUNTDOWN_TO_SYNC_TIMER_MS / 2);
@@ -102,7 +102,7 @@ export default function setup(ankiApi) {
     const logLines = [];
     const throttleMap = new Map();
 
-    /* ---------- 配置（localStorage: ankiweb-ng.plugin.auto-sync） ---------- */
+    /* ---------- Config (localStorage: ankiweb-ng.plugin.auto-sync) ---------- */
 
     function clampInt(value, fallback, min, max) {
         const num = typeof value === "number" ? value : Number(value);
@@ -149,7 +149,7 @@ export default function setup(ankiApi) {
         }
     }
 
-    /* ---------- 基础工具 ---------- */
+    /* ---------- Helpers ---------- */
 
     function pad2(n) {
         return (n < 10 ? "0" : "") + n;
@@ -199,7 +199,7 @@ export default function setup(ankiApi) {
         );
     }
 
-    /* ---------- 日志（原版同款文本，独立可拖动 Auto Sync Log 窗口显示） ---------- */
+    /* ---------- Log (original-style text, shown in the draggable Auto Sync Log window) ---------- */
 
     function renderLog() {
         if (!logEl || !logOpen) return;
@@ -238,7 +238,7 @@ export default function setup(ankiApi) {
         log(message);
     }
 
-    /* ---------- 登录状态（只读宿主同步账户存储，用于在登录后恢复被挂起的自动同步） ---------- */
+    /* ---------- Login state (read-only host sync account storage; resumes auto sync after login) ---------- */
 
     function getProfileIdSafe() {
         try {
@@ -296,7 +296,7 @@ export default function setup(ankiApi) {
         }
     }
 
-    /* ---------- 浏览器 DOM 条件（映射原版 is_good_state / aqt_dialogs / mw.state） ---------- */
+    /* ---------- Browser DOM conditions (maps original is_good_state / host dialogs / main window state) ---------- */
 
     function getToolbar() {
         const el = doc.querySelector('[data-testid="toolbar-sync"]');
@@ -313,9 +313,9 @@ export default function setup(ankiApi) {
     }
 
     function describeTriggerMethod() {
-        if (getSyncNowHook()) return "window.__ankiUi.syncNow()（宿主同步入口，屏幕遮挡时同样可用）";
-        if (getToolbar()) return "回退：点击主窗口工具栏 [data-testid=\"toolbar-sync\"]（宿主未提供 syncNow）";
-        return "不可用（无 window.__ankiUi.syncNow 且找不到工具栏同步按钮）";
+        if (getSyncNowHook()) return "window.__ankiUi.syncNow() (host sync entry; works even when the main window is covered)";
+        if (getToolbar()) return "Fallback: clicking the toolbar [data-testid=\"toolbar-sync\"] (host does not provide syncNow)";
+        return "Unavailable (no window.__ankiUi.syncNow and no toolbar sync button)";
     }
 
     function hasSyncTrigger() {
@@ -378,6 +378,7 @@ export default function setup(ankiApi) {
         for (let i = 0; i < windows.length; i++) {
             const win = windows[i];
             if (root && root.contains(win)) continue;
+            if (typeof win.closest === "function" && win.closest('[data-awp="' + SLUG + '"]')) continue;
             if (win.closest(".screen-layer")) continue;
             add(win.getAttribute("data-testid") || win.getAttribute("aria-label") || "");
         }
@@ -385,6 +386,7 @@ export default function setup(ankiApi) {
         for (let i = 0; i < layers.length; i++) {
             const layer = layers[i];
             if (root && root.contains(layer)) continue;
+            if (typeof layer.closest === "function" && layer.closest('[data-awp="' + SLUG + '"]')) continue;
             if (!layer.querySelector(".ui-window")) add("");
         }
         return { count: count, names: names };
@@ -429,7 +431,7 @@ export default function setup(ankiApi) {
         return reasons;
     }
 
-    /* ---------- 原版状态机：0.2 分钟倒计时 ↔ 同步定时器 ---------- */
+    /* ---------- Original state machine: 0.2-minute countdown <-> sync timer ---------- */
 
     function startCountdown(now) {
         activityTracking = false;
@@ -529,7 +531,7 @@ export default function setup(ankiApi) {
         } else {
             log("Sync result: error" + (errorMessage ? " — " + errorMessage : status ? " — " + status : ""));
             if (!isLoginPromptOpen()) {
-                notifyFailure("自动同步失败：" + truncate(errorMessage || "请检查同步账户或网络连接", 80));
+                notifyFailure("Auto sync failed: " + truncate(errorMessage || "check your sync account or network connection", 80));
             }
         }
         activitySinceSync = false;
@@ -587,7 +589,7 @@ export default function setup(ankiApi) {
         log("Sync completed");
         log("Sync result: error — sync did not start");
         activitySinceSync = false;
-        notifyFailure("自动同步未能启动，请检查同步状态或登录。");
+        notifyFailure("Auto sync could not start; check sync status or login.");
         startCountdown(now);
     }
 
@@ -663,27 +665,27 @@ export default function setup(ankiApi) {
         refreshUI();
     }
 
-    /* ---------- 状态描述与徽标 ---------- */
+    /* ---------- Status description and badge ---------- */
 
     function resultLabel(result) {
         if (!result) return "";
-        if (result.type === "synced") return result.status === "no-changes" ? "成功（无变化）" : "成功";
-        if (result.type === "error") return "失败";
-        if (result.type === "cancelled") return "已取消";
-        if (result.type === "login") return "需登录";
-        if (result.type === "ended") return "已结束";
+        if (result.type === "synced") return result.status === "no-changes" ? "succeeded (no changes)" : "succeeded";
+        if (result.type === "error") return "failed";
+        if (result.type === "cancelled") return "cancelled";
+        if (result.type === "login") return "login required";
+        if (result.type === "ended") return "ended";
         return "";
     }
 
     function shortReasonFrom(reason, mwState) {
-        if (reason.indexOf("Sync in progress") === 0) return "同步中";
-        if (reason.indexOf("Login required") === 0) return "需登录";
-        if (reason.indexOf("Windows are open") === 0) return "对话框/窗口";
-        if (reason.indexOf("Main Window has focus") === 0) return "主窗口有焦点";
-        if (reason.indexOf("Main Window is not on deck browser") === 0) return mwState === "review" ? "复习中" : "非牌组/概览";
-        if (reason.indexOf("Sync trigger is not available") === 0) return "触发入口不可用";
-        if (reason.indexOf("Idle threshold") === 0) return "未到空闲阈值";
-        return "已暂停";
+        if (reason.indexOf("Sync in progress") === 0) return "Syncing";
+        if (reason.indexOf("Login required") === 0) return "Login required";
+        if (reason.indexOf("Windows are open") === 0) return "Dialog/window open";
+        if (reason.indexOf("Main Window has focus") === 0) return "Main window focused";
+        if (reason.indexOf("Main Window is not on deck browser") === 0) return mwState === "review" ? "Reviewing" : "Not decks/overview";
+        if (reason.indexOf("Sync trigger is not available") === 0) return "Trigger unavailable";
+        if (reason.indexOf("Idle threshold") === 0) return "Idle threshold";
+        return "Paused";
     }
 
     function reasonKeyFrom(reason) {
@@ -709,42 +711,42 @@ export default function setup(ankiApi) {
         let nextAt = null;
         if (!config.enabled) {
             state = "disabled";
-            badgeMeta = "已停用";
-            stateLine = "已停用（高级选项：Enable automatic sync）";
+            badgeMeta = "Disabled";
+            stateLine = "Disabled (advanced option: Enable automatic sync)";
             nextLine = "—";
         } else if (hostSyncing || phase === "syncing") {
             state = "syncing";
-            badgeMeta = "同步中…";
-            stateLine = "同步进行中";
-            nextLine = "同步结束后按空闲间隔继续";
+            badgeMeta = "Syncing...";
+            stateLine = "Sync in progress";
+            nextLine = "Continues with the idle interval after sync";
         } else if (loginRequired || phase === "hold") {
             state = "login";
-            badgeMeta = "需登录";
-            stateLine = "已暂停：需要登录同步账号";
-            nextLine = "登录后自动恢复（检测到同步账户后重新计时）";
+            badgeMeta = "Login required";
+            stateLine = "Paused: sync account login required";
+            nextLine = "Resumes after login (detected when the sync account appears)";
         } else if (phase === "waiting") {
             state = "active";
             nextAt = timerEndsAt;
-            badgeMeta = "下次 " + formatCountdown(timerEndsAt - now);
-            stateLine = "自动同步计时中（" + (activitySinceSync ? "Sync after" : "空闲间隔") + "，等待 " + formatTimeoutMinutes(timerTimeoutMs) + " minutes）";
-            nextLine = formatClock(timerEndsAt) + "（" + formatCountdown(timerEndsAt - now) + " 后）";
+            badgeMeta = "Next " + formatCountdown(timerEndsAt - now);
+            stateLine = "Auto sync timer running (" + (activitySinceSync ? "Sync after" : "idle interval") + ", waiting " + formatTimeoutMinutes(timerTimeoutMs) + " minutes)";
+            nextLine = formatClock(timerEndsAt) + " (in " + formatCountdown(timerEndsAt - now) + ")";
         } else if (phase === "countdown") {
             if (reasons.length > 0) {
                 state = "paused";
-                badgeMeta = shortReasonFrom(reasons[0], mwState) + " · 检查 " + formatCountdown(countdownEndsAt - now);
-                stateLine = "已暂停：" + reasons.join("；");
-                nextLine = "每 0.2 分钟重试检查（" + formatClock(countdownEndsAt) + "）";
+                badgeMeta = shortReasonFrom(reasons[0], mwState) + " · check " + formatCountdown(countdownEndsAt - now);
+                stateLine = "Paused: " + reasons.join("; ");
+                nextLine = "Retry check every 0.2 minutes (" + formatClock(countdownEndsAt) + ")";
             } else {
                 state = "active";
                 nextAt = countdownEndsAt + timeoutMs;
-                badgeMeta = "下次 " + formatCountdown(nextAt - now);
-                stateLine = "准备开始计时（" + (activitySinceSync ? "Sync after" : "空闲间隔") + "）";
-                nextLine = formatClock(nextAt) + "（" + formatCountdown(nextAt - now) + " 后）";
+                badgeMeta = "Next " + formatCountdown(nextAt - now);
+                stateLine = "Preparing to start timer (" + (activitySinceSync ? "Sync after" : "idle interval") + ")";
+                nextLine = formatClock(nextAt) + " (in " + formatCountdown(nextAt - now) + ")";
             }
         } else {
             state = "active";
-            badgeMeta = "下次 —";
-            stateLine = "未知状态";
+            badgeMeta = "Next —";
+            stateLine = "Unknown state";
             nextLine = "—";
         }
         if (config.enabled && state === "active" && lastResult && lastResult.type === "error" && now - lastResult.at < 600000) {
@@ -754,20 +756,20 @@ export default function setup(ankiApi) {
             ? formatClock(lastResult.at) + " " + resultLabel(lastResult) +
               (lastResult.status && lastResult.status !== lastResult.type && lastResult.type !== "login" ? "（" + lastResult.status + "）" : "") +
               (lastResult.error ? " — " + truncate(lastResult.error, 80) : "")
-            : "尚未同步";
+            : "Never synced";
         let reasonLine;
         if (state === "paused" || state === "login") reasonLine = reasons.join("；");
         else if (state === "syncing" || hostSyncing || phase === "syncing") reasonLine = reasons.length > 0 ? reasons.join("；") : "Sync in progress";
-        else if (phase === "waiting") reasonLine = reasons.length > 0 ? "计时中（原版逻辑：开始计时后不再检查这些条件）：" + reasons.join("；") : "无";
-        else reasonLine = reasons.length > 0 ? reasons.join("；") : "无";
+        else if (phase === "waiting") reasonLine = reasons.length > 0 ? "Timer running (original logic: not re-checked after timer start): " + reasons.join("; ") : "None";
+        else reasonLine = reasons.length > 0 ? reasons.join("; ") : "None";
         const online = hasInternetConnection();
         const networkLine = online
-            ? "在线/未知（navigator.onLine = true 或不可用；无法进行原版 TCP 探测，失败以宿主同步结果为准）"
-            : "离线（navigator.onLine = false；原版 TCP 探测的浏览器替代）";
+            ? "Online/unknown (navigator.onLine = true or unavailable; raw TCP probe not possible, host sync result is authoritative)"
+            : "Offline (navigator.onLine = false; browser substitute for the original TCP probe)";
         const triggerLine = describeTriggerMethod();
         const subText = lastResult
-            ? "上次 " + formatClock(lastResult.at) + " " + resultLabel(lastResult) + " · " + DISCLAIMER
-            : "尚未同步 · " + DISCLAIMER;
+            ? "Last " + formatClock(lastResult.at) + " " + resultLabel(lastResult) + " · " + DISCLAIMER
+            : "Never synced · " + DISCLAIMER;
         const reasonKey = reasons.length > 0 ? reasonKeyFrom(reasons[0]) : state === "login" ? "login" : "";
         return {
             state: state,
@@ -783,16 +785,16 @@ export default function setup(ankiApi) {
             nextAt: nextAt,
             countdown: nextAt ? formatCountdown(nextAt - now) : "",
             title: [
-                "Auto Sync 自动同步 — 非官方自制网页版复刻",
-                "非官方自制，与 Anki 官方及原作者无关。",
-                "状态：" + stateLine,
-                "下次同步：" + nextLine,
-                "上次同步：" + lastLine,
-                "跳过原因：" + reasonLine,
-                "配置：Sync after " + config.syncTimeout + " 分钟 / 空闲每 " + config.idleSyncTimeout + " 分钟 / Strictly avoid interruptions " + onOff(config.strictlyAvoidInterruptions),
-                "网络：" + networkLine,
-                "触发方式：" + triggerLine,
-                "点击打开 Auto Sync Options",
+                "Auto Sync — unofficial web port",
+                "Unofficial web port. Not affiliated with Anki or the original authors.",
+                "Status: " + stateLine,
+                "Next sync: " + nextLine,
+                "Last sync: " + lastLine,
+                "Skip reasons: " + reasonLine,
+                "Settings: Sync after " + config.syncTimeout + " min / idle every " + config.idleSyncTimeout + " min / Strictly avoid interruptions " + onOff(config.strictlyAvoidInterruptions),
+                "Network: " + networkLine,
+                "Trigger: " + triggerLine,
+                "Click to open Auto Sync Options",
             ].join(NL),
         };
     }
@@ -808,7 +810,7 @@ export default function setup(ankiApi) {
         badgeMeta.textContent = info.badgeMeta;
         badgeSub.textContent = info.badgeSub;
         badge.title = info.title;
-        badge.setAttribute("aria-label", "自动同步状态：" + info.badgeMeta + "。点击打开设置。非官方自制，与官方无关。");
+        badge.setAttribute("aria-label", "Auto sync status: " + info.badgeMeta + ". Click to open settings. Unofficial web port, not affiliated with Anki.");
     }
 
     function renderStatusPanel(info) {
@@ -831,7 +833,7 @@ export default function setup(ankiApi) {
         renderStatusPanel(info);
     }
 
-    /* ---------- 设置弹层（Auto Sync Options） ---------- */
+    /* ---------- Settings dialog (Auto Sync Options) ---------- */
 
     function buildDialog() {
         if (dialogLayer) return;
@@ -845,61 +847,61 @@ export default function setup(ankiApi) {
                 '<div class="ui-window__body awp-auto-sync-body">' +
                     '<div class="awp-auto-sync-head">' +
                         '<h2 class="awp-auto-sync-title" id="awp-auto-sync-title">Auto Sync Options</h2>' +
-                        '<span class="awp-auto-sync-tag">非官方自制</span>' +
-                        '<button type="button" class="awp-auto-sync-close" data-awp-action="close" aria-label="关闭设置" title="Close">×</button>' +
+                        '<span class="awp-auto-sync-tag">Unofficial</span>' +
+                        '<button type="button" class="awp-auto-sync-close" data-awp-action="close" aria-label="Close settings" title="Close">×</button>' +
                     '</div>' +
-                    '<p class="awp-auto-sync-lead">原桌面插件 Auto Sync（编号 501542723）的非官方网页版复刻。按原版逻辑自动同步：操作后等待 Sync after、空闲时按空闲间隔后台同步；Strictly avoid interruptions 会在复习、打开窗口或主窗口有焦点时避免打断。</p>' +
+                    '<p class="awp-auto-sync-lead">Unofficial web port of the desktop add-on Auto Sync (501542723). Follows the original logic: waits Sync after minutes after interaction, syncs in the background at the idle interval, and Strictly avoid interruptions avoids syncing while reviewing, with windows open, or while the main window has focus.</p>' +
                     '<form class="awp-auto-sync-form" autocomplete="off" novalidate>' +
                         '<div class="awp-auto-sync-option">' +
                             '<label for="awp-auto-sync-sync-timeout" title="How many minutes after you have last interacted with Anki the program will wait to start the sync">Sync after</label>' +
                             '<span class="awp-auto-sync-control"><input id="awp-auto-sync-sync-timeout" type="number" data-awp-field="syncTimeout" min="1" max="99" step="1" inputmode="numeric" title="How many minutes after you have last interacted with Anki the program will wait to start the sync" /><span class="awp-auto-sync-suffix" data-awp-suffix="syncTimeout">minutes</span></span>' +
                         '</div>' +
-                        '<p class="awp-auto-sync-help">How many minutes after you have last interacted with Anki the program will wait to start the sync（最后一次与 Anki 交互后等待多少分钟再开始同步；默认 1 分钟）。</p>' +
+                        '<p class="awp-auto-sync-help">How many minutes after you have last interacted with Anki the program will wait to start the sync (default: 1 minute).</p>' +
                         '<div class="awp-auto-sync-option">' +
                             '<label for="awp-auto-sync-idle-timeout" title="While you are not using Anki, the program will keep syncing in the background">When the program is idle, sync every</label>' +
                             '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-timeout" type="number" data-awp-field="idleSyncTimeout" min="1" max="99" step="1" inputmode="numeric" title="While you are not using Anki, the program will keep syncing in the background" /><span class="awp-auto-sync-suffix" data-awp-suffix="idleSyncTimeout">minutes</span></span>' +
                         '</div>' +
-                        '<p class="awp-auto-sync-help">While you are not using Anki, the program will keep syncing in the background（空闲时每隔多少分钟在后台同步一次；默认 10 分钟）。</p>' +
+                        '<p class="awp-auto-sync-help">While you are not using Anki, the program will keep syncing in the background (default: every 10 minutes).</p>' +
                         '<label class="awp-auto-sync-check awp-auto-sync-strict" title="Will not auto sync if cards are being reviewed, the card browser or similar windows are open, or the main window has focus"><input type="checkbox" data-awp-field="strictlyAvoidInterruptions" /><span>Strictly avoid interruptions (recommended)</span></label>' +
-                        '<p class="awp-auto-sync-help">Will not auto sync if cards are being reviewed, the card browser or similar windows are open, or the main window has focus (isn\'t minimized or in the background)（复习卡片、打开浏览等窗口、或主窗口有焦点/未最小化时不会自动同步）。</p>' +
+                        '<p class="awp-auto-sync-help">Will not auto sync if cards are being reviewed, the card browser or similar windows are open, or the main window has focus (is not minimized or in the background).</p>' +
                     '</form>' +
                     '<details class="awp-auto-sync-advanced">' +
-                        '<summary>高级选项（网页版附加，默认保持原版行为）</summary>' +
+                        '<summary>Advanced options (web-port extras; defaults keep original behaviour)</summary>' +
                         '<div class="awp-auto-sync-advanced-body">' +
-                            '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="enabled" /><span>Enable automatic sync（启用自动同步）</span></label>' +
+                            '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="enabled" /><span>Enable automatic sync</span></label>' +
                             '<div class="awp-auto-sync-option">' +
-                                '<label for="awp-auto-sync-idle-threshold">空闲阈值（秒）</label>' +
-                                '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-threshold" type="number" data-awp-field="idleThresholdSec" min="0" max="3600" step="5" inputmode="numeric" /><span class="awp-auto-sync-suffix">秒</span></span>' +
+                                '<label for="awp-auto-sync-idle-threshold">Idle threshold (seconds)</label>' +
+                                '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-threshold" type="number" data-awp-field="idleThresholdSec" min="0" max="3600" step="5" inputmode="numeric" /><span class="awp-auto-sync-suffix">sec</span></span>' +
                             '</div>' +
-                            '<p class="awp-auto-sync-help">0 = 关闭（与原版一致）。大于 0 时，最近该秒数内有过键鼠操作则暂不开始同步计时。</p>' +
-                            '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="notifyOnFailure" /><span>同步失败时提示一次（网页版附加；成功后重置）</span></label>' +
-                            '<div><button type="button" class="awp-auto-sync-link" data-awp-action="reset">恢复默认设置</button></div>' +
+                            '<p class="awp-auto-sync-help">0 = off (matches the original). When greater than 0, auto sync will not start its timer if keyboard/mouse activity happened within the last N seconds.</p>' +
+                            '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="notifyOnFailure" /><span>Notify once on sync failure (web-port extra; resets after a successful sync)</span></label>' +
+                            '<div><button type="button" class="awp-auto-sync-link" data-awp-action="reset">Reset defaults</button></div>' +
                         '</div>' +
                     '</details>' +
                     '<div class="awp-auto-sync-status" data-role="status">' +
-                        '<div class="awp-auto-sync-status-line"><span>当前状态</span><span data-role="status-state">—</span></div>' +
-                        '<div class="awp-auto-sync-status-line"><span>下次同步</span><span data-role="status-next">—</span></div>' +
-                        '<div class="awp-auto-sync-status-line"><span>上次同步</span><span data-role="status-last">—</span></div>' +
-                        '<div class="awp-auto-sync-status-line"><span>跳过原因</span><span data-role="status-reason">—</span></div>' +
-                        '<div class="awp-auto-sync-status-line"><span>网络</span><span data-role="status-network">—</span></div>' +
-                        '<div class="awp-auto-sync-status-line"><span>触发方式</span><span data-role="status-trigger">—</span></div>' +
+                        '<div class="awp-auto-sync-status-line"><span>Current state</span><span data-role="status-state">—</span></div>' +
+                        '<div class="awp-auto-sync-status-line"><span>Next sync</span><span data-role="status-next">—</span></div>' +
+                        '<div class="awp-auto-sync-status-line"><span>Last sync</span><span data-role="status-last">—</span></div>' +
+                        '<div class="awp-auto-sync-status-line"><span>Skip reasons</span><span data-role="status-reason">—</span></div>' +
+                        '<div class="awp-auto-sync-status-line"><span>Network</span><span data-role="status-network">—</span></div>' +
+                        '<div class="awp-auto-sync-status-line"><span>Trigger</span><span data-role="status-trigger">—</span></div>' +
                     '</div>' +
                     '<div class="awp-auto-sync-limits">' +
-                        '<strong>说明/限制：</strong>' +
+                        '<strong>Notes / limitations:</strong>' +
                         '<ul>' +
-                            '<li>唯一无法实现的是原版的裸 TCP 联网探测（8.8.8.8:53）：浏览器不能发起裸 TCP 连接，这里改用 navigator.onLine 判断离线，并由宿主同步结果兜底。</li>' +
-                            '<li>同步触发优先调用宿主 window.__ankiUi.syncNow()（打开添加/浏览/统计等子窗口、主窗口被 screen-layer 覆盖时同样可用）；仅当宿主未提供该钩子时回退点击主窗口工具栏 [data-testid="toolbar-sync"]，两者都没有时跳过并按原版 0.2 分钟节奏重试。</li>' +
-                            '<li>Show log ... 打开原版风格的独立「Auto Sync Log」窗口：可拖动标题栏移动、非模态（日志窗口自身不设遮罩层，也不阻挡主窗口；下方的 Auto Sync Options 仍保持原版模态），只读、不换行、自动滚动到底部；日志保存在内存中，最多保留最近 100000 行（原版不设上限），不写入 localStorage/媒体同步。</li>' +
-                            '<li>浏览器后台标签页的定时器会被节流：这里额外使用 Web Worker 唤醒定时器，并在 visibilitychange/focus/online 恢复时立即补触发（仍遵守原版的严格模式/空闲/活动状态机）；若浏览器整体冻结页面，同步可能延迟。</li>' +
-                            '<li>主窗口焦点判定映射为页面可见、document.hasFocus() 且焦点不在对话框/窗口；主窗口界面映射 data-view=decks→deckBrowser、overview、review；未登录时 syncNow 只弹登录层，检测到后进入 Login required 挂起直到登录/同步成功（网页防刷屏适配）。</li>' +
-                            '<li>原版 Tools 菜单项「Auto Sync Options ...」在 Tools 菜单打开时注入（data-testid="menu-auto-sync-options"）；若宿主菜单结构变更则使用右上角徽标入口。</li>' +
+                            '<li>The only feature that cannot be reproduced is the original raw TCP connectivity probe (8.8.8.8:53): browsers cannot open raw TCP connections, so this uses navigator.onLine and falls back to the host sync result.</li>' +
+                            '<li>Sync is triggered through the host window.__ankiUi.syncNow() hook when available (works even with child windows open or while the main window is covered by a screen-layer); it falls back to clicking the toolbar [data-testid="toolbar-sync"] only when the host lacks that hook, and skips with 0.2-minute retries when neither is available.</li>' +
+                            '<li>Show log ... opens an original-style independent "Auto Sync Log" window: drag the title bar to move it; it is non-modal (the log window itself has no backdrop and does not block the main window; the Auto Sync Options dialog underneath stays modal like the original), read-only, no line wrap, auto-scrolls to the bottom, keeps up to the latest 100000 lines in memory (the original is unbounded), and is never written to localStorage or media sync.</li>' +
+                            '<li>Background-tab timers may be throttled by the browser: this port adds a Web Worker wake timer and immediate catch-up on visibilitychange/focus/online (still following the original strict/idle/activity state machine); if the browser freezes the page entirely, sync may be delayed.</li>' +
+                            '<li>Main-window focus maps to page visible, document.hasFocus(), and focus not inside a dialog/window; main-window screens map data-view=decks -> deckBrowser, overview, review; when not logged in syncNow only opens the login overlay, which puts auto sync into a Login required hold until login/sync succeeds (web anti-spam adaptation).</li>' +
+                            '<li>The original Tools menu item "Auto Sync Options ..." is injected when the Tools menu opens (data-testid="menu-auto-sync-options"); if the host menu structure changes, use the top-right badge entry.</li>' +
                         '</ul>' +
                     '</div>' +
                 '</div>' +
                 '<div class="ui-window__footer awp-auto-sync-footer">' +
-                    '<div class="awp-auto-sync-note"><span>' + DISCLAIMER + '</span><span class="awp-auto-sync-note-sub">原桌面插件 Auto Sync 的非官方网页版复刻</span></div>' +
+                    '<div class="awp-auto-sync-note"><span>' + DISCLAIMER + '</span><span class="awp-auto-sync-note-sub">Unofficial web port of the desktop add-on Auto Sync</span></div>' +
                     '<div class="awp-auto-sync-actions">' +
-                        '<button type="button" class="awp-auto-sync-btn" data-awp-action="sync-now">Sync now（立即同步）</button>' +
+                        '<button type="button" class="awp-auto-sync-btn" data-awp-action="sync-now">Sync now</button>' +
                         '<button type="button" class="awp-auto-sync-btn" data-awp-action="show-log">Show log ...</button>' +
                         '<button type="button" class="awp-auto-sync-btn awp-auto-sync-btn--primary" data-awp-action="close">Close</button>' +
                     '</div>' +
@@ -943,18 +945,18 @@ export default function setup(ankiApi) {
         logLayer.setAttribute("data-testid", "awp-auto-sync-log-layer");
         logLayer.innerHTML =
             '<div class="ui-window awp-auto-sync-log-panel" data-testid="awp-auto-sync-log-dialog" role="dialog" aria-labelledby="awp-auto-sync-log-title" tabindex="-1">' +
-                '<div class="awp-auto-sync-log-caption" data-role="log-caption" title="拖动标题栏移动 Auto Sync Log 窗口">' +
+                '<div class="awp-auto-sync-log-caption" data-role="log-caption" title="Drag the title bar to move the Auto Sync Log window">' +
                     '<h2 class="awp-auto-sync-title" id="awp-auto-sync-log-title">Auto Sync Log</h2>' +
-                    '<span class="awp-auto-sync-tag">非官方自制</span>' +
-                    '<span class="awp-auto-sync-log-hint">可拖动 · 非模态窗口</span>' +
-                    '<button type="button" class="awp-auto-sync-close" data-awp-action="close-log" aria-label="关闭日志" title="Close">×</button>' +
+                    '<span class="awp-auto-sync-tag">Unofficial</span>' +
+                    '<span class="awp-auto-sync-log-hint">Draggable · non-modal window</span>' +
+                    '<button type="button" class="awp-auto-sync-close" data-awp-action="close-log" aria-label="Close log" title="Close">×</button>' +
                 '</div>' +
                 '<div class="ui-window__body awp-auto-sync-log-body">' +
                     '<pre class="awp-auto-sync-log" data-role="log" tabindex="0" aria-label="Auto Sync Log"></pre>' +
-                    '<div class="awp-auto-sync-log-note">' + DISCLAIMER + ' · 只读日志（最多保留最近 100000 行）</div>' +
+                    '<div class="awp-auto-sync-log-note">' + DISCLAIMER + ' · read-only log (keeps the latest 100000 lines)</div>' +
                 '</div>' +
                 '<div class="ui-window__footer awp-auto-sync-footer">' +
-                    '<div class="awp-auto-sync-note"><span>' + DISCLAIMER + '</span><span class="awp-auto-sync-note-sub">关闭 Auto Sync Options 时会一并关闭日志</span></div>' +
+                    '<div class="awp-auto-sync-note"><span>' + DISCLAIMER + '</span><span class="awp-auto-sync-note-sub">Closes together with Auto Sync Options</span></div>' +
                     '<div class="awp-auto-sync-actions">' +
                         '<button type="button" class="awp-auto-sync-btn awp-auto-sync-btn--primary" data-awp-action="close-log">Close</button>' +
                     '</div>' +
@@ -1164,7 +1166,8 @@ export default function setup(ankiApi) {
         settingsOpen = true;
         lastStatusSignature = "";
         writeForm();
-        if (root && dialogLayer) root.appendChild(dialogLayer);
+        // Mount on <body> so the dialog paints above host dialogs opened before it (e.g. the plugin settings opener).
+        if (dialogLayer) doc.body.appendChild(dialogLayer);
         if (badge) badge.setAttribute("aria-expanded", "true");
         doc.addEventListener("keydown", onDocumentKeydown, true);
         try { dialogPanel.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
@@ -1289,7 +1292,7 @@ export default function setup(ankiApi) {
         openSettings();
     }
 
-    /* ---------- Tools 菜单入口：注入「Auto Sync Options ...」 ---------- */
+    /* ---------- Tools menu entry: inject "Auto Sync Options ..." ---------- */
 
     function removeInjectedMenuItems() {
         const rows = doc.querySelectorAll(".awp-auto-sync-menu-row");
@@ -1323,7 +1326,7 @@ export default function setup(ankiApi) {
         btn.setAttribute("role", "menuitem");
         btn.setAttribute("tabindex", "-1");
         btn.setAttribute("data-testid", "menu-auto-sync-options");
-        btn.setAttribute("title", "Auto Sync Options ...（非官方自制）");
+        btn.setAttribute("title", "Auto Sync Options ... (unofficial web port)");
         const label = doc.createElement("span");
         label.className = "ui-menu__label";
         label.textContent = "Auto Sync Options ...";
@@ -1355,7 +1358,7 @@ export default function setup(ankiApi) {
         } catch (err) { menuObserver = null; }
     }
 
-    /* ---------- 后台唤醒：Worker 定时器 + 可见性/焦点恢复补触发 ---------- */
+    /* ---------- Background wake-up: Worker timer + visibility/focus catch-up ---------- */
 
     function startWorkerTimer() {
         try {
@@ -1388,7 +1391,7 @@ export default function setup(ankiApi) {
         }
     }
 
-    /* ---------- 事件与清理 ---------- */
+    /* ---------- Events and cleanup ---------- */
 
     function onVisibilityOrFocusChange() {
         if (disposed) return;
@@ -1476,7 +1479,7 @@ export default function setup(ankiApi) {
             '<button type="button" class="awp-auto-sync-badge" data-testid="awp-auto-sync-badge" data-awp="auto-sync" aria-haspopup="dialog" aria-expanded="false">' +
                 '<span class="awp-auto-sync-badge__row">' +
                     '<span class="awp-auto-sync-badge__dot" aria-hidden="true"></span>' +
-                    '<span class="awp-auto-sync-badge__label">自动同步</span>' +
+                    '<span class="awp-auto-sync-badge__label">Auto sync</span>' +
                     '<span class="awp-auto-sync-badge__meta" data-role="meta"></span>' +
                 '</span>' +
                 '<span class="awp-auto-sync-badge__sub" data-role="sub"></span>' +
@@ -1535,7 +1538,7 @@ export default function setup(ankiApi) {
         root = null;
     }
 
-    /* ---------- 样式 ---------- */
+    /* ---------- Styles ---------- */
 
     const CSS = [
         '.awp-auto-sync-root { font-family: var(--font-ui, "Segoe UI", system-ui, sans-serif); }',
@@ -1604,7 +1607,7 @@ export default function setup(ankiApi) {
         '.awp-auto-sync-log-note { font-size: 10px; color: var(--fg-faint, #afafaf); text-align: right; }',
     ].join(NL);
 
-    /* ---------- 初始化 ---------- */
+    /* ---------- Initialization ---------- */
 
     createDom();
     if (typeof api.addGlobalStyle === "function") {
@@ -1613,8 +1616,11 @@ export default function setup(ankiApi) {
     registerListeners();
     installMenuIntegration();
     startWorkerTimer();
+    if (typeof api.registerSettingsOpener === "function") {
+        try { api.registerSettingsOpener(openSettings); } catch (err) { /* ignore */ }
+    }
     saveConfig();
-    log("Auto Sync 非官方自制网页版已加载（原桌面插件编号 501542723，与 Anki 官方及原作者无关）");
+    log("Auto Sync unofficial web port loaded (original desktop add-on id 501542723; not affiliated with Anki or the original authors)");
     log(describeLoadedConfig());
     if (config.enabled) {
         startCountdown(Date.now());

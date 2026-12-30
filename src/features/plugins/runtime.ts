@@ -128,6 +128,9 @@ export interface PluginBrowserSortContext {
 /** Returns a comparable value for a plugin browser column sort key. */
 export type PluginBrowserSortValue = (context: PluginBrowserSortContext) => string | number;
 
+/** Opens the plugin's own settings UI (registered by the plugin). */
+export type PluginSettingsOpener = () => void | Promise<void>;
+
 export interface AnkiCoreLike {
     rpc?: <T = unknown>(service: string, method: string, request?: unknown) => Promise<T>;
     getState?: () => unknown;
@@ -174,6 +177,8 @@ export interface AnkiPluginApi {
     registerFieldFilterPreparer(handler: PluginFieldFilterPreparer): () => void;
     /** Register a client-side sort value for an extra Browser column key (see browse columns). */
     registerBrowserSortValue(key: string, handler: PluginBrowserSortValue): () => void;
+    /** Register the opener for this plugin's settings UI (surfaced by the Add-ons dialog). */
+    registerSettingsOpener(opener: PluginSettingsOpener): () => void;
 }
 
 export type PluginSetupFn = (api: AnkiPluginApi) => unknown | Promise<unknown>;
@@ -549,6 +554,7 @@ interface FieldFilterEntry {
 const fieldFilterEntries: FieldFilterEntry[] = [];
 const fieldFilterPreparers: Array<{ pluginId: string; handler: PluginFieldFilterPreparer }> = [];
 const browserSortEntries: Array<{ pluginId: string; key: string; handler: PluginBrowserSortValue }> = [];
+const settingsOpeners = new Map<string, PluginSettingsOpener>();
 
 function registerPluginBrowserSortValue(pluginId: string, rawKey: string, handler: PluginBrowserSortValue): () => void {
     const key = rawKey.trim();
@@ -566,6 +572,19 @@ export function getPluginBrowserSortValue(key: string): PluginBrowserSortValue |
         if (browserSortEntries[i].key === key) return browserSortEntries[i].handler;
     }
     return null;
+}
+
+/** Whether the loaded plugin registered a settings opener. */
+export function hasPluginSettings(id: string): boolean {
+    return settingsOpeners.has(id);
+}
+
+/** Invoke the plugin's registered settings opener; returns false when none is registered. */
+export async function openPluginSettings(id: string): Promise<boolean> {
+    const opener = settingsOpeners.get(id);
+    if (!opener) return false;
+    await opener();
+    return true;
 }
 
 /** Register a plugin-provided template field filter (internal; use api.registerFieldFilter). */
@@ -979,6 +998,15 @@ function createPluginApi(record: PluginRecord, state: LoadedPlugin): AnkiPluginA
             }
             return registerDisposer(registerPluginBrowserSortValue(record.id, key, handler));
         },
+        registerSettingsOpener(opener: PluginSettingsOpener): () => void {
+            if (typeof opener !== "function") {
+                throw new PluginError("invalid", __t("registerSettingsOpener 需要一个函数。"));
+            }
+            settingsOpeners.set(record.id, opener);
+            return registerDisposer(() => {
+                if (settingsOpeners.get(record.id) === opener) settingsOpeners.delete(record.id);
+            });
+        },
     };
     return api;
 }
@@ -1312,6 +1340,7 @@ export async function __resetPluginRuntimeForTests(): Promise<void> {
     fieldFilterEntries.length = 0;
     fieldFilterPreparers.length = 0;
     browserSortEntries.length = 0;
+    settingsOpeners.clear();
     initPromise = null;
     initialized = false;
     suppressPluginsMediaPush = false;

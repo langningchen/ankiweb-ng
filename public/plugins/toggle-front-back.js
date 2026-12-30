@@ -1,31 +1,31 @@
 /*
- * Toggle front and back card — 非官方自制网页版复刻。
+ * Toggle front and back card - unofficial web port.
  *
- * 非官方自制网页版复刻，与 Anki 官方及原作无关。
- * 本文件是从零编写的浏览器单文件插件，不复用官方或原作的代码。
+ * Unofficial web port - not affiliated with Anki or the original authors.
+ * Clean-room single-file browser plugin; does not reuse code from the official app or the original add-on.
  *
- * 对应原桌面插件：Toggle front and back card（编号 1240106570）。
- * 原功能只有一项：复习界面按 c 或 Ctrl+; 在问题（正面）与答案（背面）之间切换。
+ * Desktop add-on: Toggle front and back card (1240106570).
+ * Original behavior: in the reviewer, press c or Ctrl+; to switch between the question (front) and answer (back) sides.
  *
-* 网页版行为：
-*   - 问题阶段：与点击“显示答案”按钮一致（触发 review-show-answer）。
- *   - 答案阶段：优先调用宿主提供的能力真实切回问题阶段：
- *     window.__ankiUi.reviewerShowQuestion() 或窗口事件 ankiweb-ng:reviewer-show-question。
- *     确认 phase 回到 question 即完成，不隐藏评分按钮、不显示额外角标。
- *   - 旧版宿主/钩子未生效时的回退：网页版没有“回到问题”按钮。插件在问题阶段保存
- *     正面快照，答案阶段按快捷键时临时替换为正面快照，再按一次恢复答案；
- *     若中途加载导致没有正面快照，则回退为临时隐藏 #answer 及其后的答案内容。
- *   - 切换下一张卡、阶段变化或 card:rendered 事件都会清理快照与恢复状态。
+ * Web port behavior:
+ *   - Question phase: same as clicking "Show Answer" (triggers review-show-answer).
+ *   - Answer phase: prefers the host capability to really switch back to the question phase:
+ *     window.__ankiUi.reviewerShowQuestion() or the window event ankiweb-ng:reviewer-show-question.
+ *     Once data-phase is back to question this is done, without hiding rating buttons or showing any badge.
+ *   - Fallback for older hosts or when the hook does not take effect: the web reviewer has no "back to question"
+ *     button. It saves a front-side snapshot during the question phase; on the answer side the shortcut
+ *     temporarily swaps in that snapshot (press again to restore the answer), or hides #answer and the answer content after it if no snapshot exists (e.g. loaded mid-answer).
+ *   - Switching to the next card, phase changes or card:rendered clear the snapshot and preview state.
  *
- * 不拦截评分、空格、e、m、1-4 等原有快捷键；非复习界面、输入框、弹窗/菜单中完全静默。
+ * Does not intercept rating keys, space, e, m, 1-4, etc.; stays completely silent outside the reviewer, in inputs and in dialogs/menus.
  */
 
 export const manifest = {
-    name: "Toggle front and back card（网页版复刻）",
+    name: "Toggle front and back card",
     version: "1.0.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。复习界面按 c 或 Ctrl+; 在问题（正面）与答案（背面）之间真实切换：答案阶段优先调用宿主回到问题的钩子，旧版宿主回退为临时显示正面快照并可再按一次恢复（原桌面插件 Toggle front and back card，编号 1240106570）。",
+        "Unofficial web port of the desktop add-on Toggle front and back card (1240106570). Not affiliated with Anki or the original authors. In the reviewer, press c or Ctrl+; to switch between the question (front) and answer (back) sides: on the answer side it first asks the host to return to the question, and falls back to temporarily showing a front snapshot (press again to restore the answer) on older hosts.",
 };
 
 const SLUG = "toggle-front-back";
@@ -33,9 +33,9 @@ const PREVIEW_CLASS = "awp-toggle-front-back--preview";
 const CARD_MARK_ATTR = "data-awp-toggle-front-back";
 const HIDDEN_ATTR = "data-awp-toggle-front-back-hidden";
 const BADGE_CLASS = "awp-toggle-front-back__badge";
-const DISCLAIMER = "非官方自制 · 与官方无关";
-const PREVIEW_TEXT = "仅正面 · 按 c 恢复答案";
-const NO_SNAPSHOT_TEXT = "无法回到正面：未找到正面快照";
+const DISCLAIMER = "Unofficial web port - not affiliated with Anki";
+const PREVIEW_TEXT = "Front only - press c to restore answer";
+const NO_SNAPSHOT_TEXT = "Cannot return to the front: no front snapshot found";
 const REVIEWER_SELECTOR = '[data-testid="reviewer"]';
 const CARD_SELECTOR = '[data-testid="review-card-content"]';
 const SHOW_ANSWER_SELECTOR = '[data-testid="review-show-answer"]';
@@ -44,7 +44,7 @@ const HOST_EVENT = "ankiweb-ng:reviewer-show-question";
 const HOST_SWITCH_TIMEOUT_MS = 120;
 
 const CSS = [
-    // 复习界面角落的状态角标（仅“仅正面”预览或轻量提示时出现）。
+    // Status badge in the reviewer corner (shown only for the "front only" preview or a lightweight notice).
     `.${BADGE_CLASS} {
         position: absolute;
         top: 36px;
@@ -75,17 +75,17 @@ const CSS = [
         font-weight: 400;
         opacity: 0.72;
     }`,
-    // 处于“仅正面”预览时，隐藏答案阶段才出现的评分按钮（键盘 1-4 仍可用）。
+    // While previewing the front only, hide the rating buttons that normally appear on the answer side (keys 1-4 still work).
     `.${PREVIEW_CLASS} ${RATINGS_SELECTOR} {
         display: none !important;
     }`,
-    // 无正面快照时的回退：隐藏 #answer 及其后的答案节点（仅临时隐藏，恢复时还原）。
+    // Fallback when no front snapshot exists: hide #answer and the answer nodes after it (temporary, restored on toggle).
     `[${HIDDEN_ATTR}] {
         display: none !important;
     }`,
 ].join("\n");
 
-/** 上一次 setup 的清理函数，保证重复 setup 不会叠加监听。 */
+/** Cleanup function of the previous setup, so repeated setup calls do not stack listeners. */
 let activeDispose = null;
 
 export default function setup(ankiApi) {
@@ -104,11 +104,11 @@ export default function setup(ankiApi) {
     if (!hasDom) return () => {};
 
     const state = {
-        /** 问题阶段采集到的正面快照：{ cardId, html }。 */
+        /** Front snapshot captured during the question phase: { cardId, html }. */
         snapshot: null,
-        /** 当前“仅正面”预览：{ mode: "snapshot"|"fallback", reviewer, card, cardId, savedFrag, hidden }。 */
+        /** Current "front only" preview: { mode: "snapshot"|"fallback", reviewer, card, cardId, savedFrag, hidden }. */
         preview: null,
-        /** 轻量提示文本（显示在角标上，自动消失）。 */
+        /** Lightweight notice text (shown on the badge, auto-hides). */
         noticeText: "",
         disposed: false,
     };
@@ -122,7 +122,7 @@ export default function setup(ankiApi) {
     let badgeMain = null;
     let badgeNote = null;
     let removeStyle = () => {};
-    /** 正在等待宿主把 answer 切回 question。 */
+    /** Waiting for the host to switch from answer back to question. */
     let hostPending = false;
     let hostToken = 0;
     let hostRaf = 0;
@@ -171,7 +171,7 @@ export default function setup(ankiApi) {
     };
 
     /* ======================================================================
-     * 角标
+     * Badge
      * ====================================================================== */
 
     const ensureBadge = () => {
@@ -225,7 +225,7 @@ export default function setup(ankiApi) {
     };
 
     /* ======================================================================
-     * 预览状态：答案 ↔ 仅正面
+     * Preview state: answer <-> front only
      * ====================================================================== */
 
     const clearStrayMarkers = () => {
@@ -287,7 +287,7 @@ export default function setup(ankiApi) {
                 if (p.mode === "fallback") {
                     for (const item of p.hidden) unhide(item);
                 }
-                // snapshot 模式：答案节点保存在 DocumentFragment 中；卡片已被 React 替换/移除时直接丢弃即可。
+                // snapshot mode: answer nodes live in a DocumentFragment; if React replaces/removes the card, drop it silently.
                 if (p.card) p.card.removeAttribute(CARD_MARK_ATTR);
                 if (p.reviewer) p.reviewer.classList.remove(PREVIEW_CLASS);
             }
@@ -298,7 +298,7 @@ export default function setup(ankiApi) {
     };
 
     const applySnapshotPreview = (reviewer, card, snapshot) => {
-        // 把答案侧真实节点（保留事件监听）移入 DocumentFragment，再放入正面快照。
+        // Move the live answer-side nodes (keeping event listeners) into a DocumentFragment, then insert the front snapshot.
         const savedFrag = document.createDocumentFragment();
         while (card.firstChild) savedFrag.appendChild(card.firstChild);
         const tpl = document.createElement("template");
@@ -336,7 +336,7 @@ export default function setup(ankiApi) {
                 hidden.push({ kind: "wrap", el: span });
             }
         };
-        // 隐藏 #answer 本身及其后的兄弟节点，再逐层向上隐藏祖先的后续兄弟节点。
+        // Hide #answer itself and its following siblings, then walk up hiding each ancestor's following siblings.
         hideNode(anchor);
         let node = anchor;
         while (node && node !== card && node.parentNode) {
@@ -367,7 +367,7 @@ export default function setup(ankiApi) {
     };
 
     /* ======================================================================
-     * 宿主“回到问题”钩子（优先）与旧宿主回退
+     * Host "back to question" hook (preferred) and older-host fallback
      * ====================================================================== */
 
     const cancelHostSwitch = () => {
@@ -400,7 +400,7 @@ export default function setup(ankiApi) {
         syncBadge();
     };
 
-    /** 钩子不可用或未切换时，才使用旧的正面快照 / 隐藏答案回退。 */
+    /** Only use the old front snapshot / hide-answer fallback when the hook is unavailable or did not switch. */
     const fallbackInAnswerPhase = () => {
         const reviewer = document.querySelector(REVIEWER_SELECTOR);
         if (!reviewer) return;
@@ -453,7 +453,7 @@ export default function setup(ankiApi) {
         }
         if (!usedFunction) dispatchHostQuestionEvent();
         const settled = () => hostSwitchSettled(card);
-        // 宿主的 React 状态更新可能在当前任务结束后的微任务中提交，因此分阶段确认。
+        // The host's React state update may commit in a microtask after this task, so verify in stages.
         if (settled()) {
             finishHostSwitch(token);
             return;
@@ -470,7 +470,7 @@ export default function setup(ankiApi) {
                 return;
             }
             if (usedFunction) {
-                // 函数钩子未生效时再尝试一次窗口事件（兼容只监听事件的宿主）。
+                // The function hook did not take effect: try the window event once more (for hosts that only listen to the event).
                 dispatchHostQuestionEvent();
                 if (settled()) {
                     finishHostSwitch(token);
@@ -494,7 +494,7 @@ export default function setup(ankiApi) {
     };
 
     /* ======================================================================
-     * 观察与状态同步
+     * Observation and state sync
      * ====================================================================== */
 
     const scheduleTick = () => {
@@ -575,13 +575,13 @@ export default function setup(ankiApi) {
             cancelHostSwitch();
             if (state.preview) resetPreview();
             if (card && cardId != null) {
-                // 仅在问题阶段采集正面快照；MathJax 等异步排版会继续触发 DOM 变化并刷新快照。
+                // Capture the front snapshot only during the question phase; async typesetting such as MathJax keeps triggering DOM changes and refreshes it.
                 state.snapshot = { cardId, html: card.innerHTML };
             }
             syncBadge();
             return;
         }
-        // answer 阶段
+        // answer phase
         if (state.preview) {
             const sameCard =
                 !!card &&
@@ -617,7 +617,7 @@ export default function setup(ankiApi) {
     };
 
     /* ======================================================================
-     * 事件与快捷键
+     * Events and shortcuts
      * ====================================================================== */
 
     const offs = [];
@@ -659,7 +659,7 @@ export default function setup(ankiApi) {
                 if (state.preview) resetPreview();
                 state.snapshot = null;
             } else if (side === "answer") {
-                // 答案侧卡片刚被 React 重渲染：放弃旧预览，避免恢复过期节点。
+                // The answer-side card was just re-rendered by React: drop the old preview so stale nodes are not restored.
                 if (state.preview) {
                     resetPreview();
                 }
@@ -695,7 +695,7 @@ export default function setup(ankiApi) {
             const card = reviewer.querySelector(CARD_SELECTOR);
             const cardId = card ? card.getAttribute("data-card-id") : null;
             if (!card || cardId == null) return;
-            // 在点击“显示答案”前同步刷新正面快照，避免 MathJax 排版尚未被 rAF 捕获。
+            // Refresh the front snapshot synchronously before clicking "Show Answer" so MathJax typesetting is not missed by the pending rAF.
             tick();
             const showBtn = reviewer.querySelector(SHOW_ANSWER_SELECTOR);
             if (!(showBtn instanceof HTMLElement)) return;
@@ -705,7 +705,7 @@ export default function setup(ankiApi) {
             return;
         }
 
-        // answer 阶段
+        // answer phase
         const card = reviewer.querySelector(CARD_SELECTOR);
         if (!(card instanceof HTMLElement)) return;
         if (state.preview) {
@@ -721,7 +721,7 @@ export default function setup(ankiApi) {
     };
 
     /* ======================================================================
-     * 启动与清理
+     * Startup and cleanup
      * ====================================================================== */
 
     const dispose = () => {
@@ -790,7 +790,7 @@ export default function setup(ankiApi) {
         bodyObserver = null;
     }
 
-    // 立即同步一次（插件可能在任何时刻安装，包括已经处于复习界面时）。
+    // Sync once immediately (the plugin may be installed at any time, including while already in the reviewer).
     tick();
 
     activeDispose = dispose;

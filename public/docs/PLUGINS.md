@@ -10,7 +10,7 @@ Related files:
 | `src/features/plugins/AddonsDialog.tsx` | "Tools → Plugins" dialog (`data-testid=dialog-addons`) |
 | `src/features/plugins/plugins.css` | Dialog styles (reuses the `Dialog` primitive; no Windows title bar/close ×) |
 | `src/features/plugins/index.ts` | Public exports (`AddonsDialog`, `initPlugins`, etc.) |
-| `src/features/plugins/__tests__/plugins.test.ts` | Node unit tests (17 items) |
+| `src/features/plugins/__tests__/plugins.test.ts` | Node unit tests (18 items) |
 | `src/features/plugins/__harness.html` / `__harness.tsx` | Standalone browser verification page (no wasm core / App shell needed) |
 | `src/features/plugins/catalog.ts` | Built-in plugin catalog: the 8 unofficial Anki Web NG plugins shown in the Add-ons dialog (not Anki official) |
 | `src/i18n/dict/en-US/common.json` | English plugin UI (`node scripts/i18n-extract.mjs --area common` → missing 0) |
@@ -133,6 +133,7 @@ interface AnkiPluginApi {
 | `registerFieldFilter(name, handler)` | Registers a custom card-template filter (e.g. `fsrs-D` for `{{text:Field\|fsrs-D}}` or `{{fsrs-D}}`). The host collects core `Replacement` nodes' remaining filters and calls handlers in order; `handler({filter, fieldName, currentText, cardId, side})` returns replacement text (or null/undefined to keep `currentText`). Wired into review rendering (`cardHtml.ts` / `ReviewerView`) and Browse preview (`browse/data.ts`). Auto-removed on unload. |
 | `registerFieldFilterPreparer(handler)` | Registers an async preparer `handler({cardId})` awaited before each card render so filters can prefetch data (e.g. FSRS memory state) into a cache for the synchronous filter handlers. Auto-removed on unload. |
 | `registerBrowserSortValue(key, handler)` | Registers a client-side sort value for an extra Browser column key: `handler({key, mode, daysElapsed, row})` returns a string/number (`mode` is `cards` or `notes`; `row` is the Browse `RowModel` with `card?`, `cards`, `note`, ...). The host `sortRows` uses it when a plugin dispatches the `window` event `ankiweb-ng:browse-sort` with `{key, dir?, mode?}`; the host emits `ankiweb-ng:browse-sort-changed` `{mode, sort}` whenever sorting changes. Auto-removed on unload. |
+| `registerSettingsOpener(opener)` | Registers the function that opens this plugin's own settings UI. The Add-ons dialog's **Config** button is enabled for the selected plugin only when `hasPluginSettings(id)` is true (an enabled/loaded plugin registered an opener); clicking it calls `openPluginSettings(id)`. Auto-removed on unload/disable. |
 
 Additional global bridge (shared by host/debug/plugins):
 
@@ -183,6 +184,7 @@ import {
     initPlugins, getPlugins, setPluginEnabled, deletePlugin, reloadPlugin,
     installPluginSource, installPluginFromFile, installPluginFromUrl,
     BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled,
+    hasPluginSettings, openPluginSettings,
     getPluginError, getPluginErrors, isPluginLoaded, isPluginsInitialized, subscribePlugins,
     // events
     emitPluginEvent, onPluginEvent, PLUGIN_EVENTS,
@@ -209,20 +211,17 @@ import {
 
 ## 6. Installation Methods and Dialog
 
-Entry: **Tools → Plugins** (menu `menu-addons`, shortcut `Ctrl+Shift+A`) opens `AddonsDialog`. The dialog uses the existing `Dialog` primitive, **with no Windows title bar/close ×**; Esc/the "Close" button closes it (Esc disabled while an operation is in progress).
+Entry: **Tools → Plugins** (menu `menu-addons`, shortcut `Ctrl+Shift+A`) opens `AddonsDialog`, laid out like the original desktop Anki **Add-ons** window: a single installed-plugin list on the left and a column of action buttons on the right. The dialog uses the existing `Dialog` primitive, **with no Windows title bar/close ×**; Esc/the footer "Close" button closes it (Esc disabled while an operation is in progress).
 
-- **Info bar**: explicitly states that desktop Python/Qt add-ons cannot run in the browser and why, and links to `/docs/PLUGINS.md` (`data-testid=plugin-docs-link`). Also includes a security notice (plugins = full JS privileges).
-- **Install local plugin...**: `<input type="file" accept=".js,.mjs">`, `data-testid=plugin-install-file` (transparently overlaid on the button; can be clicked directly or via Playwright `setInputFiles`).
-- **Install from URL**: `data-testid=plugin-url-input` + `data-testid=plugin-install-url` (button disabled when input is empty; Enter triggers). The target server must allow cross-origin (`Access-Control-Allow-Origin`); otherwise a CORS hint is shown without crashing.
-- **Built-in Anki Web NG plugin catalog (非 Anki 官方)**: `data-testid=plugin-catalog` lists the 8 unofficial plugins with name/description/desktop-add-on reference and an install button per entry (`data-testid=plugin-catalog-item-<slug>` / `data-testid=plugin-catalog-install-<slug>`; installed entries show disabled "已安装"). Installing one fetches `<base>/plugins/<file>` and calls `installPluginFromUrl`.
-- **Installed list**: each item `data-testid=plugin-item-<id>`, showing name, version, author, description, enabled state/error (`data-testid=plugin-error-<id>`);
-  - Enable toggle: native checkbox `data-testid=plugin-toggle-<id>` (`role` is checkbox; supports `isChecked()`/`click()`; takes effect immediately; disabling disposes);
-  - Reload: `data-testid=plugin-reload-<id>` (not clickable when disabled; used to retry failures/re-import);
-  - Delete: `data-testid=plugin-delete-<id>`;
-  - Empty state: `data-testid=plugin-empty`;
-  - Status hint: `data-testid=plugin-status` (three tones: success/info/error; shown after install/enable/disable/delete/reload);
-  - Root/close: `data-testid=dialog-addons` / `data-testid=plugin-close`.
-- Plugins are loaded immediately after installation; the list refreshes automatically via `subscribePlugins`; error messages appear in the corresponding plugin item and status bar.
+- **Left pane**: hint line ("Changes take effect immediately."), the installed list (`role=listbox`, `data-testid=plugin-list`) and the compact desktop-addon notice (`data-testid=plugin-desktop-notice` + `plugin-docs-link`). List rows are `data-testid=plugin-item-<id>` buttons; click to select (selected row uses the standard Anki list highlight; disabled plugins are greyed and suffixed with "(disabled)" / "（已禁用）"). Load failures render below the row (`data-testid=plugin-error-<id>`). Empty state: `data-testid=plugin-empty`. Status hint: `data-testid=plugin-status` (success/info/error).
+- **Right action column**:
+  - **Get Add-ons…** (`data-testid=plugin-get-addons`): opens the separate built-in catalog dialog `PluginCatalogDialog` (`data-testid=dialog-plugin-catalog`), **not** embedded in this window; close it with `data-testid=plugin-catalog-close`. Catalog status: `data-testid=plugin-catalog-status`; list `data-testid=plugin-catalog`; entries `data-testid=plugin-catalog-item-<slug>`; install buttons `data-testid=plugin-catalog-install-<slug>` (installed entries show disabled "Installed"/"已安装"). Installing fetches `<base>/plugins/<file>` and calls `installPluginFromUrl`.
+  - **Install from file…** (`data-testid=plugin-install-file`, transparently overlaid on the button; accepts `.js/.mjs`).
+  - **Install from URL…** (`data-testid=plugin-url-open`): opens the small `Install Plugin from URL` dialog (`data-testid=dialog-plugin-url`) with `data-testid=plugin-url-input`, `data-testid=plugin-install-url`, `data-testid=plugin-url-error` and `data-testid=plugin-url-cancel`; success closes the dialog and installs, errors stay in the dialog. The target server must allow cross-origin (`Access-Control-Allow-Origin`).
+  - **Config** (`data-testid=plugin-settings`; label 插件设置): enabled for the selected plugin only when it registered `api.registerSettingsOpener`; opens that plugin's own settings UI and closes the Add-ons dialog (the settings panel must be visible from the main window). Plugins without settings (e.g. Toggle front and back card) keep it disabled.
+  - **Reload** (`data-testid=plugin-reload`), **Toggle Enabled** (`data-testid=plugin-toggle`) and **Delete** (`data-testid=plugin-delete`): operate on the selected plugin; disabled until a row is selected. Toggle/Reload/Delete labels keep the original English names ("Toggle Enabled") with localized strings via `__t`.
+  - Footer: installed count + Close (`data-testid=plugin-close`).
+- Plugins are loaded immediately after installation; the list refreshes automatically via `subscribePlugins`; error messages appear in the corresponding plugin item and status bar. Plugin manifests/names/descriptions and plugin UI text are **English-first**; the Add-ons/catalog dialog chrome is localized through `__t`.
 
 ---
 
@@ -267,6 +266,7 @@ Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/pl
   - **Deck drag-and-drop reparent**: `tr.deck-row[draggable]` in `DeckBrowser.tsx` can be dropped on another deck row (becomes a child) or on the top-level drop row `tr.top-level-drag-row[data-testid="deck-top-level-drop"]` (parent 0); `DeckBrowserScreen` calls `store.reparentDeck`, the backend adapter calls `DecksService.ReparentDecks({ deckIds: [id], newParent })`, then refreshes decks.
   - **Undo/redo plugin events**: `actions.ts` and `ReviewerView.doUndo/doRedo` emit `undo:done` / `redo:done` with `{ scope: "app" | "review", direction, operation: string | null }` after a successful operation (Progress Bar uses this to mirror desktop `state_did_undo`).
   - **Plugin Browser sort keys**: `api.registerBrowserSortValue(key, handler)` plus `window` events `ankiweb-ng:browse-sort` / `ankiweb-ng:browse-sort-changed`, wired in `browse/columns.ts` and `BrowserPanel.tsx` (used by FSRS Helper's Target R column).
+  - **Plugin settings opener**: `api.registerSettingsOpener(opener)` in `runtime.ts` (`hasPluginSettings` / `openPluginSettings`), surfaced by the Add-ons dialog's Config/插件设置 button; used by the 7 settings-capable unofficial ports.
 - Popup window reuse: `store.ts` remembers popup windows by name and forwards new parameters via `postMessage` (`ankiweb-ng:open-window`); `BrowseWindow.tsx` listens and re-runs the new `initialSearch` (e.g. Review Heatmap clicking another day while Browse is already open in popup mode).
 - **Media-synced plugin registry & settings** (`src/features/plugins/mediaSync.ts`, wired in `runtime.ts`): the installed plugin list and a settings snapshot (all `ankiweb-ng.plugin.*` keys + app UI preference allow-list) are mirrored to `collection.media/_ankiweb_ng_plugins.json` and `collection.media/_ankiweb_ng_settings.json`, pulled before plugins load and again after sync (`sync:finished`/`sync:media-finished`), pushed on local changes (debounced), and flushed at the start of `syncAction()` before collection/media sync. `src/runtime/vfs.ts` bumps parent-directory mtimes on child writes/removals so the core media change tracker detects the files. See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the user-facing description.
 - Card injection: `getPluginCardCss()`/`getPluginCardScripts()` are wired into review (`ReviewerView`/`study/cardHtml.ts`) and the add/browse preview documents (`editor/data.ts`, `browse/format.ts`); plugins using `addCardStyle`/`addCardScript` take effect once installed.
@@ -319,9 +319,9 @@ Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/pl
 
 ## 11. Built-in Plugin Catalog (Anki Web NG, not Anki official)
 
-`public/plugins/` ships 8 **unofficial, user-made browser ports** of well-known desktop add-ons (Auto Sync, Enhance main window, FSRS Helper, Hide Mouse Cursor, Progress Bar, Review Heatmap, SwiftAnki, Toggle front and back). They are **not** official Anki add-ons and are not affiliated with or endorsed by Anki or the original authors. The old bundled sample plugins were removed.
+`public/plugins/` ships 8 **unofficial, user-made browser ports** of well-known desktop add-ons (Auto Sync, Enhance main window, FSRS Helper, Hide Mouse Cursor, Progress Bar, Review Heatmap, SwiftAnki, Toggle front and back card). They are **not** official Anki add-ons and are not affiliated with or endorsed by Anki or the original authors. The old bundled sample plugins were removed. All 8 manifest names/descriptions, plugin UI strings and code comments are **English-first**; each manifest name is the plain desktop add-on name and matches `src/features/plugins/catalog.ts`.
 
-The Plugins dialog lists them in the **Anki Web NG 自制插件（非 Anki 官方）** catalog (`src/features/plugins/catalog.ts`), with one-click install buttons. Installing fetches `<base>/plugins/<file>` from the same origin and installs it as a normal browser JS plugin (the manifest name identifies an installed copy). See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the per-plugin list, disclaimers and implementation notes.
+The built-in catalog is a **separate dialog** (`PluginCatalogDialog`, opened from the Add-ons window's **Get Add-ons…** button), listing the 8 plugins with English names/descriptions/desktop-add-on references and one-click install buttons (`data-testid=plugin-catalog*`). Installing fetches `<base>/plugins/<file>` from the same origin and installs it as a normal browser JS plugin (the manifest name identifies an installed copy). See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the per-plugin list, disclaimers and implementation notes.
 
 ---
 
@@ -350,7 +350,7 @@ The Plugins dialog lists them in the **Anki Web NG 自制插件（非 Anki 官�
 node --experimental-strip-types --test src/features/plugins/__tests__/plugins.test.ts
 ```
 
-Coverage (17 items, all pass):
+Coverage (18 items, all pass):
 
 - Install/persist/load + full API delegation (`version/manifest/anki/rpc/notify/openDialog/openWindow/refresh/getState/getProfileId/on/emit/addGlobalStyle/addCardStyle/addCardScript`);
 - Named `setup`, `export default { setup, manifest }`, manifest omitted falling back to file name/version;
@@ -362,7 +362,8 @@ Coverage (17 items, all pass):
 - Desktop plugin rejection (`.ankiaddon/.zip/.py` files, `from aqt`, `import PyQt6`, code containing the `python` marker, `.js` with Python content);
 - File install (`.js/.mjs`, fallback file name, extension/read/syntax errors);
 - URL install success, CORS failure, HTTP 404, HTML response, empty/invalid/non-http/desktop-extension validation (mock fetch);
-- `BUILTIN_PLUGINS` catalog lists 8 unique unofficial plugins whose descriptions/original references are present and whose names match the `manifest.name` of the shipped `public/plugins/*.js` files; `builtinPluginUrl` resolves under base URLs; `isBuiltinPluginInstalled` matches by manifest name;
+- `BUILTIN_PLUGINS` catalog lists 8 unique unofficial English-first plugins whose descriptions/original references are present and whose names match the `manifest.name` of the shipped `public/plugins/*.js` files (all plugin files have no CJK characters); `builtinPluginUrl` resolves under base URLs; `isBuiltinPluginInstalled` matches by manifest name;
+- `registerSettingsOpener` / `hasPluginSettings` / `openPluginSettings`: registers an opener, opens it, returns false for unknown plugins, and cleans up on disable/delete;
 - `rpc` rejects on timeout with no core, waits and succeeds when the core appears later; event bus isolates throwing handlers and supports unsubscribe;
 - localStorage corruption tolerance, write failure reports storage error; DOM toast fallback when notify has no host.
 

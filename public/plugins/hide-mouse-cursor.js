@@ -1,27 +1,27 @@
 /**
- * 隐藏鼠标指针（Hide Mouse Cursor）— 非官方自制网页版复刻，与 Anki 官方及原作无关。
+ * Hide Mouse Cursor - unofficial web port, not affiliated with Anki or the original authors.
  *
- * 对齐原桌面插件的「无计时器」行为：
- *   - 仅在适用范围（复习界面 / 全屏，按设置）内隐藏指针；有模态弹窗、窗口、菜单时显示指针；
- *   - 复习状态变化（显示答案、下一张、切卡）与 reviewer shown 事件时立即隐藏，不使用定时器；
- *   - 隐藏状态对应原插件安装在主窗口/应用上的全局事件过滤器：mousemove / pointermove 先恢复
- *     指针并放行，其余鼠标点击/释放/双击/滚轮/hover/触摸/右键菜单等事件在整个页面窗口被吞掉，
- *     隐藏瞬间清除 hover/tooltip；键盘快捷键不受影响；
- *   - 复习区域仍保留 CSS pointer-events 屏蔽（对应原插件只注入复习 webview 的样式盾）；
- *   - 鼠标移动（mousemove / pointermove，任意位置）是唯一恢复方式：立即显示指针并放行本次事件，
- *     之后保持可见直到下一次状态变化或适用范围变化；
- *   - 页面左下角小按钮与「工具 → Hide Cursor Settings…」菜单项均可打开设置面板；
- *   - 设置「仅全屏生效」「仅复习界面生效」两个开关，持久化到本地存储。
+ * Mirrors the original desktop add-on's timer-free behaviour:
+ *   - Hides the pointer only within scope (review screen / fullscreen, per settings); shows it when a modal dialog, window or menu is open.
+ *   - Hides immediately on review state changes (show answer, next card, card flip) and reviewer-shown events; no timer is used.
+ *   - While hidden, behaves like the original app-wide event filter: mousemove / pointermove first restores
+ *     the pointer and lets the event through; all other mouse click/release/double-click/wheel/hover/touch/context-menu events are swallowed
+ *     across the whole page window, hover/tooltips are cleared at the moment of hiding, and keyboard shortcuts are unaffected.
+ *   - The review area keeps a CSS pointer-events shield (matching the original, which only injected it into the review webview).
+ *   - Mouse movement (mousemove / pointermove, anywhere) is the only way to restore the pointer: it shows immediately and lets the event through,
+ *     then stays visible until the next state change or scope change.
+ *   - The small button at the bottom-left and the Tools -> "Hide Cursor Settings..." menu item both open the settings panel.
+ *   - Two switches, "only when fullscreen" and "only on the review screen", persisted in local storage.
  *
- * 单文件 ES module，无外部依赖，不发起网络请求；禁用或卸载时清理全部 DOM、样式与监听器。
+ * Single-file ES module with no external dependencies or network requests; cleans up all DOM, styles and listeners on disable/unload.
  */
 
 export const manifest = {
-    name: "隐藏鼠标指针（Hide Mouse Cursor）",
+    name: "Hide Mouse Cursor",
     version: "1.2.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。复习或全屏时自动隐藏鼠标指针，移动鼠标恢复，显示答案/切卡时重新隐藏；隐藏时全局吞掉鼠标点击/悬停/滚轮事件并清除悬停提示。提供左下角小按钮与 Tools 菜单设置入口，可设置仅复习界面、仅全屏时生效。复刻自 Hide Mouse Cursor (694959714)。",
+        "Unofficial web port of the desktop add-on Hide Mouse Cursor (694959714). Not affiliated with Anki or the original authors. Hides the mouse pointer automatically on the review screen or in fullscreen, restores it on mouse movement, and hides it again when the answer is shown or the card changes; while hidden it globally swallows mouse click/hover/wheel events and clears hover tooltips. Settings can be opened from the bottom-left button or the Tools menu, with options for review-only and fullscreen-only mode.",
 };
 
 const SLUG = "hide-mouse-cursor";
@@ -30,7 +30,7 @@ const HIDE_CLASS = "awp-hide-mouse-cursor-hidden";
 const STORAGE_KEY = "ankiweb-ng.plugin.hide-mouse-cursor";
 
 const STYLE_CSS = `
-/* 仅在激活时（根元素带隐藏类）隐藏页面内指针；插件自身 UI 始终显示指针。 */
+/* Hide the in-page pointer only while active (root element carries the hidden class); the plugin's own UI always shows the pointer. */
 html.awp-hide-mouse-cursor-hidden,
 html.awp-hide-mouse-cursor-hidden * {
     cursor: none !important;
@@ -39,7 +39,7 @@ html.awp-hide-mouse-cursor-hidden [data-awp="hide-mouse-cursor"],
 html.awp-hide-mouse-cursor-hidden [data-awp="hide-mouse-cursor"] * {
     cursor: auto !important;
 }
-/* 隐藏状态下屏蔽复习内容区域的指针事件（对应原插件注入进复习页面的样式盾）。 */
+/* While hidden, disable pointer events inside the review content area (matches the style shield the original injected into the review page). */
 html.awp-hide-mouse-cursor-hidden [data-testid="reviewer"],
 html.awp-hide-mouse-cursor-hidden [data-testid="reviewer"] * {
     pointer-events: none !important;
@@ -197,7 +197,7 @@ function loadConfig() {
             if (typeof parsed.only_review === "boolean") cfg.only_review = parsed.only_review;
         }
     } catch {
-        /* 存储损坏或不可用时回落到默认值 */
+        /* Fall back to defaults if storage is corrupted or unavailable. */
     }
     return cfg;
 }
@@ -206,7 +206,7 @@ function saveConfig(cfg) {
     try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
     } catch {
-        /* 写入失败时仅本次会话生效 */
+        /* If writing fails, the change only applies to this session. */
     }
 }
 
@@ -219,7 +219,7 @@ export default function setup(api) {
     const win = typeof window !== "undefined" ? window : null;
     const html = doc.documentElement;
 
-    // 防御性清理：同一文档中若残留上一次注入的根节点或隐藏类，先移除。
+    // Defensive cleanup: remove any root node or hidden class left over from a previous injection in the same document.
     try {
         doc.querySelectorAll(ROOT_SELECTOR).forEach((node) => node.remove());
         html.classList.remove(HIDE_CLASS);
@@ -266,7 +266,7 @@ export default function setup(api) {
         return !!q('[data-testid="reviewer"]');
     }
 
-    /* ---------------- 范围判定 ---------------- */
+    /* ---------------- Scope checks ---------------- */
     function isReviewActive() {
         const reviewer = q('[data-testid="reviewer"]');
         if (!reviewer) return false;
@@ -308,7 +308,7 @@ export default function setup(api) {
         return true;
     }
 
-    /* ---------------- hover / tooltip 清理 ---------------- */
+    /* ---------------- Hover / tooltip cleanup ---------------- */
     function collectHovered(reviewer) {
         const list = [];
         if (!reviewer) return list;
@@ -317,7 +317,7 @@ export default function setup(api) {
             const nodes = reviewer.querySelectorAll(":hover");
             for (const el of nodes) list.push(el);
         } catch {
-            /* :hover 查询不可用时忽略 */
+            /* Ignore when the :hover query is unavailable. */
         }
         return list;
     }
@@ -335,7 +335,7 @@ export default function setup(api) {
         if (!reviewer) return;
         scrubbing = true;
         try {
-            // 对应原插件：向复习页面派发 (-9999,-9999) 的 mousemove 并触发 mouseleave/mouseout 清掉残留 hover/tooltip。
+            // Matching the original: dispatch a (-9999,-9999) mousemove to the review page and send mouseleave/mouseout to clear stale hover/tooltips.
             const move = makeMouseEvent("mousemove", { clientX: -9999, clientY: -9999, bubbles: true });
             if (move) {
                 try {
@@ -364,7 +364,7 @@ export default function setup(api) {
         }
     }
 
-    /* ---------------- 显示 / 隐藏（无定时器） ---------------- */
+    /* ---------------- Show / hide (no timer) ---------------- */
     function showCursor() {
         if (!hidden && !html.classList.contains(HIDE_CLASS)) return;
         hidden = false;
@@ -392,9 +392,9 @@ export default function setup(api) {
         scrubHover(reviewer, hovered);
     }
 
-    // 对应原插件 _apply_scope_change(initial)：
-    //   不适用 / 有模态时显示指针；适用时仅 initial（profile 打开/初始进入）立即隐藏，
-    //   其余 scope 变化保持当前状态（已隐藏保持隐藏，可见保持可见）。
+    // Matching the original _apply_scope_change(initial):
+    //   show the pointer when out of scope or when a modal is open; when in scope, hide immediately only on initial (profile open / initial entry),
+    //   and otherwise keep the current state (stay hidden if hidden, stay visible if visible).
     function applyScopeChange(initial = false) {
         if (disposed) return;
         if (!isApplicable()) {
@@ -404,7 +404,7 @@ export default function setup(api) {
         if (initial && !hidden) hideNow();
     }
 
-    // 对应原插件 _on_reviewer_shown：显示问题/答案（含切卡）时立即隐藏。
+    // Matching the original _on_reviewer_shown: hide immediately when a question/answer is shown (including card flips).
     function onReviewerShown() {
         if (disposed) return;
         if (!isApplicable()) {
@@ -414,7 +414,7 @@ export default function setup(api) {
         hideNow();
     }
 
-    // 对应原插件 _on_state_change：适用范围内状态变化立即隐藏；离开适用范围时显示。
+    // Matching the original _on_state_change: hide immediately on state changes within scope; show the pointer when leaving scope.
     function onStateChanged() {
         if (disposed) return;
         if (isApplicable()) hideNow();
@@ -426,7 +426,7 @@ export default function setup(api) {
         applyScopeChange(true);
     }
 
-    /* ---------------- 鼠标事件：移动恢复 / 隐藏时屏蔽 ---------------- */
+    /* ---------------- Mouse events: restore on move / block while hidden ---------------- */
     function isPluginTarget(target) {
         if (!root || !target) return false;
         const el = target.nodeType === 1 ? target : target.parentElement;
@@ -438,18 +438,18 @@ export default function setup(api) {
         }
     }
 
-    // 隐藏状态下 mouse/pointer 移动：立即恢复指针并放行本次事件（原插件 eventFilter 的 MouseMove 分支）。
+    // Hidden mouse/pointer movement: restore the pointer immediately and let this event through (the original eventFilter MouseMove branch).
     function onShowMouseEvent() {
         if (disposed || scrubbing) return;
         if (!hidden) return;
         showCursor();
     }
 
-    // 隐藏状态下吞掉鼠标按下/释放/双击/滚轮/hover/触摸/右键菜单等事件（全局，等价原插件 eventFilter）。
-    // 插件自身 UI 目标放行，避免设置入口被拦截；键盘触发的 click 激活（detail === 0）也放行。
+    // While hidden, swallow mouse press/release/double-click/wheel/hover/touch/context-menu events (globally, equivalent to the original eventFilter).
+    // Targets inside the plugin's own UI are allowed so the settings entry is never blocked; keyboard-triggered click activation (detail === 0) is allowed too.
     function onBlockMouseEvent(ev) {
         if (disposed || scrubbing || !hidden || !ev) return;
-        // 键盘触发的 click 激活（detail === 0，非指针点击）放行，保证键盘可达性不受影响。
+        // Allow keyboard-triggered click activation (detail === 0, not a pointer click) so keyboard accessibility is unaffected.
         if (ev.type === "click" && ev.detail === 0) return;
         if (isPluginTarget(ev.target)) return;
         try {
@@ -483,7 +483,7 @@ export default function setup(api) {
         }
     }
 
-    /* rAF 合并 DOM 变更，重算范围 / 处理 reviewer shown 与 state change */
+    /* Coalesce DOM mutations with rAF to re-evaluate scope and handle reviewer shown / state changes */
     function cancelScopeCheck() {
         if (!rafId) return;
         try {
@@ -589,7 +589,7 @@ export default function setup(api) {
         if (pendingShown || pendingScope) scheduleScopeCheck();
     });
 
-    /* ---------------- 设置界面 ---------------- */
+    /* ---------------- Settings panel ---------------- */
     function setPanelOpen(open) {
         if (disposed) return;
         const next = !!open;
@@ -646,7 +646,7 @@ export default function setup(api) {
         setPanelOpen(false);
     }
 
-    /* ---------------- Tools 菜单入口：注入「Hide Cursor Settings…」 ---------------- */
+    /* ---------------- Tools menu entry: inject "Hide Cursor Settings..." ---------------- */
     function removeInjectedMenuItems() {
         const rows = doc.querySelectorAll(".awp-hide-mouse-cursor-menu-row");
         for (const row of [...rows]) {
@@ -695,7 +695,7 @@ export default function setup(api) {
         btn.setAttribute("role", "menuitem");
         btn.setAttribute("tabindex", "-1");
         btn.setAttribute("data-testid", "menu-hide-cursor-settings");
-        btn.setAttribute("title", "Hide Cursor Settings…（非官方自制）");
+        btn.setAttribute("title", "Hide Cursor Settings... (unofficial web port)");
         const label = doc.createElement("span");
         label.className = "ui-menu__label";
         label.textContent = "Hide Cursor Settings…";
@@ -748,28 +748,28 @@ export default function setup(api) {
         trigger = doc.createElement("button");
         trigger.type = "button";
         trigger.className = "awp-hide-mouse-cursor-btn";
-        trigger.textContent = "隐藏指针";
-        trigger.title = "隐藏鼠标指针设置（非官方自制插件）";
-        trigger.setAttribute("aria-label", "隐藏鼠标指针设置");
+        trigger.textContent = "Hide cursor";
+        trigger.title = "Hide Mouse Cursor settings (unofficial web port)";
+        trigger.setAttribute("aria-label", "Hide Mouse Cursor settings");
         trigger.setAttribute("aria-haspopup", "dialog");
         trigger.setAttribute("aria-expanded", "false");
 
         panel = doc.createElement("div");
         panel.className = "awp-hide-mouse-cursor-panel";
         panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-label", "隐藏鼠标指针设置");
+        panel.setAttribute("aria-label", "Hide Mouse Cursor settings");
         panel.hidden = true;
 
         const head = doc.createElement("div");
         head.className = "awp-hide-mouse-cursor-head";
         const title = doc.createElement("span");
         title.className = "awp-hide-mouse-cursor-title";
-        title.textContent = "隐藏鼠标指针";
+        title.textContent = "Hide Mouse Cursor";
         xBtn = doc.createElement("button");
         xBtn.type = "button";
         xBtn.className = "awp-hide-mouse-cursor-close";
         xBtn.textContent = "×";
-        xBtn.setAttribute("aria-label", "关闭设置");
+        xBtn.setAttribute("aria-label", "Close settings");
         head.append(title, xBtn);
 
         const rowReview = doc.createElement("label");
@@ -778,7 +778,7 @@ export default function setup(api) {
         reviewBox.type = "checkbox";
         reviewBox.checked = !!config.only_review;
         const reviewText = doc.createElement("span");
-        reviewText.textContent = "仅在复习界面生效";
+        reviewText.textContent = "Only on the review screen";
         rowReview.append(reviewBox, reviewText);
 
         const rowFullscreen = doc.createElement("label");
@@ -787,27 +787,27 @@ export default function setup(api) {
         fullscreenBox.type = "checkbox";
         fullscreenBox.checked = !!config.only_fullscreen;
         const fullscreenText = doc.createElement("span");
-        fullscreenText.textContent = "仅在全屏时生效";
+        fullscreenText.textContent = "Only when fullscreen";
         rowFullscreen.append(fullscreenBox, fullscreenText);
 
         const hint = doc.createElement("p");
         hint.className = "awp-hide-mouse-cursor-hint";
-        hint.textContent = "鼠标移动即恢复指针；显示答案或切卡时再次隐藏。";
+        hint.textContent = "Move the mouse to show the pointer; it hides again when you show the answer or change cards.";
 
         const limit = doc.createElement("p");
         limit.className = "awp-hide-mouse-cursor-limit";
         limit.textContent =
-            "网页版：隐藏时全局拦截鼠标点击/滚轮/hover（键盘不受影响）；浏览器原生 UI（地址栏/标签栏）无法隐藏指针。入口：左下角按钮或 工具 → Hide Cursor Settings…。";
+            "Web port: while hidden, mouse click/wheel/hover are blocked globally (keyboard is unaffected); the browser's native UI (address bar / tabs) cannot hide the pointer. Open from the bottom-left button or Tools -> Hide Cursor Settings...";
 
         const foot = doc.createElement("div");
         foot.className = "awp-hide-mouse-cursor-foot";
         const disclaimer = doc.createElement("span");
         disclaimer.className = "awp-hide-mouse-cursor-disclaimer";
-        disclaimer.textContent = "非官方自制 · 与官方无关";
+        disclaimer.textContent = "Unofficial web port - not affiliated with Anki";
         doneBtn = doc.createElement("button");
         doneBtn.type = "button";
         doneBtn.className = "awp-hide-mouse-cursor-done";
-        doneBtn.textContent = "关闭";
+        doneBtn.textContent = "Close";
         foot.append(disclaimer, doneBtn);
 
         panel.append(head, rowReview, rowFullscreen, hint, limit, foot);
@@ -826,8 +826,17 @@ export default function setup(api) {
         panel.addEventListener("keydown", onPanelKeydown);
     }
 
-    /* ---------------- 装配 ---------------- */
+    /* ---------------- Wiring ---------------- */
     buildUi();
+
+    // Expose the settings panel to the host plugin manager (auto-disposed by the runtime).
+    if (typeof api.registerSettingsOpener === "function") {
+        try {
+            api.registerSettingsOpener(() => setPanelOpen(true));
+        } catch {
+            /* Ignore if the host rejects the registration. */
+        }
+    }
 
     const offs = [];
     if (typeof api.on === "function") {
@@ -838,11 +847,11 @@ export default function setup(api) {
             offs.push(api.on("reviewer:show-question", onReviewerShown));
             offs.push(api.on("reviewer:show-answer", onReviewerShown));
         } catch {
-            /* 事件订阅失败时仍依靠 DOM 观察降级工作 */
+            /* If event subscription fails, DOM observation still provides a fallback. */
         }
     }
 
-    // 鼠标移动是唯一恢复方式；其余鼠标类事件在隐藏时被全局吞掉（等价原插件 eventFilter）。
+    // Mouse movement is the only way to restore the pointer; all other mouse-like events are swallowed globally while hidden (equivalent to the original eventFilter).
     const showEvents = ["mousemove", "pointermove"];
     const blockedEvents = [
         "pointerdown",
@@ -911,7 +920,7 @@ export default function setup(api) {
         /* ignore */
     }
 
-    // 初始进入适用范围时立即隐藏（对应原插件 profile_did_open 的 initial 行为）。
+    // Hide immediately when initially entering scope (matching the original profile_did_open initial behaviour).
     ensureToolsMenuItem();
     applyScopeChange(true);
 

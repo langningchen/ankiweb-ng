@@ -65,9 +65,13 @@ test.describe("media-synced plugin registry and settings", () => {
         // 1) Install one plugin -> media plugins file is written with the local registry.
         await openMenuItem(page, "menubar-tools", "menu-addons");
         await expect(page.getByTestId("dialog-addons")).toBeVisible();
-        await page.getByTestId("plugin-url-input").fill(`${origin}/plugins/hide-mouse-cursor.js`);
-        await expect(page.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
-        await page.getByTestId("plugin-install-url").click();
+        await page.getByTestId("plugin-url-open").click();
+        const urlDialog = page.getByTestId("dialog-plugin-url");
+        await expect(urlDialog).toBeVisible();
+        await urlDialog.getByTestId("plugin-url-input").fill(`${origin}/plugins/hide-mouse-cursor.js`);
+        await expect(urlDialog.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
+        await urlDialog.getByTestId("plugin-install-url").click();
+        await expect(urlDialog).toHaveCount(0, { timeout: 30_000 });
         await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 30_000 });
         await page.getByTestId("plugin-close").click();
         await expect(page.getByTestId("dialog-addons")).toHaveCount(0);
@@ -82,7 +86,7 @@ test.describe("media-synced plugin registry and settings", () => {
         const mediaPlugins = (await readMediaFile(page, MEDIA_PLUGINS)) as { schema?: number; updatedAt?: number; plugins?: Array<{ id?: string; name?: string; enabled?: boolean }> };
         expect(mediaPlugins.schema).toBe(1);
         expect(typeof mediaPlugins.updatedAt).toBe("number");
-        expect(mediaPlugins.plugins?.[0]?.name).toContain("隐藏鼠标指针");
+        expect(mediaPlugins.plugins?.[0]?.name).toBe("Hide Mouse Cursor");
         expect(mediaPlugins.plugins?.[0]?.enabled).not.toBe(false);
         await expect.poll(async () => (await mediaSyncDirty(page, pid)).plugins, { timeout: 15_000 }).toBe(false);
 
@@ -90,7 +94,7 @@ test.describe("media-synced plugin registry and settings", () => {
         await page.locator('[data-awp="hide-mouse-cursor"] .awp-hide-mouse-cursor-btn').click();
         const hmcPanel = page.locator(".awp-hide-mouse-cursor-panel");
         await expect(hmcPanel).toBeVisible();
-        const fullscreenBox = hmcPanel.locator("label", { hasText: "仅在全屏时生效" }).locator('input[type="checkbox"]');
+        const fullscreenBox = hmcPanel.locator("label", { hasText: "Only when fullscreen" }).locator('input[type="checkbox"]');
         await fullscreenBox.uncheck();
         await expect(fullscreenBox).not.toBeChecked();
         await hmcPanel.locator(".awp-hide-mouse-cursor-close").click();

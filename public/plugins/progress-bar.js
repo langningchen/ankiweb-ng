@@ -1,23 +1,23 @@
 /**
- * Progress Bar（复习进度条）— 非官方自制网页版复刻
+ * Progress Bar (review progress bar) - unofficial web port
  *
- * 非官方自制网页版复刻，与 Anki 官方及原作无关。
- * 本文件是独立重写的单文件浏览器插件，参考原 Progress Bar for Anki
- * （Shige 修改版）的功能与选项：
- *   - 计数方式 V1/V2/V3/V3-All（牌组剩余 + 今日复习记录 / 本次会话降级）
- *   - 进度条文本：已通过/总数、百分比、剩余张数、预计剩余时间（时间估计参数可调）
- *   - 外观：进度色、渐变主题（21 套预设 + 自定义三色）、背景色/透明度、
- *     进度内外文字颜色、反向进度、圆角、厚度、整体不透明度
- *   - 剩余卡片包含项与权重、位置（顶部/底部）、隐藏进度条
- *   - 设置入口：进度条、齿轮、右键、主窗口按钮、Shift+P
- * 不依赖外部库、不请求外部网络；配置仅保存在本机浏览器存储。
+ * Unofficial web port. Not affiliated with Anki or the original authors.
+ * Independent single-file browser plugin modeled on the features and options of
+ * the original Progress Bar for Anki (Shige fork):
+ *   - Counting modes V1/V2/V3/V3-All (deck remaining + reviewed today / session fallback)
+ *   - Bar text: done / total, percent, cards left, estimated time left (tunable timing)
+ *   - Appearance: bar color, gradient themes (21 presets + custom 3 colors), background/opacity,
+ *     inside/outside text colors, inverted progress, border radius, thickness, overall opacity
+ *   - Remaining-card include flags and weights, position (top/bottom), hide bar
+ *   - Settings entries: bar, gear, right-click, main-window button, Shift+P
+ * No external libraries or network requests; settings stay in local browser storage.
  */
 
 export const manifest = {
-    name: "Progress Bar（复习进度条，非官方网页版复刻）",
+    name: "Progress Bar",
     version: "2.2.0",
-    author: "用户自制网页版复刻（非官方）",
-    description: "非官方自制网页版插件，与 Anki 官方及原作者无关。在复习页面显示进度条（已通过/总数、百分比、剩余张数、预计剩余时间），支持原版 V1/V2/V3/V3 全牌组计数方式、渐变主题、反向进度、内外文字颜色与权重等设置，对应原 Progress Bar for Anki（Shige 修改版）。",
+    author: "Unofficial web port by the Anki Web NG project",
+    description: "Unofficial web port of the desktop add-on Progress Bar for Anki (1708250053). Not affiliated with Anki or the original authors. Shows a progress bar while reviewing, on the deck browser and on the deck overview with V1/V2/V3/V3-All counting modes, done/total, percentage, cards left, estimated time left, gradient themes, native-style approximations, Waiting state, SQL-backed stats, undo/redo rollback and a tabbed settings panel.",
 };
 
 const STORAGE_KEY = "ankiweb-ng.plugin.progress-bar";
@@ -31,7 +31,7 @@ const RPC_MIN_GAP_MS = 500;
 const RPC_STALE_MS = 15000;
 
 const DEFAULT_CONFIG = {
-    // 显示与位置（对应原版 hide_Progressbar / show_progress_bar_on_bottom 等）
+    // Display and position (maps to original hide_Progressbar / show_progress_bar_on_bottom etc.)
     visible: true,
     position: "top",
     progressbarType: "type_A",
@@ -39,7 +39,7 @@ const DEFAULT_CONFIG = {
     showPercent: false,
     showLeftCards: true,
     showLeftTime: true,
-    // 剩余卡片包含项与权重（原版默认：新卡权重 2）
+    // Remaining-card include flags and weights (original default: new card weight 2)
     includeNew: true,
     includeReview: true,
     includeLearn: true,
@@ -47,7 +47,7 @@ const DEFAULT_CONFIG = {
     weightNew: 2,
     weightReview: 1,
     weightLearn: 1,
-    // 外观（原版 Bar / Background / Gradient / Text Colors）
+    // Appearance (original Bar / Background / Gradient / Text Colors)
     foregroundColor: "#3399cc",
     useGradation: true,
     chunkColorLeft: "#3399cc",
@@ -63,13 +63,13 @@ const DEFAULT_CONFIG = {
     thickness: 20,
     opacity: 1,
     styleName: "",
-    // 耗时估计（原版 Time Left / days_to_consider）
+    // Time estimate (original Time Left / days_to_consider)
     secMinPerCard: 3,
     secMaxPerCard: 60,
     daysToConsider: 4,
 };
 
-// 原版 GRADIENT_THEMES 预设（21 套）
+// Original GRADIENT_THEMES presets (21 themes)
 const GRADIENT_THEMES = {
     "Default (Blue)": { left: "#1e6fa3", center: "#2eacc8", right: "#1e6fa3" },
     "Blue": { left: "#0066cc", center: "#00ccff", right: "#0066cc" },
@@ -272,7 +272,7 @@ function saveConfig(cfg) {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
         }
     } catch (err) {
-        /* 存储不可用（配额/隐私模式）时静默忽略 */
+        /* Silently ignore storage failures (quota / private mode) */
     }
 }
 
@@ -288,7 +288,7 @@ function errorText(err) {
 }
 
 const STYLE_TEXT = `
-/* Progress Bar（非官方自制网页版复刻）样式，类名前缀 awp-pb- */
+/* Progress Bar (unofficial web port) styles; class prefix awp-pb- */
 .awp-pb-root {
     position: absolute;
     left: 0;
@@ -844,7 +844,7 @@ export default function setup(ankiApi) {
             try {
                 api.notify(text, tone || "info");
             } catch (err) {
-                /* 宿主通知失败时忽略 */
+                /* Ignore host notification failures */
             }
         }
     }
@@ -905,8 +905,8 @@ export default function setup(ankiApi) {
         const track = document.createElement("button");
         track.type = "button";
         track.className = "awp-pb-track";
-        track.title = "点击打开进度条设置（Shift+P）";
-        track.setAttribute("aria-label", "复习进度条，点击打开进度条设置");
+        track.title = "Open progress bar settings (Shift+P)";
+        track.setAttribute("aria-label", "Review progress bar. Click to open progress bar settings.");
         const fill = document.createElement("span");
         fill.className = "awp-pb-fill";
         const textOutside = document.createElement("span");
@@ -921,8 +921,8 @@ export default function setup(ankiApi) {
         gear.type = "button";
         gear.className = "awp-pb-gear";
         gear.textContent = "⚙";
-        gear.title = "进度条设置（Shift+P）";
-        gear.setAttribute("aria-label", "进度条设置");
+        gear.title = "Progress bar settings (Shift+P)";
+        gear.setAttribute("aria-label", "Progress bar settings");
         track.addEventListener("click", (e) => {
             if (e) {
                 e.preventDefault();
@@ -968,8 +968,8 @@ export default function setup(ankiApi) {
             btn.className = "awp-pb-main-entry";
             btn.setAttribute(BAR_ATTR, ENTRY_VALUE);
             btn.setAttribute("data-testid", "awp-progress-bar-entry");
-            btn.textContent = "进度条";
-            btn.title = "Progress Bar 进度条设置（非官方自制 · 与官方无关）";
+            btn.textContent = "Progress Bar";
+            btn.title = "Progress Bar settings (unofficial web port - not affiliated with Anki)";
             btn.addEventListener("click", (e) => {
                 if (e) {
                     e.preventDefault();
@@ -998,7 +998,7 @@ export default function setup(ankiApi) {
                 resizeObserver.disconnect();
                 resizeObserver.observe(reviewer);
             } catch (err) {
-                /* 忽略观察失败 */
+                /* Ignore observer failures */
             }
             resizeTarget = reviewer;
         }
@@ -1010,7 +1010,7 @@ export default function setup(ankiApi) {
             try {
                 resizeObserver.disconnect();
             } catch (err) {
-                /* 忽略 */
+                /* Ignore */
             }
         }
         resizeTarget = null;
@@ -1412,7 +1412,7 @@ export default function setup(ankiApi) {
             try {
                 window.clearTimeout(rpc.timer);
             } catch (err) {
-                /* 忽略 */
+                /* Ignore */
             }
             rpc.timer = null;
         }
@@ -1775,7 +1775,7 @@ export default function setup(ankiApi) {
                         rpcData.sqlAvailable = true;
                     } else if (sqlPieces > 0) {
                         markSqlUnavailable(now);
-                        rpcData.lastError = "只读 SQL 查询不可用，已回退";
+                        rpcData.lastError = "Read-only SQL unavailable; fell back";
                     }
                 }
             }
@@ -1836,15 +1836,15 @@ export default function setup(ankiApi) {
                 rpc.lastOkAt = nowAfter;
                 rpcData.snapView = getCurrentView();
                 const errs = [];
-                if (needTodayAll && todayAllSource === "") errs.push("今日已复习(全部)不可用");
-                if (needTodayDeck && todayDeckSource === "") errs.push("今日已复习(当前牌组)不可用");
-                if (needAvg && avgSource === "") errs.push("平均耗时不可用");
-                rpcData.lastError = errs.length > 0 ? errs.join("；") : (rpcData.sqlAvailable === false ? "只读 SQL 查询不可用，已回退" : "");
+                if (needTodayAll && todayAllSource === "") errs.push("Reviewed today (all decks) unavailable");
+                if (needTodayDeck && todayDeckSource === "") errs.push("Reviewed today (current deck) unavailable");
+                if (needAvg && avgSource === "") errs.push("Average time unavailable");
+                rpcData.lastError = errs.length > 0 ? errs.join("; ") : (rpcData.sqlAvailable === false ? "Read-only SQL unavailable; fell back" : "");
                 rpc.dirty = rpc.version !== version;
             } else {
                 rpc.ok = false;
                 rpc.failCount = Math.min(6, rpc.failCount + 1);
-                rpcData.lastError = errorText(treeRes && treeRes.error) || "DeckTree 不可用";
+                rpcData.lastError = errorText(treeRes && treeRes.error) || "DeckTree unavailable";
             }
         } catch (err) {
             if (!disposed && gen === rpc.gen) {
@@ -1995,10 +1995,10 @@ export default function setup(ankiApi) {
     }
 
     function modeLabel() {
-        if (cfg.progressbarType === "type_B") return "V2 所有牌组";
-        if (cfg.progressbarType === "type_V3") return "V3 每个牌组";
-        if (cfg.progressbarType === "type_V3_all_deck") return "V3 所有牌组";
-        return "V1 每个牌组";
+        if (cfg.progressbarType === "type_B") return "V2 All Decks";
+        if (cfg.progressbarType === "type_V3") return "V3 Each Deck";
+        if (cfg.progressbarType === "type_V3_all_deck") return "V3 All Decks";
+        return "V1 Each Deck";
     }
 
     function makeStats(done, max, remain, source, rpcAvgSec) {
@@ -2104,21 +2104,21 @@ export default function setup(ankiApi) {
             if (cfg.showNumber && cfg.showPercent) parts.push(formatNumber(stats.max) + " / " + formatNumber(stats.max) + " (100%)");
             else if (cfg.showNumber) parts.push(formatNumber(stats.max) + " / " + formatNumber(stats.max));
             else if (cfg.showPercent) parts.push("100%");
-            if (parts.length === 0 || cfg.showLeftCards || cfg.showLeftTime) parts.push("本轮完成");
+            if (parts.length === 0 || cfg.showLeftCards || cfg.showLeftTime) parts.push("Round complete");
             return parts.join(" | ");
         }
         if (cfg.showNumber && cfg.showPercent) parts.push(formatNumber(stats.done) + " / " + formatNumber(stats.max) + " (" + pct + "%)");
         else if (cfg.showNumber) parts.push(formatNumber(stats.done) + " / " + formatNumber(stats.max));
         else if (cfg.showPercent) parts.push(pct + "%");
-        if (cfg.showLeftCards) parts.push("剩余 " + formatNumber(stats.remain) + " 张");
+        if (cfg.showLeftCards) parts.push("Left " + formatNumber(stats.remain) + " cards");
         if (cfg.showLeftTime) {
             if (stats.remain <= 0) {
-                parts.push("预计剩余 0 分钟");
+                parts.push("Est. 0 min left");
             } else {
                 const minutes = Math.floor((stats.remain * stats.avgSec) / 60);
-                if (minutes <= 0) parts.push("预计不足 1 分钟");
-                else if (minutes >= 60) parts.push("预计剩余 " + Math.floor(minutes / 60) + " 小时 " + (minutes % 60) + " 分钟");
-                else parts.push("预计剩余 " + minutes + " 分钟");
+                if (minutes <= 0) parts.push("<1 min left");
+                else if (minutes >= 60) parts.push("Est. " + Math.floor(minutes / 60) + " h " + (minutes % 60) + " min left");
+                else parts.push("Est. " + minutes + " min left");
             }
         }
         return parts.join(" | ");
@@ -2262,8 +2262,8 @@ export default function setup(ankiApi) {
                 if (trackEl.style.getPropertyValue("--awp-pb-pct") !== "0.0%") trackEl.style.setProperty("--awp-pb-pct", "0.0%");
                 if (trackEl.__awpAria !== "waiting") {
                     trackEl.__awpAria = "waiting";
-                    trackEl.setAttribute("aria-label", "正在等待进度数据，点击打开进度条设置");
-                    trackEl.title = "Waiting...（点击打开进度条设置，Shift+P）";
+                    trackEl.setAttribute("aria-label", "Waiting for progress data. Click to open progress bar settings.");
+                    trackEl.title = "Waiting... (click for progress bar settings, Shift+P)";
                 }
             }
             return;
@@ -2291,12 +2291,12 @@ export default function setup(ankiApi) {
         if (trackEl) {
             const pct = completed ? 100 : stats.pct;
             const aria = completed
-                ? "本轮复习已完成，点击打开进度条设置"
-                : "复习进度 " + pct + "%，已通过 " + stats.done + " / " + stats.max + "，点击打开进度条设置";
+                ? "Review round complete. Click to open progress bar settings."
+                : "Review progress " + pct + "%, done " + stats.done + " / " + stats.max + ". Click to open progress bar settings.";
             if (trackEl.__awpAria !== aria) {
                 trackEl.__awpAria = aria;
                 trackEl.setAttribute("aria-label", aria);
-                trackEl.title = "已通过 " + stats.done + " / " + stats.max + "，点击打开进度条设置（Shift+P）";
+                trackEl.title = "Done " + stats.done + " / " + stats.max + ". Click for progress bar settings (Shift+P).";
             }
         }
     }
@@ -2308,27 +2308,27 @@ export default function setup(ankiApi) {
         panel.setAttribute(BAR_ATTR, PANEL_VALUE);
         panel.setAttribute("role", "dialog");
         panel.setAttribute("aria-modal", "false");
-        panel.setAttribute("aria-label", "进度条设置（非官方自制）");
+        panel.setAttribute("aria-label", "Progress Bar settings (unofficial web port)");
         panel.setAttribute("tabindex", "-1");
 
         const refs = { updaters: [], summary: null, gradInputs: [], themeSelect: null, logStatus: null };
 
         const head = createEl("div", "awp-pb-panel-head");
-        head.appendChild(createEl("span", "awp-pb-panel-title", "进度条设置"));
+        head.appendChild(createEl("span", "awp-pb-panel-title", "Progress Bar settings"));
         const closeBtn = createEl("button", "awp-pb-panel-close", "✕");
         closeBtn.type = "button";
-        closeBtn.setAttribute("aria-label", "关闭设置");
-        closeBtn.title = "关闭（Esc）";
+        closeBtn.setAttribute("aria-label", "Close settings");
+        closeBtn.title = "Close (Esc)";
         closeBtn.addEventListener("click", () => closePanel());
         head.appendChild(closeBtn);
         panel.appendChild(head);
 
         const tabsDef = [
-            ["display", "1 显示"],
-            ["look", "2 外观/时间"],
-            ["calc", "3 计数方式"],
-            ["log", "日志"],
-            ["links", "链接"],
+            ["display", "1 Display"],
+            ["look", "2 Look and Time"],
+            ["calc", "3 Counting"],
+            ["log", "Log"],
+            ["links", "Links"],
         ];
         const tabBar = createEl("div", "awp-pb-tabs");
         const tabPanels = {};
@@ -2531,10 +2531,10 @@ export default function setup(ankiApi) {
         };
 
         // Tab 1: display + colors/gradient
-        const secDisplay = addSection("display", "显示与位置");
-        addCheck(secDisplay, "显示进度条（关闭后仍可点右上角齿轮/主窗口按钮打开设置）", "visible");
+        const secDisplay = addSection("display", "Display and position");
+        addCheck(secDisplay, "Show progress bar (when hidden, use the gear or the main-window button to open settings)", "visible");
         const posRow = createEl("div", "awp-pb-row");
-        posRow.appendChild(createEl("span", "awp-pb-row-label", "位置"));
+        posRow.appendChild(createEl("span", "awp-pb-row-label", "Position"));
         const seg = createEl("div", "awp-pb-seg");
         const posButtons = [];
         const syncSeg = () => {
@@ -2545,7 +2545,7 @@ export default function setup(ankiApi) {
                 item.btn.setAttribute("aria-pressed", active ? "true" : "false");
             }
         };
-        [["top", "顶部"], ["bottom", "底部"]].forEach((pair) => {
+        [["top", "Top"], ["bottom", "Bottom"]].forEach((pair) => {
             const btn = createEl("button", "awp-pb-seg-btn", pair[1]);
             btn.type = "button";
             btn.addEventListener("click", () => {
@@ -2560,16 +2560,16 @@ export default function setup(ankiApi) {
         secDisplay.appendChild(posRow);
         refs.updaters.push(syncSeg);
         syncSeg();
-        addCheck(secDisplay, "卡片计数（已通过 / 总数）", "showNumber");
-        addCheck(secDisplay, "百分比", "showPercent");
-        addCheck(secDisplay, "剩余张数", "showLeftCards");
-        addCheck(secDisplay, "预计剩余时间", "showLeftTime");
-        const secColors = addSection("display", "外观：颜色与渐变");
-        addColor(secColors, "进度条颜色（Bar）", "foregroundColor");
-        addCheck(secColors, "使用渐变（Gradient）", "useGradation");
-        const themeOptions = [["custom", "自定义"]];
+        addCheck(secDisplay, "Card count (done / total)", "showNumber");
+        addCheck(secDisplay, "Percent", "showPercent");
+        addCheck(secDisplay, "Cards left", "showLeftCards");
+        addCheck(secDisplay, "Estimated time left", "showLeftTime");
+        const secColors = addSection("display", "Look: colors and gradient");
+        addColor(secColors, "Bar color", "foregroundColor");
+        addCheck(secColors, "Use gradient", "useGradation");
+        const themeOptions = [["custom", "Custom"]];
         for (let i = 0; i < THEME_NAMES.length; i += 1) themeOptions.push([THEME_NAMES[i], THEME_NAMES[i]]);
-        const themeSelect = addSelect(secColors, "渐变主题（Theme）", "gradientTheme", themeOptions, (value) => {
+        const themeSelect = addSelect(secColors, "Gradient theme", "gradientTheme", themeOptions, (value) => {
             if (value === "custom") return;
             const t = GRADIENT_THEMES[value];
             if (!t) return;
@@ -2579,77 +2579,77 @@ export default function setup(ankiApi) {
             for (let i = 0; i < refs.updaters.length; i += 1) refs.updaters[i]();
         });
         refs.themeSelect = themeSelect;
-        const gradLeft = addColor(secColors, "渐变 左", "chunkColorLeft", markCustomTheme);
-        const gradCenter = addColor(secColors, "渐变 中", "chunkColorCenter", markCustomTheme);
-        const gradRight = addColor(secColors, "渐变 右", "chunkColorRight", markCustomTheme);
+        const gradLeft = addColor(secColors, "Gradient left", "chunkColorLeft", markCustomTheme);
+        const gradCenter = addColor(secColors, "Gradient center", "chunkColorCenter", markCustomTheme);
+        const gradRight = addColor(secColors, "Gradient right", "chunkColorRight", markCustomTheme);
         refs.gradInputs = [gradLeft.input, gradCenter.input, gradRight.input];
-        addColor(secColors, "背景颜色（Background）", "backgroundColor");
-        addRange(secColors, "背景不透明度", "backgroundOpacity", 0, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
-        addColor(secColors, "浅色背景上的文字颜色（Light）", "textColorLight");
-        addColor(secColors, "深色背景上的文字颜色（Dark）", "textColorDark");
-        addNote(secColors, "文字颜色会按进度色/背景色的明暗自动选用上面两种颜色之一；背景几乎透明时跟随网页明暗主题（对应原版 Text Color Light/Dark 与自定义绘制）。");
+        addColor(secColors, "Background color", "backgroundColor");
+        addRange(secColors, "Background opacity", "backgroundOpacity", 0, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
+        addColor(secColors, "Text color on light background", "textColorLight");
+        addColor(secColors, "Text color on dark background", "textColorDark");
+        addNote(secColors, "Text color is picked automatically from the two colors above based on the brightness of the bar fill and background; with a nearly transparent background it follows the page light/dark theme (matches the original Text Color Light/Dark and custom paint).");
 
         // Tab 2: time + shape + native style approximation
-        const secTime = addSection("look", "时间估计（Time Left）");
-        addNumber(secTime, "平均耗时下限（秒）", "secMinPerCard", 1, 300);
-        addNumber(secTime, "平均耗时上限（秒）", "secMaxPerCard", 1, 300);
-        addNumber(secTime, "平均耗时统计天数（days_to_consider）", "daysToConsider", 1, 60);
-        addNote(secTime, "有 Anki 核心时，预计剩余时间 = 剩余（含权重）× 最近 N 天平均每卡耗时（优先 revlog 只读 SQL，失败回退 StatsService.Graphs，最后回退本次会话平均耗时），并限制在上/下限之间。");
-        const secShape = addSection("look", "形状与样式");
-        addRange(secShape, "圆角", "borderRadius", 0, 9, 1, (v) => v + "px", null, null);
-        addRange(secShape, "厚度（Bar Height）", "thickness", 4, 50, 1, (v) => v + "px", null, null);
-        addRange(secShape, "整体不透明度", "opacity", 30, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
-        addCheck(secShape, "反向进度（从右向左填充）", "invertTF");
-        addSelect(secShape, "系统原生进度条样式（style_name，近似）", "styleName", [
-            ["", "Default（自定义绘制）"],
+        const secTime = addSection("look", "Time estimate (Time Left)");
+        addNumber(secTime, "Min seconds per card", "secMinPerCard", 1, 300);
+        addNumber(secTime, "Max seconds per card", "secMaxPerCard", 1, 300);
+        addNumber(secTime, "Average days to consider (days_to_consider)", "daysToConsider", 1, 60);
+        addNote(secTime, "With the Anki core available, time left = remaining (with weights) x average seconds per card over the last N days (read-only SQL on revlog first, falling back to StatsService.Graphs, then the session average), clamped to the min/max above.");
+        const secShape = addSection("look", "Shape and style");
+        addRange(secShape, "Border radius", "borderRadius", 0, 9, 1, (v) => v + "px", null, null);
+        addRange(secShape, "Thickness (bar height)", "thickness", 4, 50, 1, (v) => v + "px", null, null);
+        addRange(secShape, "Overall opacity", "opacity", 30, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
+        addCheck(secShape, "Invert progress (fill right to left)", "invertTF");
+        addSelect(secShape, "Native-style bar (style_name, approximated)", "styleName", [
+            ["", "Default (custom drawn)"],
             ["Fusion", "Fusion"],
             ["Windows", "Windows"],
             ["WindowsVista", "WindowsVista"],
             ["macOS", "macOS"],
         ]);
-        addNote(secShape, "原版 combobox 的选项为 Default 加 Qt 内置样式名（随系统不同）；浏览器中无法使用系统控件，这里用近似的 CSS 呈现 Fusion / Windows / WindowsVista / macOS 的视觉差异。选择非 Default 时与原版一样不再使用自定义渐变、内外双色与圆角，文字颜色随明暗主题。");
+        addNote(secShape, "The original combo box offers Default plus built-in system style names (platform dependent); browsers cannot use system widgets, so this uses approximate CSS for the Fusion / Windows / WindowsVista / macOS looks. Like the original, non-Default styles ignore the custom gradient, inside/outside text colors and border radius, and follow the light/dark theme for text.");
 
         // Tab 3: calculation modes + remaining cards
-        const secType = addSection("calc", "计数方式（Calculation Method）");
-        addChoice(secType, "计算方式", "progressbarType", [
-            ["type_A", "V1：每个牌组（重启后重置）", "按各牌组剩余卡片累计；刷新页面相当于重启，累计会重置。牌组浏览显示全部牌组，概览/复习显示当前牌组。"],
-            ["type_B", "V2：所有牌组（重启后保留）", "今日已复习（来自复习记录）＋ 所有牌组剩余；跨刷新保留。"],
-            ["type_V3", "V3：每个牌组（最新）", "今日本牌组已复习（来自复习记录）＋ 本牌组剩余；牌组浏览页按全部牌组计算。"],
-            ["type_V3_all_deck", "V3：所有牌组（最新）", "今日全部已复习（来自复习记录）＋ 所有牌组剩余。"],
+        const secType = addSection("calc", "Counting method (Calculation Method)");
+        addChoice(secType, "Calculation method", "progressbarType", [
+            ["type_A", "V1: Each deck (resets on restart)", "Accumulates remaining cards per deck; reloading the page acts as a restart and resets the totals. The deck browser shows all decks; the overview and reviewer show the current deck."],
+            ["type_B", "V2: All decks (kept after restart)", "Reviewed today (from the review log) + remaining cards across all decks; preserved across reloads."],
+            ["type_V3", "V3: Each deck (latest)", "Reviewed today in this deck (from the review log) + remaining cards in this deck; the deck browser uses all decks."],
+            ["type_V3_all_deck", "V3: All decks (latest)", "Reviewed today across all decks (from the review log) + remaining cards across all decks."],
         ]);
-        addNote(secType, "V1/V2 的牌组累计保存在当前页面内存中（刷新页面相当于重启 Anki）；V2/V3 的今日已复习来自核心复习记录（优先 revlog 只读 SQL，失败回退 Graphs），跨刷新保留。无核心时使用页面 DOM 计数与页面内累计降级。");
-        const secRemain = addSection("calc", "剩余卡片与权重（Remaining Cards）");
-        addCheck(secRemain, "计入复习卡（Include Review）", "includeReview");
-        addNumber(secRemain, "复习卡权重", "weightReview", 1, 20);
-        addCheck(secRemain, "计入学习卡（Include Learn）", "includeLearn");
-        addNumber(secRemain, "学习卡权重", "weightLearn", 1, 20);
-        addCheck(secRemain, "计入新卡（Include New Cards）", "includeNew");
-        addNumber(secRemain, "新卡权重（原版默认 2）", "weightNew", 1, 20);
-        addCheck(secRemain, "复习完成后计入新卡（After all reviews are complete include new cards）", "includeNewAfterRevs");
-        addNote(secRemain, "对应原版 Remaining Cards 的包含项与权重；V1/V2 的新卡判断使用原始复习剩余数，V3 使用计入复习卡后的剩余数（与原版一致）。");
+        addNote(secType, "V1/V2 deck totals live in page memory (reloading acts like restarting Anki); V2/V3 reviewed-today counts come from the core review log (read-only SQL on revlog first, Graphs fallback) and survive reloads. Without the core, the bar falls back to page DOM counts and in-page accumulation.");
+        const secRemain = addSection("calc", "Remaining cards and weights (Remaining Cards)");
+        addCheck(secRemain, "Include review cards", "includeReview");
+        addNumber(secRemain, "Review weight", "weightReview", 1, 20);
+        addCheck(secRemain, "Include learning cards", "includeLearn");
+        addNumber(secRemain, "Learn weight", "weightLearn", 1, 20);
+        addCheck(secRemain, "Include new cards", "includeNew");
+        addNumber(secRemain, "New-card weight (original default 2)", "weightNew", 1, 20);
+        addCheck(secRemain, "Include new cards after all reviews are complete", "includeNewAfterRevs");
+        addNote(secRemain, "Matches the original Remaining Cards include flags and weights; V1/V2 test the raw review remain count for new cards, while V3 uses the review remain after the include-review filter (same as the original).");
 
         // Tab 4: log / about / credits
-        const secLog = addSection("log", "运行状态与数据源");
+        const secLog = addSection("log", "Status and data sources");
         const summaryEl = createEl("div", "awp-pb-summary", "");
         refs.summary = summaryEl;
         tabPanels.log.appendChild(summaryEl);
         const logStatusEl = createEl("div", "awp-pb-log-status", "");
         refs.logStatus = logStatusEl;
         tabPanels.log.appendChild(logStatusEl);
-        const secNotes = addSection("log", "说明与限制");
-        addNote(secNotes, "非官方自制网页版插件，与 Anki 官方及原作者无关；功能与选项参考原 Progress Bar for Anki（Shige 修改版）。");
-        addNote(secNotes, "进度条显示位置：主窗口牌组浏览页、牌组概览页、复习页（对应原版主窗口停靠进度条）；统计/浏览/添加/牌组选项等子窗口不显示。");
-        addNote(secNotes, "Counting source：有 Anki 核心时，牌组计数来自 DecksService.DeckTree / GetCurrentDeck；今日已复习与平均耗时优先使用 AnkidroidService.RunDbCommand 只读 SELECT 查询 revlog（与 Time Left 原版 SQL 语义一致），不可用时回退 StatsService.Graphs，再不可用回退页面 DOM 计数与页面内累计。");
-        addNote(secNotes, "Waiting...：数据加载中、重置/切换配置、核心未就绪或手动刷新时显示（原版 resetRequired/初始化时的忙碌状态）；数据就绪后恢复。");
-        addNote(secNotes, "撤销/重做：监听宿主 undo:done / redo:done（scope app/review）。撤销答题时按原版 on_undo_done 弹出最近答题批次，回退 V1/V2 牌组累计与无核心会话已通过计数（按权重回退，不低于 0），随后刷新牌组计数；V2/V3 的今日已复习来自 revlog，撤销/重做后随刷新自动校正；其它操作或重做至少触发刷新。限制：插件加载前已完成的答题无历史可回退；跨刷新后历史清空（与原版重启后 done_history 清空一致）；非答题撤销只刷新不回退。");
-        addNote(secNotes, "限制：系统原生进度条样式（style_name）在浏览器中以近似 CSS 呈现；桌面端的评级/更新提示弹窗未自动弹出（避免骚扰），相关链接与更新记录放在本面板；原版 addons 标签会联网读取远程网页，本插件不自动联网，仅在用户点击按钮时打开外部链接；进度条不会联网更新。");
-        const secChangelog = addSection("log", "日志 / 更新记录 / 致谢");
-        addNote(secChangelog, "原版 Progress Bar 更新记录（摘要）：2024-01-13 首次发布（适配新版 Anki）；2024-04-05 改进设置窗口；2024-07-07 点击进度条打开设置、可隐藏进度条；2024-08-14 底部进度条与 addons 标签；2024-11-11 三色渐变与预计剩余时间；2026-04-17 剩余卡片文本、撤销支持、V3 进度条、反向进度、自动文字颜色、权重与耗时限制等。");
-        addNote(secChangelog, "原版作者与致谢：nest0r/Ja-Dark?（2017）、SebastienGllmt（2017）、Glutanimate（2017-2018）、liuzikai（2018-2020）、BluMist（2022）、Shigeyuki（2024-2026）；原版许可证 GNU AGPLv3 或更新版本。本文件为独立重写的单文件浏览器插件，与上述作者及 Anki 官方无关。");
-        addNote(secChangelog, "网页版复刻更新：v3 增加牌组浏览/概览页停靠进度条、Waiting... 状态、只读 SQL 精确统计、style_name 近似样式、面板标签页（显示/外观与时间/计数方式/日志/链接）及原版链接按钮；v4 适配宿主 undo:done / redo:done，补齐原版 on_undo_done 回退。");
+        const secNotes = addSection("log", "Notes and limitations");
+        addNote(secNotes, "Unofficial web port - not affiliated with Anki or the original authors. Features and options are modeled on the original Progress Bar for Anki (Shige fork).");
+        addNote(secNotes, "Progress bar locations: main-window deck browser, deck overview and reviewer (matching the original main-window docked bar); statistics, browse, add and deck-options windows do not show it.");
+        addNote(secNotes, "Counting source: with the Anki core available, deck counts come from DecksService.DeckTree / GetCurrentDeck; reviewed-today and average-time values prefer read-only SELECT queries on revlog via AnkidroidService.RunDbCommand (same SQL semantics as the original Time Left), falling back to StatsService.Graphs, then page DOM counts and in-page accumulation.");
+        addNote(secNotes, "Waiting...: shown while data is loading, resetting or switching profiles, when the core is unavailable, or during a manual refresh (the original busy state during resetRequired/initialization); it returns to normal once data is ready.");
+        addNote(secNotes, "Undo/redo: listens to host undo:done / redo:done events (scope app/review). Undoing an answer pops the latest answer batch, as in the original on_undo_done, and rolls back V1/V2 deck totals and the no-core session done count (weight-aware, never below 0), then refreshes deck counts; V2/V3 reviewed-today counts come from revlog and correct themselves on refresh after undo/redo; other operations and redo trigger at least a refresh. Limitations: answers made before the plugin loaded have no history to roll back; history clears across reloads (matching done_history reset on restart); undoing a non-answer operation refreshes without rolling back.");
+        addNote(secNotes, "Limitations: native progress-bar styles (style_name) are approximated with CSS in the browser; desktop rating/update popups are not shown automatically (to avoid nagging) and their links and changelog live in this panel; the original addons tab fetches a remote page, while this plugin never makes automatic network requests and only opens external links when a button is clicked; the bar does not check for updates online.");
+        const secChangelog = addSection("log", "Log / changelog / credits");
+        addNote(secChangelog, "Original Progress Bar changelog (summary): 2024-01-13 first release (Anki 23+ fix); 2024-04-05 improved settings window; 2024-07-07 click bar to open settings, hide bar; 2024-08-14 bottom bar and addons tab; 2024-11-11 3-color gradient and estimated time left; 2026-04-17 cards-left text, undo support, V3 bar, inverted progress, automatic text color, weights and time limits.");
+        addNote(secChangelog, "Original authors and credits: nest0r/Ja-Dark? (2017), SebastienGllmt (2017), Glutanimate (2017-2018), liuzikai (2018-2020), BluMist (2022), Shigeyuki (2024-2026); original license GNU AGPLv3 or later. This file is an independent single-file browser plugin, not affiliated with those authors or Anki.");
+        addNote(secChangelog, "Web port updates: v3 added docked bars on the deck browser and overview, the Waiting... state, exact read-only SQL stats, style_name approximations, tabbed settings (Display / Look and Time / Counting / Log / Links) and original link buttons; v4 adapted host undo:done / redo:done to restore the original on_undo_done rollback.");
 
         // Tab 5: links (external only on user click)
-        const secLinks = addSection("links", "原版设置窗口中的按钮 / 标签");
+        const secLinks = addSection("links", "Buttons / tabs from the original settings window");
         const addLinkButton = (parent, label, url) => {
             const btn = createEl("button", "awp-pb-btn awp-pb-link-btn", label);
             btn.type = "button";
@@ -2657,9 +2657,9 @@ export default function setup(ankiApi) {
             btn.addEventListener("click", () => {
                 try {
                     if (typeof window.open === "function") window.open(url, "_blank", "noopener,noreferrer");
-                    else notifyHost("无法打开链接：" + url, "error");
+                    else notifyHost("Unable to open link: " + url, "error");
                 } catch (err) {
-                    notifyHost("无法打开链接：" + url, "error");
+                    notifyHost("Unable to open link: " + url, "error");
                 }
             });
             parent.appendChild(btn);
@@ -2667,14 +2667,14 @@ export default function setup(ankiApi) {
         };
         const linksWrap = createEl("div", "awp-pb-links");
         secLinks.appendChild(linksWrap);
-        addLinkButton(linksWrap, "Rate this add-on（在 AnkiWeb 评价原插件）", "https://ankiweb.net/shared/review/1708250053");
-        addLinkButton(linksWrap, "Become a Patreon（支持原作者 Shigeyuki）", "https://www.patreon.com/Shigeyuki");
-        addLinkButton(linksWrap, "Report（原插件问题反馈页）", "https://shigeyukey.github.io/shige-addons-wiki/progress-bar.html#report");
-        addLinkButton(linksWrap, "Shige Add-ons（原版 addons 标签页内容）", "https://shigeyukey.github.io/shige-addons-wiki/");
-        addNote(secLinks, "这些按钮对应原版设置窗口里的 RateThis / Become a Patreon / Report 以及 addons 标签。原版 addons 标签会联网读取远程 HTML、启动时可能弹出评分/更新提示；本插件不自动联网、不自动弹窗，仅在用户点击按钮时用浏览器新标签打开对应链接。");
+        addLinkButton(linksWrap, "Rate this add-on (review the original on AnkiWeb)", "https://ankiweb.net/shared/review/1708250053");
+        addLinkButton(linksWrap, "Become a Patreon (support original author Shigeyuki)", "https://www.patreon.com/Shigeyuki");
+        addLinkButton(linksWrap, "Report (original issue tracker page)", "https://shigeyukey.github.io/shige-addons-wiki/progress-bar.html#report");
+        addLinkButton(linksWrap, "Shige Add-ons (original addons tab content)", "https://shigeyukey.github.io/shige-addons-wiki/");
+        addNote(secLinks, "These buttons mirror RateThis / Become a Patreon / Report and the addons tab from the original settings window. The original addons tab fetches remote HTML and may show rating/update popups on startup; this plugin makes no automatic network requests or popups and only opens the link in a new browser tab when a button is clicked.");
 
         const actions = createEl("div", "awp-pb-actions");
-        const resetSessionBtn = createEl("button", "awp-pb-btn", "重置本次会话统计");
+        const resetSessionBtn = createEl("button", "awp-pb-btn", "Reset session stats");
         resetSessionBtn.type = "button";
         resetSessionBtn.addEventListener("click", () => {
             const reviewer = getReviewer();
@@ -2690,9 +2690,9 @@ export default function setup(ankiApi) {
             requestRpcRefresh(0);
             scheduleSync();
             updatePanelSummary();
-            notifyHost("已重置本次会话统计", "success");
+            notifyHost("Session stats reset", "success");
         });
-        const resetDecksBtn = createEl("button", "awp-pb-btn", "重置牌组累计");
+        const resetDecksBtn = createEl("button", "awp-pb-btn", "Reset deck totals");
         resetDecksBtn.type = "button";
         resetDecksBtn.addEventListener("click", () => {
             deckState.clear();
@@ -2705,13 +2705,13 @@ export default function setup(ankiApi) {
             requestRpcRefresh(0);
             scheduleSync();
             updatePanelSummary();
-            notifyHost("已重置牌组累计计数", "success");
+            notifyHost("Deck totals reset", "success");
         });
-        const refreshBtn = createEl("button", "awp-pb-btn", "刷新进度数据");
+        const refreshBtn = createEl("button", "awp-pb-btn", "Refresh progress data");
         refreshBtn.type = "button";
         refreshBtn.addEventListener("click", () => {
             if (!rpcAvailable()) {
-                notifyHost("未检测到 Anki 核心：使用页面计数/本次会话统计", "info");
+                notifyHost("Anki core not detected: using page counts / session stats", "info");
                 scheduleSync();
                 return;
             }
@@ -2724,9 +2724,9 @@ export default function setup(ankiApi) {
             rpc.lastAnswerAt = 0;
             requestRpcRefresh(0);
             scheduleSync();
-            notifyHost("正在刷新进度数据", "info");
+            notifyHost("Refreshing progress data", "info");
         });
-        const resetConfigBtn = createEl("button", "awp-pb-btn", "恢复默认设置");
+        const resetConfigBtn = createEl("button", "awp-pb-btn", "Restore defaults");
         resetConfigBtn.type = "button";
         resetConfigBtn.addEventListener("click", () => {
             cfg = { ...DEFAULT_CONFIG };
@@ -2740,7 +2740,7 @@ export default function setup(ankiApi) {
             for (let i = 0; i < refs.updaters.length; i += 1) refs.updaters[i]();
             updatePanelDependent(refs);
             scheduleSync();
-            notifyHost("已恢复默认设置", "info");
+            notifyHost("Defaults restored", "info");
         });
         actions.appendChild(resetSessionBtn);
         actions.appendChild(resetDecksBtn);
@@ -2749,7 +2749,7 @@ export default function setup(ankiApi) {
         body.appendChild(actions);
 
         panel.appendChild(body);
-        panel.appendChild(createEl("div", "awp-pb-panel-foot", "非官方自制 · 与官方无关　|　点击进度条或齿轮打开本面板，Shift+P 可开关"));
+        panel.appendChild(createEl("div", "awp-pb-panel-foot", "Unofficial web port - not affiliated with Anki | Click the bar or gear to open this panel; Shift+P toggles it"));
 
         panel.addEventListener("mousedown", (e) => {
             const target = e.target;
@@ -2837,16 +2837,16 @@ export default function setup(ankiApi) {
         let src = "";
         if (mode === "type_B" || mode === "type_V3_all_deck" || (mode === "type_V3" && !each)) src = rpcData.todayAllSource;
         else if (mode === "type_V3") src = rpcData.todayDeckSource;
-        if (mode === "type_A") return "不需要（V1 使用牌组剩余累计）";
-        if (src === "sql") return "revlog 只读 SQL（AnkidroidService.RunDbCommand）";
-        if (src === "graphs") return "StatsService.Graphs（回退）";
-        return "页面内累计 / 本次会话估算（降级）";
+        if (mode === "type_A") return "Not needed (V1 uses deck remaining totals)";
+        if (src === "sql") return "Read-only SQL on revlog (AnkidroidService.RunDbCommand)";
+        if (src === "graphs") return "StatsService.Graphs (fallback)";
+        return "In-page accumulation / session estimate (fallback)";
     }
 
     function avgSourceLabel() {
-        if (rpcData.avgSource === "sql") return "revlog 只读 SQL（AnkidroidService.RunDbCommand）";
-        if (rpcData.avgSource === "graphs") return "StatsService.Graphs（回退）";
-        return "本次会话平均耗时 / 下限估算";
+        if (rpcData.avgSource === "sql") return "Read-only SQL on revlog (AnkidroidService.RunDbCommand)";
+        if (rpcData.avgSource === "graphs") return "StatsService.Graphs (fallback)";
+        return "Session average time / minimum estimate";
     }
 
     function updatePanelLog() {
@@ -2855,20 +2855,20 @@ export default function setup(ankiApi) {
         const view = getCurrentView();
         const snap = view ? getActiveSnapshot(view) : null;
         const lines = [];
-        lines.push("状态 / 数据源");
-        lines.push("视图：" + (view === "decks" ? "牌组浏览" : view === "overview" ? "牌组概览" : view === "review" ? "复习" : "无"));
-        lines.push("计数方式：" + modeLabel() + "（" + cfg.progressbarType + "）");
-        lines.push("Anki 核心：" + (rpcAvailable() ? "可用" : "不可用（api.anki 为空，使用 DOM / 本次会话降级）"));
-        lines.push("牌组计数来源：" + (snap ? (snap.source === "rpc" ? "DecksService.DeckTree + GetCurrentDeck" : "页面 DOM 计数（降级）") : "尚无数据" + (isWaitingNow() ? "（Waiting...）" : "")));
-        lines.push("今日已复习来源：" + reviewedSourceLabel(view));
-        lines.push("平均耗时来源：" + avgSourceLabel());
-        lines.push("只读 SQL：" + (rpcData.sqlAvailable === true ? "可用（AnkidroidService.RunDbCommand）" : rpcData.sqlAvailable === false ? "不可用，已回退 Graphs（30 秒后重试）" : "尚未尝试"));
+        lines.push("Status / data sources");
+        lines.push("View: " + (view === "decks" ? "Deck browser" : view === "overview" ? "Deck overview" : view === "review" ? "Reviewer" : "None"));
+        lines.push("Counting: " + modeLabel() + " (" + cfg.progressbarType + ")");
+        lines.push("Anki core: " + (rpcAvailable() ? "available" : "unavailable (api.anki is null; using DOM / session fallback)"));
+        lines.push("Deck count source: " + (snap ? (snap.source === "rpc" ? "DecksService.DeckTree + GetCurrentDeck" : "Page DOM counts (fallback)") : "No data yet" + (isWaitingNow() ? " (Waiting...)" : "")));
+        lines.push("Reviewed-today source: " + reviewedSourceLabel(view));
+        lines.push("Average-time source: " + avgSourceLabel());
+        lines.push("Read-only SQL: " + (rpcData.sqlAvailable === true ? "available (AnkidroidService.RunDbCommand)" : rpcData.sqlAvailable === false ? "unavailable; fell back to Graphs (retry in 30s)" : "not tried yet"));
         if (rpcData.avgSec !== null) {
-            lines.push("已缓存平均耗时：" + Math.round(rpcData.avgSec * 10) / 10 + " 秒/张（统计 " + cfg.daysToConsider + " 天，限制 " + cfg.secMinPerCard + "-" + cfg.secMaxPerCard + " 秒）");
+            lines.push("Cached average time: " + Math.round(rpcData.avgSec * 10) / 10 + " s/card (" + cfg.daysToConsider + " days, clamped to " + cfg.secMinPerCard + "-" + cfg.secMaxPerCard + " s)");
         }
-        if (rpcData.lastError) lines.push("最近错误/降级：" + rpcData.lastError);
+        if (rpcData.lastError) lines.push("Last error/fallback: " + rpcData.lastError);
         const base = view ? computeBaseStats(view) : null;
-        if (base) lines.push("统计值：已通过 " + base.done + " / 总数 " + base.max + "，剩余 " + base.remain + "，平均 " + Math.round(base.avgSec * 10) / 10 + " 秒/张，数据源 " + base.source);
+        if (base) lines.push("Stats: done " + base.done + " / total " + base.max + ", left " + base.remain + ", avg " + Math.round(base.avgSec * 10) / 10 + " s/card, source " + base.source);
         const text = lines.join(NL);
         if (panelRefs.logStatus.__awpText !== text) {
             panelRefs.logStatus.__awpText = text;
@@ -2882,22 +2882,22 @@ export default function setup(ankiApi) {
         const view = getCurrentView();
         const base = view ? computeBaseStats(view) : null;
         if (!view) {
-            text = "当前不在牌组/概览/复习界面：进度条在主窗口显示，设置改动会立即生效。";
+            text = "Not on the deck browser, overview or reviewer: the bar lives in the main window, and settings apply immediately.";
         } else if (isWaitingNow() || ((view === "decks" || view === "overview") && !base)) {
-            text = "Waiting...（正在等待 / 刷新进度数据）";
+            text = "Waiting... (waiting for / refreshing progress data)";
         } else if (!base) {
-            text = "尚无进度数据：等待卡片或牌组加载、或 Anki 核心就绪。";
+            text = "No progress data yet: waiting for cards or decks to load, or for the Anki core.";
         } else {
             const avg = Math.round(base.avgSec * 10) / 10;
-            const src = base.source === "rpc" ? "Anki 核心（" + modeLabel() + "）" : base.source === "dom" ? "页面 DOM 计数（核心数据未就绪/不可用，已降级）" : "本次会话（核心不可用或未就绪，已降级）";
+            const src = base.source === "rpc" ? "Anki core (" + modeLabel() + ")" : base.source === "dom" ? "Page DOM counts (core data not ready/unavailable; fallback)" : "Current session (core unavailable or not ready; fallback)";
             const pct = Math.round(base.fraction * 100);
-            text = "当前进度：" + formatNumber(base.done) + " / " + formatNumber(base.max) + "（" + pct + "%），剩余 " + formatNumber(base.remain) + "，平均 " + avg + " 秒/张。数据源：" + src + "。";
+            text = "Current progress: " + formatNumber(base.done) + " / " + formatNumber(base.max) + " (" + pct + "%), left " + formatNumber(base.remain) + ", avg " + avg + " s/card. Source: " + src + ".";
             if (view === "review") {
                 const reviewer = getReviewer();
-                if (reviewer && reviewer.getAttribute("data-phase") === "congrats") text += " 本轮已完成。";
+                if (reviewer && reviewer.getAttribute("data-phase") === "congrats") text += " Round complete.";
             }
         }
-        if (!rpcAvailable()) text += " 未检测到 Anki 核心：使用页面计数/本次会话估算。";
+        if (!rpcAvailable()) text += " Anki core not detected: using page counts / session estimate.";
         if (panelRefs.summary.__awpText !== text) {
             panelRefs.summary.__awpText = text;
             panelRefs.summary.textContent = text;
@@ -2920,16 +2920,80 @@ export default function setup(ankiApi) {
         scheduleSync();
     }
 
+    // Localized operation names are built from code points so the source stays ASCII/Latin.
+    const OP_ANSWER_PATTERNS = [
+        String.fromCharCode(0x56de, 0x7b54),
+        String.fromCharCode(0x30ab, 0x30fc, 0x30c9, 0x3078, 0x306e, 0x56de, 0x7b54),
+        "answer card",
+        "answer-card",
+        "answer_card",
+        "answercard",
+        "answer",
+        "répond",
+        "antwort",
+        "responder",
+        "respond",
+        "risposta",
+        "resposta",
+        "ответ",
+        "cevap",
+        "odpov",
+    ];
+    const OP_KO_CARD = String.fromCharCode(0xce74, 0xb4dc);
+    const OP_KO_REPLY = String.fromCharCode(0xb2f5, 0xbcc0);
+    const OP_NONANSWER_PATTERNS = [
+        "edit",
+        String.fromCharCode(0x7f16, 0x8f91),
+        "delete",
+        String.fromCharCode(0x5220, 0x9664),
+        "remove",
+        String.fromCharCode(0x79fb, 0x9664),
+        "note",
+        String.fromCharCode(0x7b14, 0x8bb0),
+        "deck",
+        String.fromCharCode(0x724c, 0x7ec4),
+        "option",
+        String.fromCharCode(0x9009, 0x9879),
+        "config",
+        String.fromCharCode(0x914d, 0x7f6e),
+        "suspend",
+        String.fromCharCode(0x6682, 0x505c),
+        "bury",
+        String.fromCharCode(0x6401, 0x7f6e),
+        "flag",
+        String.fromCharCode(0x6807, 0x8bb0),
+        "tag",
+        String.fromCharCode(0x6807, 0x7b7e),
+        "import",
+        String.fromCharCode(0x5bfc, 0x5165),
+        "export",
+        String.fromCharCode(0x5bfc, 0x51fa),
+        "rename",
+        String.fromCharCode(0x91cd, 0x547d, 0x540d),
+        "add",
+        String.fromCharCode(0x6dfb, 0x52a0),
+        "create",
+        String.fromCharCode(0x521b, 0x5efa),
+        "reset",
+        String.fromCharCode(0x91cd, 0x7f6e),
+        "undo",
+        String.fromCharCode(0x64a4, 0x9500),
+        "redo",
+        String.fromCharCode(0x91cd, 0x505a),
+        "set due",
+        String.fromCharCode(0x4fee, 0x6539, 0x5230, 0x671f),
+        "forget",
+        String.fromCharCode(0x5fd8, 0x8bb0),
+    ];
+
     function isAnswerOperation(operation) {
         const op = String(operation || "");
         if (!op) return false;
+        if (op.indexOf(OP_KO_CARD) >= 0 && op.indexOf(OP_KO_REPLY) >= 0) return true;
         const lower = op.toLowerCase();
-        if (op.indexOf("回答") >= 0) return true;
-        if (op.indexOf("カードへの回答") >= 0) return true;
-        if (op.indexOf("카드") >= 0 && op.indexOf("답변") >= 0) return true;
-        const keys = ["answer card", "answer-card", "answer_card", "answercard", "answer", "répond", "antwort", "responder", "respond", "risposta", "resposta", "ответ", "cevap", "odpov"];
-        for (let i = 0; i < keys.length; i += 1) {
-            if (lower.indexOf(keys[i]) >= 0) return true;
+        for (let i = 0; i < OP_ANSWER_PATTERNS.length; i += 1) {
+            const k = OP_ANSWER_PATTERNS[i];
+            if (op.indexOf(k) >= 0 || lower.indexOf(k.toLowerCase()) >= 0) return true;
         }
         return false;
     }
@@ -2937,9 +3001,9 @@ export default function setup(ankiApi) {
     function looksNonAnswerOperation(operation) {
         const lower = String(operation || "").toLowerCase();
         if (!lower) return false;
-        const keys = ["edit", "编辑", "delete", "删除", "remove", "移除", "note", "笔记", "deck", "牌组", "option", "选项", "config", "配置", "suspend", "暂停", "bury", "搁置", "flag", "标记", "tag", "标签", "import", "导入", "export", "导出", "rename", "重命名", "add", "添加", "create", "创建", "reset", "重置", "undo", "撤销", "redo", "重做", "set due", "修改到期", "forget", "忘记"];
-        for (let i = 0; i < keys.length; i += 1) {
-            if (lower.indexOf(keys[i]) >= 0) return true;
+        for (let i = 0; i < OP_NONANSWER_PATTERNS.length; i += 1) {
+            const k = OP_NONANSWER_PATTERNS[i];
+            if (lower.indexOf(k.toLowerCase()) >= 0) return true;
         }
         return false;
     }
@@ -3308,7 +3372,7 @@ export default function setup(ankiApi) {
         lastView = "";
     }
 
-    // 清理上一次加载可能残留的节点（热重载/重复启用）
+    // Remove nodes left over from a previous load (hot reload / re-enable)
     try {
         const stale = document.querySelectorAll(`[data-awp="${BAR_VALUE}"], [data-awp="${PANEL_VALUE}"], [data-awp="${ENTRY_VALUE}"]`);
         for (let i = 0; i < stale.length; i += 1) {
@@ -3373,6 +3437,14 @@ export default function setup(ankiApi) {
             offs.push(api.on("profile:changed", onProfileChanged));
             offs.push(api.on("undo:done", onUndoDone));
             offs.push(api.on("redo:done", onRedoDone));
+        } catch (err) {
+            /* ignore */
+        }
+    }
+
+    if (typeof api.registerSettingsOpener === "function") {
+        try {
+            api.registerSettingsOpener(openPanel);
         } catch (err) {
             /* ignore */
         }

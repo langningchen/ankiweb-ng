@@ -1,41 +1,41 @@
 /**
- * Enhance main window — 网页版复刻（非官方自制）
+ * Enhance main window - unofficial web port
  *
- * 非官方自制网页版复刻，与 Anki 官方及原桌面插件作者无关。
- * 对应桌面原插件：Enhance main window（编号 877182321，原作者 Arthur Milchior）。
- * 本文件是单文件浏览器 ES module 插件，只使用公开插件 API、RPC 与 DOM 观察，
- * 不请求外部网络；设置保存在本机 localStorage 的 ankiweb-ng.plugin.enhance-main-window。
- * 任何自定义面板均带有可见的「非官方自制 · 与官方无关」声明。
+ * Unofficial web port; not affiliated with Anki or the original desktop add-on authors.
+ * Desktop original: Enhance main window (add-on 877182321, original author Arthur Milchior).
+ * This is a single-file browser ES module plugin using only the public plugin API, RPC and DOM observation.
+ * It makes no external network requests; settings live in localStorage key ankiweb-ng.plugin.enhance-main-window.
+ * Every custom panel shows the visible "Unofficial web port - not affiliated with Anki" disclaimer.
  *
- * 第二轮补齐：完整列目录（含原插件 34 项配置列与衍生列）、逐列 header/color/overlay/
- * absolute/percent/subdeck 配置、绝对/百分比/两者混合显示、进度条、旗标、牌组名称着色、
- * 牌组选项组名、数字上限、千位分隔符、零值处理、牌组修饰符号、自动刷新等。
- * 第三轮补齐：HTML5 拖拽重排列（设置面板 + 表格表头，保留上下移按钮）、配置 JSON 查看/编辑/
- * 校验/复制/下载/导入（兼容旧版网页配置与原桌面插件 config.json）、基于只读
- * AnkidroidService.RunDbCommand SELECT 移植原版 tree.py/node.py 的精确统计（含 learning now
- * 倒计时、learning today 拆分、subdeck=false、repeated、notes/marked/leech 等），SQL 不可用时
- * 自动回退到 RPC 搜索/牌组树方案并提示降级。
- * 第四轮适配：牌组行拖拽改父牌组由网页宿主支持，本插件不与行拖拽冲突（列拖拽仅在设置面板与表头）；
- * 表头/单元格悬浮说明改为自定义 HTML 多行浮层（支持 <br> 与常见安全内联标签、视口内自动定位、
- * 鼠标离开/滚动/点击/失焦/卸载隐藏），原生 title 由 aria-label 替代作为无障碍回退。
+ * Round 2: full column catalog (all 34 desktop config columns plus derived columns), per-column header/color/overlay/
+ * absolute/percent/subdeck settings, absolute/percent/both display modes, progress bars, flags, deck-name coloring,
+ * deck option-group names, cap value, thousands separators, zero handling, deck modifier symbols and auto refresh.
+ * Round 3: HTML5 drag reordering (settings panel + table headers, keeping up/down buttons), config JSON view/edit/
+ * validate/copy/download/import (compatible with legacy web configs and the desktop config.json format), and exact
+ * statistics ported from desktop tree.py/node.py via read-only AnkidroidService.RunDbCommand SELECT (including
+ * learning-now countdown, learning-today split, subdeck=false, repeated, notes/marked/leech and more), with automatic
+ * fallback to the RPC search/deck-tree path and a degradation notice when SQL is unavailable.
+ * Round 4: deck-row drag reparenting is provided by the web host and does not conflict with this plugin (column drag
+ * lives only in the settings panel and table headers); header/cell tooltips use a custom HTML multi-line overlay
+ * (supporting <br> and common safe inline tags, viewport auto-positioning, hidden on mouse leave/scroll/click/blur/unload),
  */
 
 export const manifest = {
-    name: "Enhance main window（网页版复刻 · 非官方）",
+    name: "Enhance main window",
     version: "4.0.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。" +
-        "在牌组浏览页追加原插件全部统计列（今日待学、各状态复习/学习/新卡、到期/明日到期、未到期、成熟/年轻、笔记/卡片、标记、难卡、今日复习/重复、累计重复、旗标、进度条等），" +
-        "支持逐列显示与拖拽/按钮排序、绝对/百分比/混合、子牌组范围、表头/颜色/悬浮说明、数字上限、千位分隔符、零值处理、牌组名称着色与牌组修饰符号、牌组选项组名、自动刷新与配置 JSON 编辑/导入导出；" +
-        "优先使用只读 SQL 精确统计（不可用时自动回退 RPC 搜索方案），提供自定义 HTML 多行悬浮说明，" +
-        "牌组行拖拽改父牌组由网页宿主支持、列顺序由本插件拖拽或按钮调整，配置保存在本机；" +
-        "对应桌面原插件 Enhance main window（877182321）。",
+        "Unofficial web port of the desktop add-on Enhance main window (877182321). Not affiliated with Anki or the original authors. " +
+        "Adds all original statistics columns to the deck browser (today, review/learning/new by state, due/due tomorrow, undue, mature/young, notes/cards, marked, leech, reviewed/repeated today, repeated, flags, progress bars and more), " +
+        "with per-column visibility and drag/button ordering, absolute/percent/both, subdeck scope, header/color/overlay, cap value, thousands separators, zero handling, deck-name coloring and modifier symbols, deck option-group name, auto refresh and JSON config edit/import/export; " +
+        "read-only exact SQL statistics are preferred (automatically falling back to the RPC search plan when unavailable), custom multi-line HTML tooltips are included, " +
+        "deck-row drag reparenting is provided by the web host while column order is adjusted here by drag or buttons, and settings stay local; " +
+        "original desktop add-on: Enhance main window (877182321).",
 };
 
 const SLUG = "enhance-main-window";
 const STORAGE_KEY = "ankiweb-ng.plugin." + SLUG;
-const DISCLAIMER = "非官方自制 · 与官方无关";
+const DISCLAIMER = "Unofficial web port - not affiliated with Anki";
 const TABLE_SELECTOR = '[data-testid="deck-table"]';
 const CATALOG_VERSION = 2;
 const CONFIG_VERSION = 2;
@@ -81,56 +81,56 @@ function col(name, key, label, header, overlay, color, opt) {
 }
 
 /**
- * 原插件全部列定义（顺序尽量对齐原 config.json / strings.py）。
- * orig: 原插件默认配置中 present=true；web: 网页版默认显示（合理子集）。
- * header/overlay/color 取自原 config.json 与 strings.py 默认值。
+ * Column definitions mirroring the original plugin (order aligned with config.json / strings.py).
+ * orig: present=true in the desktop default config; web: shown by default in the web port (sensible subset).
+ * header/overlay/color come from the original config.json and strings.py defaults.
  */
 const COLUMN_CATALOG = [
-    col("today", "today", "今日待学", "待学", "今天要复习的卡片总数（新卡 + 学习 + 到期）", "red", { orig: true, web: true, width: 60 }),
-    col("cards seen today", "cards-seen-today", "今日卡片", "今日", "今天要看的非新卡数量", "red", { orig: false, width: 56 }),
-    col("learning card", "learning-card", "学习中（卡片）", "学习中<br/>卡片", "学习中的卡片（新卡再次学习或最近遗忘的卡片）", null, { orig: false, width: 68 }),
-    col("learning later", "learning-later", "学习中稍后", "学习中<br/>稍后", "稍后才出现的学习中卡片（近期复习过或剩余复习较多）", null, { orig: false, width: 68 }),
-    col("learning all", "learning-all", "学习中全部", "学习中<br/>全部", "现在到期的学习中卡片（括号内为稍后到期数量）", null, { orig: true, width: 72 }),
-    col("learning now", "learning-now", "学习中现在", "学习中<br/>现在", "现在到期的学习中卡片（为 0 时原插件显示下次学习倒计时）", null, { orig: false, web: true, width: 68 }),
-    col("learning today", "learning-today", "学习今日", "学习中<br/>今日", "今天到期及稍后到期的学习中卡片", null, { orig: false, width: 68 }),
-    col("review", "review", "到期（今日/全部）", "到期<br/>今日(全)", "今天要看的复习卡（括号内为今天看不到的数量）", "green", { orig: true, web: true, width: 76 }),
-    col("review due", "review-due", "到期全部", "到期<br/>全部", "今天到期的复习卡（不含学习中）", "green", { orig: false, width: 64 }),
-    col("review today", "review-today", "到期今日", "到期<br/>今日", "今天要看的复习卡", "green", { orig: false, width: 64 }),
-    col("review later", "review-later", "复习稍后", "复习<br/>稍后", "必须复习但今天看不到（受每日上限限制）", null, { orig: false, width: 64 }),
-    col("unseen new", "unseen-new", "新卡（未见）", "新卡<br/>(未见)", "今天要看的新卡（括号内为今天看不到的未学卡）", null, { orig: true, width: 68 }),
-    col("unseen", "unseen", "未见全部", "未见<br/>全部", "从未作答过的卡片（不含已埋/已暂停）", null, { orig: false, width: 64 }),
-    col("unseen later", "unseen-later", "未见稍后", "未见<br/>稍后", "从未作答但今天看不到的卡片", null, { orig: false, width: 64 }),
-    col("new today", "new-today", "新卡今日", "新卡<br/>今日", "今天要学的新卡数量", null, { orig: false, web: true, width: 64 }),
-    col("buried/suspended", "buried-suspended", "已埋/已暂停", "已埋/暂停", "已埋卡片（今天不显示）与已暂停卡片（除非取消暂停，否则不再出现）", null, { orig: true, width: 72 }),
-    col("buried", "buried", "已埋", "已埋", "已埋卡片（今天决定不看，或同笔记另一张卡已看）", null, { orig: false, width: 56 }),
-    col("suspended", "suspended", "已暂停", "已暂停", "已暂停卡片（除非在浏览器取消暂停，否则不再出现）", null, { orig: false, width: 60 }),
-    col("notes/cards", "notes-cards", "笔记/卡片", "笔记/卡片", "牌组中的笔记数/卡片数", "black", { orig: true, width: 72 }),
-    col("cards", "cards", "卡片总数", "总数", "牌组中的卡片总数", "black", { orig: false, web: true, width: 60 }),
-    col("notes", "notes", "笔记总数", "笔记", "牌组中的笔记总数", "black", { orig: false, width: 60 }),
-    col("mature/young", "mature-young", "成熟/年轻", "成熟/年轻", "已复习卡片：间隔 ≥3 周 / 间隔 <3 周", null, { orig: true, width: 72 }),
-    col("undue", "undue", "未到期", "未到期", "已复习但尚未到期的卡片", null, { orig: false, width: 60 }),
-    col("mature", "mature", "成熟", "成熟", "已复习且间隔 ≥3 周的卡片", null, { orig: false, width: 56 }),
-    col("young", "young", "年轻", "年轻", "已复习且间隔 <3 周的卡片", null, { orig: false, width: 56 }),
-    col("marked", "marked", "标记笔记", "标记", "带 marked 标签的笔记数", "purple", { orig: true, percent: true, width: 64 }),
-    col("leech", "leech", "难卡笔记", "难卡", "带 leech 标签（含难卡）的笔记数", "purple", { orig: false, percent: true, width: 56 }),
-    col("reviewed today", "reviewed-today", "今日已复习", "已复习<br/>今日", "今天复习过的卡片数", "magenta", { orig: false, width: 68 }),
-    col("repeated today", "repeated-today", "今日重复", "重复<br/>今日", "今天看过问题的次数（复习次数）", "magenta", { orig: false, width: 64 }),
-    col("reviewed today/repeated today", "reviewed-repeated-today", "今日复习/重复", "复习/重复<br/>今日", "今天复习的卡片数与复习次数", "magenta", { orig: true, width: 76 }),
-    col("repeated", "repeated", "累计重复", "重复", "看过该牌组问题的总次数", null, { orig: true, width: 56 }),
-    col("bar", "bar-today", "进度条：今日", "Today", null, null, {
+    col("today", "today", "Today", "Today", "Total cards to review today (new + learning + due)", "red", { orig: true, web: true, width: 60 }),
+    col("cards seen today", "cards-seen-today", "Seen today", "Today", "Non-new cards you will see today", "red", { orig: false, width: 56 }),
+    col("learning card", "learning-card", "Learning (cards)", "Learning<br/>cards", "Cards in learning (new cards seen again or recently forgotten)", null, { orig: false, width: 68 }),
+    col("learning later", "learning-later", "Learning later", "Learning<br/>later", "Learning cards due later (reviewed recently or with many steps left)", null, { orig: false, width: 68 }),
+    col("learning all", "learning-all", "Learning all", "Learning<br/>all", "Learning cards due now (in parentheses, those due later)", null, { orig: true, width: 72 }),
+    col("learning now", "learning-now", "Learning now", "Learning<br/>now", "Learning cards due now (shows a countdown to the next card when 0)", null, { orig: false, web: true, width: 68 }),
+    col("learning today", "learning-today", "Learning today", "Learning<br/>today", "Learning cards due today or later today", null, { orig: false, width: 68 }),
+    col("review", "review", "Due (today/all)", "Due<br/>today (all)", "Review cards you will see today (in parentheses, those not visible today)", "green", { orig: true, web: true, width: 76 }),
+    col("review due", "review-due", "Due all", "Due<br/>all", "Review cards due today (excluding learning cards)", "green", { orig: false, width: 64 }),
+    col("review today", "review-today", "Due today", "Due<br/>today", "Review cards you will see today", "green", { orig: false, width: 64 }),
+    col("review later", "review-later", "Review later", "Review<br/>later", "Cards that must be reviewed but are hidden by the daily limit", null, { orig: false, width: 64 }),
+    col("unseen new", "unseen-new", "New (unseen)", "New<br/>(unseen)", "New cards you will see today (in parentheses, unseen cards not visible today)", null, { orig: true, width: 68 }),
+    col("unseen", "unseen", "Unseen all", "Unseen<br/>all", "Cards never answered (excluding buried/suspended)", null, { orig: false, width: 64 }),
+    col("unseen later", "unseen-later", "Unseen later", "Unseen<br/>later", "Cards never answered but not visible today", null, { orig: false, width: 64 }),
+    col("new today", "new-today", "New today", "New<br/>today", "New cards to learn today", null, { orig: false, web: true, width: 64 }),
+    col("buried/suspended", "buried-suspended", "Buried/Suspended", "Buried/<br/>Suspended", "Buried cards (hidden today) and suspended cards (hidden unless unsuspended in the browser)", null, { orig: true, width: 72 }),
+    col("buried", "buried", "Buried", "Buried", "Buried cards (hidden today, or a sibling card was seen)", null, { orig: false, width: 56 }),
+    col("suspended", "suspended", "Suspended", "Suspended", "Suspended cards (hidden unless unsuspended in the browser)", null, { orig: false, width: 60 }),
+    col("notes/cards", "notes-cards", "Notes/Cards", "Notes/<br/>Cards", "Notes/cards in the deck", "black", { orig: true, width: 72 }),
+    col("cards", "cards", "Total cards", "Total", "Total cards in the deck", "black", { orig: false, web: true, width: 60 }),
+    col("notes", "notes", "Total notes", "Notes", "Total notes in the deck", "black", { orig: false, width: 60 }),
+    col("mature/young", "mature-young", "Mature/Young", "Mature/<br/>Young", "Reviewed cards: interval >=3 weeks / <3 weeks", null, { orig: true, width: 72 }),
+    col("undue", "undue", "Undue", "Undue", "Reviewed cards not due yet", null, { orig: false, width: 60 }),
+    col("mature", "mature", "Mature", "Mature", "Reviewed cards with an interval of at least 3 weeks", null, { orig: false, width: 56 }),
+    col("young", "young", "Young", "Young", "Reviewed cards with an interval under 3 weeks", null, { orig: false, width: 56 }),
+    col("marked", "marked", "Marked notes", "Marked", "Notes tagged marked", "purple", { orig: true, percent: true, width: 64 }),
+    col("leech", "leech", "Leech notes", "Leech", "Notes tagged leech (leech cards)", "purple", { orig: false, percent: true, width: 56 }),
+    col("reviewed today", "reviewed-today", "Reviewed today", "Reviewed<br/>today", "Cards reviewed today", "magenta", { orig: false, width: 68 }),
+    col("repeated today", "repeated-today", "Repeated today", "Repeated<br/>today", "Number of question views (reviews) today", "magenta", { orig: false, width: 64 }),
+    col("reviewed today/repeated today", "reviewed-repeated-today", "Reviewed/Repeated today", "Rev/Rep<br/>today", "Cards reviewed and review count today", "magenta", { orig: true, width: 76 }),
+    col("repeated", "repeated", "Repeated total", "Repeated", "Total number of times questions from this deck were seen", null, { orig: true, width: 56 }),
+    col("bar", "bar-today", "Bar: today", "Today", null, null, {
         orig: true, width: 86, tag: "bar", names: ["review today", "learning card", "new today", "reviewed today"],
     }),
-    col("bar", "bar-total", "进度条：总量", "Total", null, null, {
+    col("bar", "bar-total", "Bar: total", "Total", null, null, {
         orig: true, width: 86, tag: "bar", names: ["mature", "young", "learning card", "unseen", "buried", "suspended"],
     }),
-    col("due tomorrow", "due-tomorrow", "明日到期", "到期<br/>明日", "明天到期的复习卡（今天新学或遗忘的卡片可能增加此数）", "green", { orig: true, width: 64 }),
-    col("all flags", "all-flags", "旗标 0-4", "Flags", "各旗标（0-4）的卡片数", null, { orig: false, width: 88 }),
-    col("flags", "flags", "旗标 1-4", "Flags", "各旗标（1-4）的卡片数", null, { orig: true, width: 80 }),
-    col("flag 0", "flag-0", "旗标 0", "Flag 0", "带旗标 0（无旗标）的卡片数", null, { orig: false, width: 56 }),
-    col("flag 1", "flag-1", "旗标 1", "Flag 1", "带旗标 1 的卡片数", "Red", { orig: false, width: 56 }),
-    col("flag 2", "flag-2", "旗标 2", "Flag 2", "带旗标 2 的卡片数", null, { orig: false, width: 56 }),
-    col("flag 3", "flag-3", "旗标 3", "Flag 3", "带旗标 3 的卡片数", null, { orig: false, width: 56 }),
-    col("flag 4", "flag-4", "旗标 4", "Flag 4", "带旗标 4 的卡片数", null, { orig: false, width: 56 }),
+    col("due tomorrow", "due-tomorrow", "Due tomorrow", "Due<br/>tomorrow", "Review cards due tomorrow (new or lapsed cards seen today may increase this count)", "green", { orig: true, width: 64 }),
+    col("all flags", "all-flags", "Flags 0-4", "Flags", "Card count for each flag (0-4)", null, { orig: false, width: 88 }),
+    col("flags", "flags", "Flags 1-4", "Flags", "Card count for each flag (1-4)", null, { orig: true, width: 80 }),
+    col("flag 0", "flag-0", "Flag 0", "Flag 0", "Cards with flag 0 (no flag)", null, { orig: false, width: 56 }),
+    col("flag 1", "flag-1", "Flag 1", "Flag 1", "Cards with flag 1", "Red", { orig: false, width: 56 }),
+    col("flag 2", "flag-2", "Flag 2", "Flag 2", "Cards with flag 2", null, { orig: false, width: 56 }),
+    col("flag 3", "flag-3", "Flag 3", "Flag 3", "Cards with flag 3", null, { orig: false, width: 56 }),
+    col("flag 4", "flag-4", "Flag 4", "Flag 4", "Cards with flag 4", null, { orig: false, width: 56 }),
 ];
 
 const ORIGINAL_CONFIG_ORDER = [
@@ -379,7 +379,7 @@ function errorMessage(err) {
     let text = "";
     if (err && typeof err === "object" && typeof err.message === "string") text = err.message;
     else if (typeof err === "string") text = err;
-    else text = "未知错误";
+    else text = "Unknown error";
     text = text.replace(/\s+/g, " ").trim();
     if (text.length > 140) text = text.slice(0, 137) + "...";
     return text;
@@ -740,7 +740,7 @@ function loadConfig() {
             }
         }
     } catch (err) {
-        // 存储损坏或不可用时静默回落默认值。
+        // Silently fall back to defaults when storage is corrupt or unavailable.
     }
     return makeDefaultConfig();
 }
@@ -749,7 +749,7 @@ function persistConfig(cfg) {
     try {
         if (typeof localStorage !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
     } catch (err) {
-        // 忽略配额 / 隐私模式写入失败。
+        // Ignore quota / private-mode write failures.
     }
 }
 
@@ -1350,7 +1350,7 @@ const CSS_LINES = [
 const CSS = CSS_LINES.join("\n");
 
 
-/* ================= 只读 SQL 精确统计（移植原版 tree.py 查询） ================= */
+/* ================= Read-only SQL exact statistics (ported from desktop tree.py queries) ================= */
 const SQL_CARD_FIELDS = [
     "flag0", "flag1", "flag2", "flag3", "flag4", "due_tomorrow",
     "learn_now_today", "learn_today_past", "learn_later_today", "learn_future",
@@ -1417,7 +1417,7 @@ function sqlEmptyOwn() {
     return out;
 }
 
-/* ================= 配置 JSON（查看 / 校验 / 导入导出） ================= */
+/* ================= Config JSON (view / validate / import-export) ================= */
 function catalogDefForEntry(entry) {
     const defs = CATALOG_BY_NAME[entry.name] || [];
     if (!defs.length) return null;
@@ -1480,77 +1480,77 @@ function validateV2Config(raw) {
     const boolKeys = ["dotInNumbers", "hideParent", "hideParentWhenShown", "option", "doColorEmpty", "doColorMarked", "useColors", "allowExtended", "useSql"];
     for (let i = 0; i < boolKeys.length; i++) {
         const k = boolKeys[i];
-        if (raw[k] !== undefined && typeof raw[k] !== "boolean") errors.push(k + " 必须是布尔值");
+        if (raw[k] !== undefined && typeof raw[k] !== "boolean") errors.push(k + " must be a boolean");
     }
     const strKeys = ["colorEmpty", "colorEmptyDescendant", "markedBg", "endedMarkedBg", "endSymbol", "givenUpSymbol", "pauseSymbol", "bookSymbol", "defaultColumnColor", "zeroColor"];
     for (let i = 0; i < strKeys.length; i++) {
         const k = strKeys[i];
-        if (raw[k] !== undefined && typeof raw[k] !== "string") errors.push(k + " 必须是字符串");
+        if (raw[k] !== undefined && typeof raw[k] !== "string") errors.push(k + " must be a string");
     }
     if (raw.capValue !== undefined && raw.capValue !== null) {
         if (typeof raw.capValue !== "number" || !Number.isFinite(raw.capValue) || raw.capValue < 0) {
-            errors.push("capValue 必须是 null 或非负数字");
+            errors.push("capValue must be null or a non-negative number");
         }
     }
     if (raw.zeroMode !== undefined && !["hide", "show", "dim", "color", "normal"].includes(raw.zeroMode)) {
-        errors.push("zeroMode 必须是 hide / show / dim / color");
+        errors.push("zeroMode must be hide / show / dim / color");
     }
     if (raw.refreshSec !== undefined) {
         if (typeof raw.refreshSec !== "number" || !Number.isFinite(raw.refreshSec) || raw.refreshSec < 0 || raw.refreshSec > 3600) {
-            errors.push("refreshSec 必须是 0–3600 的数字");
+            errors.push("refreshSec must be a number between 0 and 3600");
         }
     }
     if (!Array.isArray(raw.columns)) {
-        errors.push("columns 必须是数组");
+        errors.push("columns must be an array");
     } else {
         const ids = {};
         for (let i = 0; i < raw.columns.length; i++) {
             const item = raw.columns[i];
             if (!item || typeof item !== "object" || Array.isArray(item)) {
-                errors.push("columns[" + i + "] 必须是对象");
+                errors.push("columns[" + i + "] must be an object");
                 continue;
             }
             let name = item.name;
             if (name === "new") name = "new today";
             if (typeof name !== "string" || !CATALOG_BY_NAME[name]) {
-                errors.push("columns[" + i + "] 未知列名：" + String(item.name));
+                errors.push("columns[" + i + "] unknown column name: " + String(item.name));
                 continue;
             }
-            const label = "columns[" + i + "]（" + name + "）";
+            const label = "columns[" + i + "] (" + name + ")";
             const colBool = ["visible", "absolute", "percent", "subdeck"];
             for (let k = 0; k < colBool.length; k++) {
                 if (item[colBool[k]] !== undefined && typeof item[colBool[k]] !== "boolean") {
-                    errors.push(label + " 的 " + colBool[k] + " 必须是布尔值");
+                    errors.push(label + " " + colBool[k] + " must be a boolean");
                 }
             }
             if (item.header !== undefined && item.header !== null && typeof item.header !== "string") {
-                errors.push(label + " 的 header 必须是字符串或 null");
+                errors.push(label + " header must be a string or null");
             }
             if (item.color !== undefined && item.color !== null && typeof item.color !== "string") {
-                errors.push(label + " 的 color 必须是字符串或 null");
+                errors.push(label + " color must be a string or null");
             }
             if (item.overlay !== undefined && item.overlay !== null && item.overlay !== false && typeof item.overlay !== "string") {
-                errors.push(label + " 的 overlay 必须是字符串、false 或 null");
+                errors.push(label + " overlay must be a string, false or null");
             }
             if (item.id !== undefined) {
-                if (typeof item.id !== "string" || item.id === "") errors.push(label + " 的 id 必须是非空字符串");
-                else if (ids[item.id]) errors.push(label + " 的 id 重复：" + item.id);
+                if (typeof item.id !== "string" || item.id === "") errors.push(label + " id must be a non-empty string");
+                else if (ids[item.id]) errors.push(label + " duplicate id: " + item.id);
                 else ids[item.id] = true;
             }
             if (name === "bar" && item.names !== undefined) {
-                if (!Array.isArray(item.names)) errors.push(label + " 的 names 必须是字符串数组");
+                if (!Array.isArray(item.names)) errors.push(label + " names must be an array of strings");
                 else {
-                    if (!item.names.length) errors.push(label + " 的 names 不能为空");
+                    if (!item.names.length) errors.push(label + " names must not be empty");
                     for (let k = 0; k < item.names.length; k++) {
                         let nm = typeof item.names[k] === "string" ? item.names[k].trim() : "";
                         if (nm === "new") nm = "new today";
-                        if (!BAR_NAME_SET[nm]) errors.push(label + " 的 names 包含不支持的列名：" + String(item.names[k]));
+                        if (!BAR_NAME_SET[nm]) errors.push(label + " names contains an unsupported column: " + String(item.names[k]));
                     }
                 }
             }
         }
     }
-    if (errors.length) return { ok: false, error: errors.join("；") };
+    if (errors.length) return { ok: false, error: errors.join("; ") };
     const clean = {};
     for (const key in raw) clean[key] = raw[key];
     clean.version = CONFIG_VERSION;
@@ -1574,7 +1574,7 @@ function importDesktopConfig(raw) {
         const src = boolMap[i][0];
         const dst = boolMap[i][1];
         if (raw[src] !== undefined) {
-            if (typeof raw[src] !== "boolean") errors.push(src + " 必须是布尔值");
+            if (typeof raw[src] !== "boolean") errors.push(src + " must be a boolean");
             else cfg[dst] = raw[src];
         }
     }
@@ -1593,7 +1593,7 @@ function importDesktopConfig(raw) {
         const src = strMap[i][0];
         const dst = strMap[i][1];
         if (raw[src] !== undefined && raw[src] !== null) {
-            if (typeof raw[src] !== "string") errors.push(src + " 必须是字符串");
+            if (typeof raw[src] !== "string") errors.push(src + " must be a string");
             else cfg[dst] = raw[src];
         }
     }
@@ -1601,7 +1601,7 @@ function importDesktopConfig(raw) {
         if (raw["cap value"] === null) cfg.capValue = null;
         else if (typeof raw["cap value"] === "number" && Number.isFinite(raw["cap value"])) {
             cfg.capValue = raw["cap value"] < 0 ? null : Math.round(raw["cap value"]);
-        } else errors.push("cap value 必须是数字或 null");
+        } else errors.push("cap value must be a number or null");
     }
     if (raw["color zero"] !== undefined) {
         const cz = raw["color zero"];
@@ -1609,55 +1609,55 @@ function importDesktopConfig(raw) {
         else if (typeof cz === "string") {
             cfg.zeroMode = "color";
             cfg.zeroColor = cz;
-        } else errors.push("color zero 必须是布尔值或颜色字符串");
+        } else errors.push("color zero must be a boolean or color string");
     }
     if (raw["refresh rate"] !== undefined) {
-        if (typeof raw["refresh rate"] !== "number" || !Number.isFinite(raw["refresh rate"])) errors.push("refresh rate 必须是数字");
+        if (typeof raw["refresh rate"] !== "number" || !Number.isFinite(raw["refresh rate"])) errors.push("refresh rate must be a number");
         else cfg.refreshSec = clampInt(raw["refresh rate"], 0, 3600);
     }
     cfg.useSql = true;
     if (!Array.isArray(raw.columns)) {
-        errors.push("columns 必须是数组");
+        errors.push("columns must be an array");
     } else {
         const used = {};
         const list = [];
         for (let i = 0; i < raw.columns.length; i++) {
             const item = raw.columns[i];
             if (!item || typeof item !== "object" || Array.isArray(item)) {
-                errors.push("columns[" + i + "] 必须是对象");
+                errors.push("columns[" + i + "] must be an object");
                 continue;
             }
             let name = item.name;
             if (name === "new") name = "new today";
             if (typeof name !== "string" || !CATALOG_BY_NAME[name]) {
-                errors.push("columns[" + i + "] 未知列名：" + String(item.name));
+                errors.push("columns[" + i + "] unknown column name: " + String(item.name));
                 continue;
             }
-            const label = "columns[" + i + "]（" + name + "）";
+            const label = "columns[" + i + "] (" + name + ")";
             const base = CATALOG_BY_NAME[name][0];
-            if (item.present !== undefined && typeof item.present !== "boolean") errors.push(label + " 的 present 必须是布尔值");
-            if (item.header !== undefined && item.header !== null && typeof item.header !== "string") errors.push(label + " 的 header 必须是字符串或 null");
-            if (item.color !== undefined && item.color !== null && typeof item.color !== "string") errors.push(label + " 的 color 必须是字符串或 null");
+            if (item.present !== undefined && typeof item.present !== "boolean") errors.push(label + " present must be a boolean");
+            if (item.header !== undefined && item.header !== null && typeof item.header !== "string") errors.push(label + " header must be a string or null");
+            if (item.color !== undefined && item.color !== null && typeof item.color !== "string") errors.push(label + " color must be a string or null");
             if (item.overlay !== undefined && item.overlay !== null && item.overlay !== false && typeof item.overlay !== "string") {
-                errors.push(label + " 的 overlay 必须是字符串、false 或 null");
+                errors.push(label + " overlay must be a string, false or null");
             }
             const cBools = ["absolute", "percent", "subdeck"];
             for (let k = 0; k < cBools.length; k++) {
-                if (item[cBools[k]] !== undefined && typeof item[cBools[k]] !== "boolean") errors.push(label + " 的 " + cBools[k] + " 必须是布尔值");
+                if (item[cBools[k]] !== undefined && typeof item[cBools[k]] !== "boolean") errors.push(label + " " + cBools[k] + " must be a boolean");
             }
             let names = null;
             if (name === "bar") {
                 if (item.names !== undefined) {
-                    if (!Array.isArray(item.names)) errors.push(label + " 的 names 必须是字符串数组");
+                    if (!Array.isArray(item.names)) errors.push(label + " names must be an array of strings");
                     else {
                         names = [];
                         for (let k = 0; k < item.names.length; k++) {
                             let nm = typeof item.names[k] === "string" ? item.names[k].trim() : "";
                             if (nm === "new") nm = "new today";
-                            if (!BAR_NAME_SET[nm]) errors.push(label + " 的 names 包含不支持的列名：" + String(item.names[k]));
+                            if (!BAR_NAME_SET[nm]) errors.push(label + " names contains an unsupported column: " + String(item.names[k]));
                             else if (names.indexOf(nm) < 0) names.push(nm);
                         }
-                        if (!names.length) errors.push(label + " 的 names 不能为空");
+                        if (!names.length) errors.push(label + " names must not be empty");
                     }
                 } else names = (base.names || []).slice();
             }
@@ -1678,7 +1678,7 @@ function importDesktopConfig(raw) {
         }
         cfg.columns = list;
     }
-    if (errors.length) return { ok: false, error: errors.join("；") };
+    if (errors.length) return { ok: false, error: errors.join("; ") };
     cfg.version = CONFIG_VERSION;
     cfg.catalogVersion = CATALOG_VERSION;
     return { ok: true, config: cfg, format: "desktop" };
@@ -1691,7 +1691,7 @@ function importLegacyWebConfig(raw) {
         const item = raw.columns[i];
         const id = typeof item === "string" ? item : item && typeof item === "object" ? item.id || item.name : null;
         if (typeof id !== "string" || (!oldKnown[id] && !CATALOG_BY_NAME[id])) {
-            return { ok: false, error: "旧版网页配置 columns[" + i + "] 包含未知列 id：" + String(id) };
+            return { ok: false, error: "Legacy web config columns[" + i + "] contains an unknown column id: " + String(id) };
         }
     }
     return { ok: true, config: migrateLegacyConfig(raw), format: "v1" };
@@ -1712,15 +1712,15 @@ function looksLikeDesktopConfig(raw) {
 
 function parseConfigJsonText(text) {
     let clean = String(text === null || text === undefined ? "" : text).replace(/^\uFEFF/, "").trim();
-    if (!clean) return { ok: false, error: "配置内容为空" };
+    if (!clean) return { ok: false, error: "Configuration is empty" };
     let parsed;
     try {
         parsed = JSON.parse(clean);
     } catch (err) {
-        return { ok: false, error: "JSON 语法错误：" + errorMessage(err) };
+        return { ok: false, error: "JSON syntax error: " + errorMessage(err) };
     }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return { ok: false, error: "配置必须是一个 JSON 对象" };
+        return { ok: false, error: "Configuration must be a JSON object" };
     }
     if (parsed.version === CONFIG_VERSION) return validateV2Config(parsed);
     if (looksLikeDesktopConfig(parsed)) return importDesktopConfig(parsed);
@@ -1728,7 +1728,7 @@ function parseConfigJsonText(text) {
         const legacy = importLegacyWebConfig(parsed);
         if (legacy) return legacy;
     }
-    return { ok: false, error: "不支持的配置格式：需要本插件配置（version: 2）、旧版网页配置或原桌面插件 config.json 格式" };
+    return { ok: false, error: "Unsupported config format: expected this plugin's config (version: 2), a legacy web config, or the desktop plugin's config.json format" };
 }
 
 function bytesToString(value) {
@@ -1743,7 +1743,7 @@ function bytesToString(value) {
                 for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
                 return new TextDecoder().decode(bytes);
             } catch (err) {
-                // 继续按原字符串处理。
+                // Continue treating the value as a plain string.
             }
         }
         return value;
@@ -1756,7 +1756,7 @@ function bytesToString(value) {
             if (value.data && Array.isArray(value.data)) return new TextDecoder().decode(new Uint8Array(value.data));
             if (value && typeof value.length === "number") return new TextDecoder().decode(new Uint8Array(value));
         } catch (err) {
-            // 忽略解码失败。
+            // Ignore decode failures.
         }
     }
     return "";
@@ -1837,7 +1837,7 @@ export default function setup(api) {
     try {
         removeStaleArtifacts();
     } catch (err) {
-        // 忽略残留清理异常。
+        // Ignore stale-cleanup errors.
     }
 
     try {
@@ -1891,19 +1891,19 @@ export default function setup(api) {
 
     function sourceReason(src) {
         if (src === "option") {
-            if (!config.option) return "已关闭选项组";
-            if (!coreReady()) return "核心未就绪";
-            if (state.oversize) return "牌组行过多";
+            if (!config.option) return "Option group disabled";
+            if (!coreReady()) return "Core not ready";
+            if (state.oversize) return "Too many deck rows";
             const h = state.health.option;
-            if (h.unavailable) return h.lastError ? "连续失败（" + h.lastError + "）" : "连续失败";
-            return "暂不可用";
+            if (h.unavailable) return h.lastError ? "Repeated failures (" + h.lastError + ")" : "Repeated failures";
+            return "Unavailable";
         }
-        if (!config.allowExtended) return "已关闭扩展统计";
-        if (!coreReady()) return "核心未就绪";
-        if (state.oversize) return "牌组行过多（超过 " + MAX_EXT_ROWS + " 行）";
+        if (!config.allowExtended) return "Extended statistics disabled";
+        if (!coreReady()) return "Core not ready";
+        if (state.oversize) return "Too many deck rows (over " + MAX_EXT_ROWS + " rows)";
         const h = state.health[src];
-        if (h && h.unavailable) return h.lastError ? "连续失败（" + h.lastError + "）" : "连续失败";
-        return "暂不可用";
+        if (h && h.unavailable) return h.lastError ? "Repeated failures (" + h.lastError + ")" : "Repeated failures";
+        return "Unavailable";
     }
 
     function softResetHealth() {
@@ -1933,7 +1933,7 @@ export default function setup(api) {
         state.sql.error = "";
     }
 
-    /* ---------------- 只读 SQL 精确统计：RPC 封装与快照 ---------------- */
+    /* ---------------- Read-only SQL exact statistics: RPC helpers and snapshot ---------------- */
 
     function decodeDbResponse(res) {
         let raw = res;
@@ -1945,14 +1945,14 @@ export default function setup(api) {
         if (raw && typeof raw === "object" && !(raw instanceof Uint8Array) && Array.isArray(raw.rows)) return raw.rows;
         if (typeof raw === "string") {
             const trimmed = raw.trim();
-            if (!trimmed) throw new Error("数据库查询返回为空");
+            if (!trimmed) throw new Error("Database query returned an empty response");
             if (trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[") return JSON.parse(trimmed);
             const decoded = bytesToString(raw).trim();
-            if (!decoded) throw new Error("数据库查询返回为空");
+            if (!decoded) throw new Error("Database query returned an empty response");
             return JSON.parse(decoded);
         }
         const text = bytesToString(raw).trim();
-        if (!text) throw new Error("数据库查询返回为空");
+        if (!text) throw new Error("Database query returned an empty response");
         return JSON.parse(text);
     }
 
@@ -1965,7 +1965,7 @@ export default function setup(api) {
         }
         return Promise.resolve()
             .then(function () {
-                if (typeof api.rpc !== "function") throw new Error("RPC 不可用");
+                if (typeof api.rpc !== "function") throw new Error("RPC unavailable");
                 return api.rpc("AnkidroidService", "RunDbCommand", { json: payload });
             })
             .then(decodeDbResponse);
@@ -2051,7 +2051,7 @@ export default function setup(api) {
         };
         let idx = 0;
         const cardsRes = results[idx++];
-        if (!cardsRes || !cardsRes.ok) throw new Error((cardsRes && cardsRes.error) || "cards 查询失败");
+        if (!cardsRes || !cardsRes.ok) throw new Error((cardsRes && cardsRes.error) || "cards query failed");
         const rows = cardsRes.rows || [];
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
@@ -2164,7 +2164,7 @@ export default function setup(api) {
         }
         if (!coreReady() || typeof api.rpc !== "function") {
             state.sql.status = "unavailable";
-            state.sql.error = typeof api.rpc !== "function" ? "RPC 不可用" : "核心尚未就绪";
+            state.sql.error = typeof api.rpc !== "function" ? "RPC unavailable" : "Core not ready";
             state.sql.data = null;
             scheduleSync();
             return;
@@ -2587,7 +2587,7 @@ export default function setup(api) {
             const method = kind === "notes" ? "SearchNotes" : "SearchCards";
             return api.rpc("SearchService", method, { search: search }).then(function (res) {
                 if (disposed || state.epoch !== epoch) return;
-                if (!res || typeof res !== "object") throw new Error("搜索统计返回格式异常");
+                if (!res || typeof res !== "object") throw new Error("Unexpected search statistics response format");
                 const count = Array.isArray(res.ids) ? res.ids.length : 0;
                 state.searchCache.set(key, { count: count, at: Date.now() });
                 state.searchFail.delete(key);
@@ -2611,7 +2611,7 @@ export default function setup(api) {
             return okResult(cached.count);
         }
         const failed = state.searchFail.get(key);
-        if (failed && now - failed.at < FAIL_TTL_MS) return errorResult(failed.message || "搜索统计失败");
+        if (failed && now - failed.at < FAIL_TTL_MS) return errorResult(failed.message || "Search statistics failed");
         if (state.jobsPending.has(key) || state.jobsInflight.has(key)) return pendingResult();
         enqueueSearch(kind, search, key);
         return pendingResult();
@@ -2633,7 +2633,7 @@ export default function setup(api) {
         enqueueJob(key, function (epoch) {
             return api.rpc("StatsService", "Graphs", { search: search, days: days }).then(function (res) {
                 if (disposed || state.epoch !== epoch) return;
-                if (!res || typeof res !== "object") throw new Error("统计图返回格式异常");
+                if (!res || typeof res !== "object") throw new Error("Unexpected graphs response format");
                 const reviews = res.reviews && res.reviews.count && typeof res.reviews.count === "object" ? res.reviews.count : {};
                 let today = 0;
                 let all = 0;
@@ -2662,7 +2662,7 @@ export default function setup(api) {
             return okResult({ today: cached.today, all: cached.all });
         }
         const failed = state.statsFail.get(key);
-        if (failed && now - failed.at < FAIL_TTL_MS) return errorResult(failed.message || "统计失败");
+        if (failed && now - failed.at < FAIL_TTL_MS) return errorResult(failed.message || "Statistics failed");
         if (state.jobsPending.has(key) || state.jobsInflight.has(key)) return pendingResult();
         enqueueStats(search, days, key);
         return pendingResult();
@@ -2672,7 +2672,7 @@ export default function setup(api) {
         enqueueJob(key, function (epoch) {
             return api.rpc("DecksService", "GetDeck", { did: deckId }).then(function (deck) {
                 if (disposed || state.epoch !== epoch) return;
-                if (!deck || typeof deck !== "object") throw new Error("未找到牌组");
+                if (!deck || typeof deck !== "object") throw new Error("Deck not found");
                 if (deck.filtered) {
                     state.optionCache.set(key, { name: "Filtered", at: Date.now() });
                     state.optionFail.delete(key);
@@ -2681,7 +2681,7 @@ export default function setup(api) {
                     return;
                 }
                 const rawId = deck.normal && deck.normal.configId !== undefined ? Number(deck.normal.configId) : 0;
-                if (!Number.isFinite(rawId) || rawId <= 0) throw new Error("未找到牌组选项组");
+                if (!Number.isFinite(rawId) || rawId <= 0) throw new Error("Deck option group not found");
                 const cachedCfg = state.optionConfigCache.get(rawId);
                 const namePromise =
                     cachedCfg && Date.now() - cachedCfg.at < OPTION_TTL_MS
@@ -2704,7 +2704,7 @@ export default function setup(api) {
     }
 
     function readOption(deckId, info) {
-        if (!config.option) return errorResult("已关闭选项组显示");
+        if (!config.option) return errorResult("Option group display disabled");
         if (info && info.filtered) return okResult("Filtered");
         if (!sourceUsable("option")) return errorResult(sourceReason("option"));
         const key = "option|" + deckId;
@@ -2715,7 +2715,7 @@ export default function setup(api) {
             return okResult(cached.name);
         }
         const failed = state.optionFail.get(key);
-        if (failed && now - failed.at < FAIL_TTL_MS) return errorResult(failed.message || "选项组读取失败");
+        if (failed && now - failed.at < FAIL_TTL_MS) return errorResult(failed.message || "Failed to read option group");
         if (state.jobsPending.has(key) || state.jobsInflight.has(key)) return pendingResult();
         enqueueOption(deckId, key);
         return pendingResult();
@@ -2757,7 +2757,7 @@ export default function setup(api) {
                 if (Number.isFinite(w) && w >= 0) domLevel = Math.round(w / 22) + 1;
             }
         } catch (err) {
-            // 忽略 DOM 观察异常。
+            // Ignore DOM observation errors.
         }
         const domBase = readBaseCounts(row, deckId);
         const treePending = state.tree.status === "idle" || state.tree.status === "loading";
@@ -2776,7 +2776,7 @@ export default function setup(api) {
 
     function treeMissing(ctx) {
         if (ctx.treePending) return pendingResult();
-        return errorResult(state.tree.error || "牌组树不可用");
+        return errorResult(state.tree.error || "Deck tree unavailable");
     }
 
     function treeValue(ctx, scope, pick, pickDom) {
@@ -2813,23 +2813,23 @@ export default function setup(api) {
 
     function cardsSearchMetric(ctx, scope, query) {
         const prefix = scopeSearch(ctx, scope);
-        if (!prefix) return errorResult("牌组名称未知");
+        if (!prefix) return errorResult("Deck name unknown");
         return readSearch("cards", query ? prefix + " " + query : prefix);
     }
 
     function notesSearchMetric(ctx, scope, query) {
         const prefix = scopeSearch(ctx, scope);
-        if (!prefix) return errorResult("牌组名称未知");
+        if (!prefix) return errorResult("Deck name unknown");
         return readSearch("notes", query ? prefix + " " + query : prefix);
     }
 
     function statsMetric(ctx, scope, wantAll) {
         const prefix = scopeSearch(ctx, scope);
-        if (!prefix) return errorResult("牌组名称未知");
+        if (!prefix) return errorResult("Deck name unknown");
         const r = readStats(prefix, ctx.statsDays);
         if (!r.ok) return r;
         if (wantAll) {
-            if (r.value.all === null || r.value.all === undefined) return errorResult("统计范围不足");
+            if (r.value.all === null || r.value.all === undefined) return errorResult("Statistics range insufficient");
             return okResult(r.value.all);
         }
         return okResult(r.value.today || 0);
@@ -2983,7 +2983,7 @@ export default function setup(api) {
             case "flag 4":
                 return cardsSearchMetric(ctx, scope, "flag:4");
             default:
-                return errorResult("未知列");
+                return errorResult("Unknown column");
         }
     }
 
@@ -3067,7 +3067,7 @@ export default function setup(api) {
     function cellTitle(valueText, overlay) {
         const ov = stripBrText(overlay || "");
         const val = valueText === null || valueText === undefined ? "" : String(valueText);
-        if (ov && val) return ov + "（" + val + "）";
+        if (ov && val) return ov + " (" + val + ")";
         return ov || val || "";
     }
 
@@ -3112,20 +3112,20 @@ export default function setup(api) {
                 text: "…",
                 cls: "is-loading",
                 color: "",
-                title: joinTitle("正在统计…", overlay),
+                title: joinTitle("Calculating...", overlay),
                 tipHtml: html,
-                tipMeta: "正在统计…",
+                tipMeta: "Calculating...",
             };
         }
-        const msg = r && r.message ? "（" + r.message + "）" : "";
+        const msg = r && r.message ? " (" + r.message + ")" : "";
         return {
             k: "text",
             text: "—",
             cls: "is-unavailable",
             color: "",
-            title: joinTitle("暂不可用" + msg, overlay),
+            title: joinTitle("Unavailable" + msg, overlay),
             tipHtml: html,
-            tipMeta: "暂不可用" + msg,
+            tipMeta: "Unavailable" + msg,
         };
     }
 
@@ -3318,7 +3318,7 @@ export default function setup(api) {
                 color: config.useColors ? resolveBarColor(v.name) : "",
                 title: label + ": " + (ovl || v.name),
                 overlayHtml: ovlHtml,
-                meta: "数量 " + label,
+                meta: "Count " + label,
             });
             summary.push(v.name + "=" + label);
         }
@@ -3336,7 +3336,7 @@ export default function setup(api) {
     }
 
     function buildOptionModel(ctx) {
-        const overlay = "牌组选项组名（原插件 option）";
+        const overlay = "Deck option group name (desktop option setting)";
         const r = readOption(ctx.deckId, ctx.info);
         if (!r.ok) return resultFailureModel(r, overlay);
         return {
@@ -3385,7 +3385,7 @@ export default function setup(api) {
         if (model.k === "bar") {
             const bar = el("span", "awp-enhance-main-window-bar");
             bar.setAttribute("role", "img");
-            bar.setAttribute("aria-label", model.aria || "进度条");
+            bar.setAttribute("aria-label", model.aria || "Progress bar");
             const segments = model.segments || [];
             for (let i = 0; i < segments.length; i++) {
                 const seg = segments[i];
@@ -3455,7 +3455,7 @@ export default function setup(api) {
             rect = target.getBoundingClientRect();
             trect = tooltipEl.getBoundingClientRect();
         } catch (err) {
-            // 忽略测量异常。
+            // Ignore measurement errors.
         }
         const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
         const vh = window.innerHeight || document.documentElement.clientHeight || 768;
@@ -3756,11 +3756,11 @@ export default function setup(api) {
                 id: "option-group",
                 name: "option-group",
                 entry: null,
-                def: { width: 96, label: "选项组", header: "选项组", overlay: "牌组选项组名（原插件 option）" },
+                def: { width: 96, label: "Option group", header: "Options", overlay: "Deck option group name (desktop option setting)" },
                 sources: ["option"],
                 width: 96,
                 isOption: true,
-                header: "选项组",
+                header: "Options",
             });
         }
         return out;
@@ -3905,9 +3905,9 @@ export default function setup(api) {
                 ? col.def.overlay
                 : "";
             const tipHtml = tipOverlay === null || tipOverlay === undefined || tipOverlay === false ? "" : String(tipOverlay);
-            const metaHint = col.isOption ? "点击打开设置" : "点击打开设置 · 拖动表头可调整列顺序";
+            const metaHint = col.isOption ? "Click to open settings" : "Click to open settings - drag the header to reorder columns";
             const label = col.def && col.def.label ? col.def.label : col.name;
-            const aria = label + (tipHtml ? "：" + stripBrText(tipHtml) : "") + "。" + metaHint;
+            const aria = label + (tipHtml ? ": " + stripBrText(tipHtml) : "") + ". " + metaHint;
             const tipKey = tipHtml + "|" + metaHint + "|" + aria;
             if (th._awpTipKey !== tipKey) {
                 th._awpTipKey = tipKey;
@@ -4023,8 +4023,8 @@ export default function setup(api) {
             btn.className = "pill-btn awp-enhance-main-window-entry";
             btn.setAttribute("data-awp-emw-entry", "1");
             btn.setAttribute("data-testid", "awp-enhance-main-window-entry");
-            btn.textContent = "增强列";
-            btn.title = "Enhance main window 列设置（非官方自制 · 与官方无关）";
+            btn.textContent = "Enhance columns";
+            btn.title = "Enhance main window column settings (unofficial web port, not affiliated with Anki)";
         }
         if (btn.parentNode !== actions || actions.lastElementChild !== btn) actions.appendChild(btn);
     }
@@ -4076,7 +4076,7 @@ export default function setup(api) {
                 ensureRowCells(ctxs[i], cols);
                 applyDeckDecor(ctxs[i], decorMemo, markedMemo);
             } catch (err) {
-                // 单行异常不影响其余行。
+                // A single failing row does not affect other rows.
             }
         }
         const sigParts = [];
@@ -4111,7 +4111,7 @@ export default function setup(api) {
                 try {
                     syncTable();
                 } catch (err) {
-                    // 单次渲染异常不影响宿主页面。
+                    // A single render failure does not affect the host page.
                 }
             });
         } catch (err) {
@@ -4119,7 +4119,7 @@ export default function setup(api) {
             try {
                 syncTable();
             } catch (e2) {
-                // 忽略。
+                // Ignore.
             }
         }
     }
@@ -4144,7 +4144,7 @@ export default function setup(api) {
         state.lastTreeAttempt = Date.now();
         if (!coreReady() || typeof api.rpc !== "function") {
             state.tree.status = "unavailable";
-            state.tree.error = typeof api.rpc !== "function" ? "RPC 不可用" : "核心尚未就绪";
+            state.tree.error = typeof api.rpc !== "function" ? "RPC unavailable" : "Core not ready";
             scheduleSync();
             return;
         }
@@ -4267,66 +4267,66 @@ export default function setup(api) {
 
     function sourceTagText(entry) {
         const srcs = sourcesForEntry(entry);
-        const map = { cards: "搜索", notes: "笔记", stats: "统计" };
-        if (!srcs.length) return entry.name === "bar" ? "进度条" : "牌组树";
+        const map = { cards: "Search", notes: "Notes", stats: "Stats" };
+        if (!srcs.length) return entry.name === "bar" ? "Progress bar" : "Deck tree";
         const parts = [];
         for (let i = 0; i < srcs.length; i++) parts.push(map[srcs[i]] || srcs[i]);
-        return (entry.name === "bar" ? "进度条·" : "") + parts.join("+");
+        return (entry.name === "bar" ? "Progress bar: " : "") + parts.join("+");
     }
 
     function sourceStatusText(src, label) {
-        if (src === "option" && !config.option) return "关闭";
-        if (src !== "option" && !config.allowExtended) return "关闭";
-        if (!coreReady()) return "未就绪";
-        if (state.oversize) return "跳过（行过多）";
+        if (src === "option" && !config.option) return "Off";
+        if (src !== "option" && !config.allowExtended) return "Off";
+        if (!coreReady()) return "Not ready";
+        if (state.oversize) return "Skipped (too many rows)";
         const h = state.health[src];
-        if (h && h.unavailable) return "降级（" + (h.lastError || "连续失败") + "）";
-        return "可用";
+        if (h && h.unavailable) return "Degraded (" + (h.lastError || "repeated failures") + ")";
+        return "Available";
     }
 
     function sqlStatusText() {
-        if (!config.useSql) return "关闭";
-        if (!coreReady()) return "未就绪";
-        if (state.sql.status === "idle" || state.sql.status === "loading") return state.sql.fetching ? "加载中…" : "等待";
+        if (!config.useSql) return "Off";
+        if (!coreReady()) return "Not ready";
+        if (state.sql.status === "idle" || state.sql.status === "loading") return state.sql.fetching ? "Loading..." : "Pending";
         if (state.sql.status === "ok") {
-            const age = state.sql.at ? Math.max(0, Math.round((Date.now() - state.sql.at) / 1000)) + "s 前" : "";
-            return "已加载" + (age ? "（" + age + "）" : "") + (state.sql.data && state.sql.data.partial ? "，部分回退" : "");
+            const age = state.sql.at ? Math.max(0, Math.round((Date.now() - state.sql.at) / 1000)) + "s ago" : "";
+            return "Loaded" + (age ? " (" + age + ")" : "") + (state.sql.data && state.sql.data.partial ? ", partial fallback" : "");
         }
-        if (state.sql.status === "error") return "降级（" + (state.sql.error || "查询失败") + "）";
-        if (state.sql.status === "unavailable") return "不可用（" + (state.sql.error || "核心未就绪") + "）";
-        if (state.sql.status === "disabled") return "关闭";
+        if (state.sql.status === "error") return "Degraded (" + (state.sql.error || "query failed") + ")";
+        if (state.sql.status === "unavailable") return "Unavailable (" + (state.sql.error || "core not ready") + ")";
+        if (state.sql.status === "disabled") return "Off";
         return state.sql.status;
     }
 
     function buildStatusText() {
         const parts = [];
-        parts.push("核心：" + (coreReady() ? "就绪" : "未就绪"));
-        parts.push("精确 SQL：" + sqlStatusText());
+        parts.push("Core: " + (coreReady() ? "ready" : "not ready"));
+        parts.push("Exact SQL: " + sqlStatusText());
         const t = state.tree;
-        if (t.status === "ok") parts.push("牌组树：已同步（" + t.count + "）");
-        else if (t.status === "loading") parts.push("牌组树：加载中…");
+        if (t.status === "ok") parts.push("Deck tree: synced (" + t.count + ")");
+        else if (t.status === "loading") parts.push("Deck tree: loading...");
         else if (t.status === "error") {
-            parts.push("牌组树：刷新失败" + (t.error ? "（" + t.error + "）" : "") + (t.map.size ? "，沿用上次" : ""));
-        } else if (t.status === "unavailable") parts.push("牌组树：不可用" + (t.error ? "（" + t.error + "）" : ""));
-        else parts.push("牌组树：尚未加载");
-        parts.push("SearchCards：" + sourceStatusText("cards", "SearchCards"));
-        parts.push("SearchNotes：" + sourceStatusText("notes", "SearchNotes"));
-        parts.push("Graphs：" + sourceStatusText("stats", "Graphs"));
-        parts.push("选项组：" + sourceStatusText("option", "选项组"));
+            parts.push("Deck tree: refresh failed" + (t.error ? " (" + t.error + ")" : "") + (t.map.size ? ", using previous data" : ""));
+        } else if (t.status === "unavailable") parts.push("Deck tree: unavailable" + (t.error ? " (" + t.error + ")" : ""));
+        else parts.push("Deck tree: not loaded yet");
+        parts.push("SearchCards: " + sourceStatusText("cards", "SearchCards"));
+        parts.push("SearchNotes: " + sourceStatusText("notes", "SearchNotes"));
+        parts.push("Graphs: " + sourceStatusText("stats", "Graphs"));
+        parts.push("Option group: " + sourceStatusText("option", "option group"));
         const queued = state.activeJobs + state.jobsPending.size;
-        if (queued > 0) parts.push("统计队列：" + queued);
+        if (queued > 0) parts.push("Stats queue: " + queued);
         return parts.join(" · ");
     }
 
     function buildNoticeText() {
         const out = [];
         if (!coreReady()) {
-            out.push("未检测到 Anki 核心（演示/mock 模式或核心未就绪）：仅显示可由牌组树/行内计数直接得出的列，搜索、SQL 精确统计与选项组列暂不可用");
+            out.push("Anki core not detected (demo/mock mode or core not ready): only columns derivable directly from the deck tree or row counts are shown; search, exact SQL statistics and option group columns are unavailable");
         } else if (config.useSql) {
             if (state.sql.status === "error") {
-                out.push("精确 SQL 统计暂不可用（" + (state.sql.error || "查询失败") + "），已回退到 RPC 搜索/牌组树方案（部分统计为近似值）");
+                out.push("Exact SQL statistics unavailable (" + (state.sql.error || "query failed") + "); fell back to the RPC search/deck tree approach (some statistics are approximate)");
             } else if (state.sql.status === "ok" && state.sql.data && state.sql.data.partial) {
-                out.push("部分 SQL 查询失败，相关列已回退到 RPC 搜索方案");
+                out.push("Some SQL queries failed; affected columns fell back to the RPC search approach");
             }
         }
         const reasons = {};
@@ -4344,9 +4344,9 @@ export default function setup(api) {
         if (config.option && !sourceUsable("option")) reasons[sourceReason("option")] = true;
         const list = [];
         for (const key in reasons) if (reasons[key]) list.push(key);
-        if (list.length) out.push("部分列已临时隐藏：" + list.join("；"));
+        if (list.length) out.push("Some columns are temporarily hidden: " + list.join("; "));
         if (!out.length) return "";
-        return out.join("。") + "。稍后会自动重试，也可点击「刷新数据」。";
+        return out.join(". ") + ". Retrying automatically; you can also click \"Refresh data\".";
     }
 
     function updatePanelStatus() {
@@ -4448,51 +4448,51 @@ export default function setup(api) {
     function buildColumnConfig(entry, def) {
         const box = el("div", "awp-enhance-main-window-col-config");
 
-        const headerInput = makeColInput(entry, "header", "text", entry.header === null ? "" : entry.header, "默认：" + stripBrText(def.header || ""));
+        const headerInput = makeColInput(entry, "header", "text", entry.header === null ? "" : entry.header, "Default: " + stripBrText(def.header || ""));
         headerInput.className = "is-wide";
-        box.appendChild(makeField("表头", headerInput, "支持 <br> 换行；留空使用默认表头"));
+        box.appendChild(makeField("Header", headerInput, "Supports <br> line breaks; leave empty for the default header"));
 
         const colorInput = makeColInput(
             entry,
             "color",
             "text",
             entry.color === null ? "" : entry.color,
-            def.color ? "默认：" + def.color : "默认：按列名自动"
+            def.color ? "Default: " + def.color : "Default: automatic by column name"
         );
         colorInput.className = "is-wide";
-        box.appendChild(makeField("颜色", colorInput, "颜色名或 #rrggbb；留空按原插件规则自动取色"));
+        box.appendChild(makeField("Color", colorInput, "Color name or #rrggbb; leave empty to pick automatically with the desktop rules"));
 
-        const ovDefault = makeColCheck(entry, "overlayDefault", "使用默认悬浮说明（取消勾选可自定义或留空关闭）", entry.overlay === null);
+        const ovDefault = makeColCheck(entry, "overlayDefault", "Use the default hover text (uncheck to customize or leave empty to disable)", entry.overlay === null);
         box.appendChild(ovDefault.label);
         const ovInput = makeColInput(
             entry,
             "overlay",
             "text",
             entry.overlay === null ? stripBrText(def.overlay || "") : entry.overlay,
-            "留空表示不显示悬浮说明"
+            "Leave empty to disable the hover text"
         );
         ovInput.className = "is-wide";
         ovInput.disabled = entry.overlay === null;
-        box.appendChild(makeField("悬浮说明", ovInput, ""));
+        box.appendChild(makeField("Hover text", ovInput, ""));
 
         const modeRow = el("div", "awp-enhance-main-window-actions");
-        modeRow.appendChild(makeColCheck(entry, "absolute", "绝对数字", entry.absolute).label);
-        modeRow.appendChild(makeColCheck(entry, "percent", "百分比（分母=卡片总数；两者都勾选显示 数字|百分比）", entry.percent).label);
+        modeRow.appendChild(makeColCheck(entry, "absolute", "Absolute count", entry.absolute).label);
+        modeRow.appendChild(makeColCheck(entry, "percent", "Percent (denominator = total cards; with both checked shows count|percent)", entry.percent).label);
         box.appendChild(modeRow);
 
-        box.appendChild(makeColCheck(entry, "subdeck", "包含子牌组（取消勾选仅统计本牌组）", entry.subdeck).label);
+        box.appendChild(makeColCheck(entry, "subdeck", "Include subdecks (uncheck to count this deck only)", entry.subdeck).label);
 
         if (entry.name === "bar") {
-            const namesInput = makeColInput(entry, "names", "text", (entry.names || []).join(", "), "逗号分隔的列名");
+            const namesInput = makeColInput(entry, "names", "text", (entry.names || []).join(", "), "Comma-separated column names");
             namesInput.className = "is-wide";
-            box.appendChild(makeField("分段列", namesInput, "可用：" + BAR_METRIC_NAMES.join("、")));
+            box.appendChild(makeField("Bar segments", namesInput, "Available: " + BAR_METRIC_NAMES.join(", ")));
             const presetRow = el("div", "awp-enhance-main-window-actions");
-            const pToday = el("button", "awp-enhance-main-window-btn", "预设：今日进度");
+            const pToday = el("button", "awp-enhance-main-window-btn", "Preset: today progress");
             pToday.type = "button";
             pToday.setAttribute("data-awp-bar-preset", "bar-today");
             pToday.setAttribute("data-awp-col-id", entry.id);
             pToday.setAttribute("data-awp-focus", "col:" + entry.id + ":preset-today");
-            const pTotal = el("button", "awp-enhance-main-window-btn", "预设：总量分布");
+            const pTotal = el("button", "awp-enhance-main-window-btn", "Preset: total distribution");
             pTotal.type = "button";
             pTotal.setAttribute("data-awp-bar-preset", "bar-total");
             pTotal.setAttribute("data-awp-col-id", entry.id);
@@ -4503,9 +4503,9 @@ export default function setup(api) {
         }
 
         const actions = el("div", "awp-enhance-main-window-col-actions");
-        actions.appendChild(makeColButton(entry, "dup", "复制此列", "data-awp-col-dup"));
-        actions.appendChild(makeColButton(entry, "reset", "恢复此列默认", "data-awp-col-reset"));
-        actions.appendChild(makeColButton(entry, "remove", "删除此列", "data-awp-col-remove"));
+        actions.appendChild(makeColButton(entry, "dup", "Duplicate this column", "data-awp-col-dup"));
+        actions.appendChild(makeColButton(entry, "reset", "Restore this column's defaults", "data-awp-col-reset"));
+        actions.appendChild(makeColButton(entry, "remove", "Remove this column", "data-awp-col-remove"));
         box.appendChild(actions);
         return box;
     }
@@ -4530,29 +4530,29 @@ export default function setup(api) {
         up.type = "button";
         up.setAttribute("data-awp-col-up", entry.id);
         up.setAttribute("data-awp-focus", "col:" + entry.id + ":up");
-        up.setAttribute("aria-label", "上移 " + def.label);
-        up.title = "上移 " + def.label;
+        up.setAttribute("aria-label", "Move up " + def.label);
+        up.title = "Move up " + def.label;
         if (columnNeighborIndex(index, -1) < 0) up.disabled = true;
         const down = el("button", "awp-enhance-main-window-btn is-icon", "↓");
         down.type = "button";
         down.setAttribute("data-awp-col-down", entry.id);
         down.setAttribute("data-awp-focus", "col:" + entry.id + ":down");
-        down.setAttribute("aria-label", "下移 " + def.label);
-        down.title = "下移 " + def.label;
+        down.setAttribute("aria-label", "Move down " + def.label);
+        down.title = "Move down " + def.label;
         if (columnNeighborIndex(index, 1) < 0) down.disabled = true;
         const toggle = el("button", "awp-enhance-main-window-btn is-icon" + (panel.expandedId === entry.id ? " is-active" : ""), "⚙");
         toggle.type = "button";
         toggle.setAttribute("data-awp-col-toggle", entry.id);
         toggle.setAttribute("data-awp-focus", "col:" + entry.id + ":toggle");
-        toggle.setAttribute("aria-label", "展开列配置 " + def.label);
-        toggle.title = "展开/收起此列配置";
+        toggle.setAttribute("aria-label", "Expand column settings " + def.label);
+        toggle.title = "Expand/collapse this column's settings";
         const handle = el("span", "awp-enhance-main-window-drag-handle", "≡");
         handle.setAttribute("data-awp-col-drag", entry.id);
         handle.setAttribute("data-awp-focus", "col:" + entry.id + ":drag");
         handle.setAttribute("draggable", "true");
         handle.setAttribute("role", "img");
-        handle.setAttribute("aria-label", "拖动排序 " + def.label);
-        handle.title = "拖动排序（键盘请使用 ↑ ↓ 按钮）";
+        handle.setAttribute("aria-label", "Drag to reorder " + def.label);
+        handle.title = "Drag to reorder (use the up/down buttons with the keyboard)";
         order.appendChild(handle);
         order.appendChild(up);
         order.appendChild(down);
@@ -4571,16 +4571,16 @@ export default function setup(api) {
         const card = el("div", "awp-enhance-main-window-panel");
         card.setAttribute("role", "dialog");
         card.setAttribute("aria-modal", "true");
-        card.setAttribute("aria-label", "Enhance main window 列设置（非官方自制）");
+        card.setAttribute("aria-label", "Enhance main window column settings (unofficial web port)");
 
         const head = el("div", "awp-enhance-main-window-head");
-        head.appendChild(el("div", "awp-enhance-main-window-title", "Enhance main window · 牌组增强列"));
+        head.appendChild(el("div", "awp-enhance-main-window-title", "Enhance main window - deck enhancement columns"));
         const closeBtn = el("button", "awp-enhance-main-window-btn is-icon awp-enhance-main-window-close", "×");
         closeBtn.type = "button";
         closeBtn.setAttribute("data-awp-act", "close");
         closeBtn.setAttribute("data-awp-focus", "act:close");
-        closeBtn.setAttribute("aria-label", "关闭设置面板");
-        closeBtn.title = "关闭（Esc）";
+        closeBtn.setAttribute("aria-label", "Close the settings panel");
+        closeBtn.title = "Close (Esc)";
         head.appendChild(closeBtn);
 
         const body = el("div", "awp-enhance-main-window-body");
@@ -4618,13 +4618,13 @@ export default function setup(api) {
             el(
                 "p",
                 "awp-enhance-main-window-note",
-                "非官方自制网页版复刻，与 Anki 官方及原桌面插件作者无关。仅调整牌组浏览页的显示方式，不修改牌组或卡片数据；配置保存在本机浏览器（随 host 设置同步镜像）。"
+                "Unofficial web port; not affiliated with Anki or the original desktop add-on authors. Changes only how the deck browser page is displayed, never decks or cards; settings are stored in this browser (mirrored by the host settings sync)."
             )
         );
 
         const colsSection = el("section", "awp-enhance-main-window-section");
         const colsHead = el("div", "awp-enhance-main-window-section-head");
-        colsHead.appendChild(el("h3", "awp-enhance-main-window-section-title", "显示列与顺序（共 " + config.columns.length + " 列）"));
+        colsHead.appendChild(el("h3", "awp-enhance-main-window-section-title", "Columns and order (" + config.columns.length + " columns)"));
         const onlyLabel = el("label", "awp-enhance-main-window-field");
         const onlyCb = document.createElement("input");
         onlyCb.type = "checkbox";
@@ -4632,7 +4632,7 @@ export default function setup(api) {
         onlyCb.setAttribute("data-awp-ui", "onlyVisible");
         onlyCb.setAttribute("data-awp-focus", "ui:onlyVisible");
         onlyLabel.appendChild(onlyCb);
-        onlyLabel.appendChild(el("span", "awp-enhance-main-window-hint", "仅显示已启用列"));
+        onlyLabel.appendChild(el("span", "awp-enhance-main-window-hint", "Show enabled columns only"));
         colsHead.appendChild(onlyLabel);
         colsSection.appendChild(colsHead);
 
@@ -4646,7 +4646,7 @@ export default function setup(api) {
         }
         colsSection.appendChild(colsList);
         if (!colsList.children.length) {
-            colsSection.appendChild(el("div", "awp-enhance-main-window-hint", "没有匹配的列；关闭「仅显示已启用列」可查看全部列。"));
+            colsSection.appendChild(el("div", "awp-enhance-main-window-hint", "No matching columns; turn off \"Show enabled columns only\" to see all columns."));
         }
         const notice = el("div", "awp-enhance-main-window-notice", "");
         notice.hidden = true;
@@ -4654,7 +4654,7 @@ export default function setup(api) {
         colsSection.appendChild(notice);
 
         const addRow = el("div", "awp-enhance-main-window-actions");
-        addRow.appendChild(el("span", "awp-enhance-main-window-hint", "添加列"));
+        addRow.appendChild(el("span", "awp-enhance-main-window-hint", "Add column"));
         const addSel = document.createElement("select");
         addSel.setAttribute("data-awp-add-select", "1");
         addSel.setAttribute("data-awp-focus", "ui:addType");
@@ -4662,118 +4662,118 @@ export default function setup(api) {
             const def = COLUMN_CATALOG[i];
             const o = document.createElement("option");
             o.value = def.key;
-            o.textContent = def.label + "（" + def.name + "）";
+            o.textContent = def.label + " (" + def.name + ")";
             addSel.appendChild(o);
         }
         addRow.appendChild(addSel);
-        const addBtn = el("button", "awp-enhance-main-window-btn", "添加列");
+        const addBtn = el("button", "awp-enhance-main-window-btn", "Add column");
         addBtn.type = "button";
         addBtn.setAttribute("data-awp-act", "add-column");
         addBtn.setAttribute("data-awp-focus", "act:add");
         addRow.appendChild(addBtn);
-        const origBtn = el("button", "awp-enhance-main-window-btn", "套用原插件默认列");
+        const origBtn = el("button", "awp-enhance-main-window-btn", "Apply desktop default columns");
         origBtn.type = "button";
         origBtn.setAttribute("data-awp-act", "apply-original");
         origBtn.setAttribute("data-awp-focus", "act:original");
-        origBtn.title = "按原插件 config.json 的默认列与显示开关重置列列表";
+        origBtn.title = "Reset the column list to the desktop config.json default columns and visibility switches";
         addRow.appendChild(origBtn);
         colsSection.appendChild(addRow);
         body.appendChild(colsSection);
 
         const valueSection = el("section", "awp-enhance-main-window-section");
-        valueSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "数值显示（cap value / dot in numbers / color zero）"));
+        valueSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Number display (cap value / dot in numbers / color zero)"));
         const capInput = makeOptNumber(
             "capValue",
             config.capValue === null || config.capValue === undefined ? "" : config.capValue,
-            "不限制",
+            "No limit",
             undefined,
             1000000000,
             100
         );
         valueSection.appendChild(
-            makeField("数字上限", capInput, "留空或负数=不限制；0=非零显示 +；正数=达到上限显示 N+（默认不限制，与原插件一致）")
+            makeField("Cap value", capInput, "Leave empty or negative = no cap; 0 = show + for non-zero; positive = show N+ at the cap (default no cap, same as the desktop add-on)")
         );
-        valueSection.appendChild(makeOptCheck("dotInNumbers", "千位分隔符（数字加逗号，如 1,234；原插件默认开启）"));
+        valueSection.appendChild(makeOptCheck("dotInNumbers", "Thousands separators (commas in numbers, e.g. 1,234; on by default in the desktop add-on)"));
         const zeroSel = makeOptSelect(
             "zeroMode",
             [
-                ["hide", "隐藏（原插件默认）"],
-                ["show", "正常显示 0"],
-                ["dim", "置灰"],
-                ["color", "指定颜色"],
+                ["hide", "Hide (desktop default)"],
+                ["show", "Show 0 normally"],
+                ["dim", "Dim"],
+                ["color", "Custom color"],
             ],
             config.zeroMode
         );
-        valueSection.appendChild(makeField("零值显示", zeroSel, "数值为 0（或 0%）时的显示方式（对应原插件 color zero）"));
+        valueSection.appendChild(makeField("Zero display", zeroSel, "How to display 0 (or 0%) values (corresponds to desktop color zero)"));
         if (config.zeroMode === "color") {
-            const zc = makeOptText("zeroColor", config.zeroColor, "例如 red 或 #f59e0b");
-            valueSection.appendChild(makeField("零值颜色", zc, ""));
+            const zc = makeOptText("zeroColor", config.zeroColor, "e.g. red or #f59e0b");
+            valueSection.appendChild(makeField("Zero color", zc, ""));
         }
-        valueSection.appendChild(makeOptCheck("useColors", "启用着色（红/绿/蓝等按明暗主题自动适配；关闭后不覆盖主题文字色）"));
+        valueSection.appendChild(makeOptCheck("useColors", "Enable colors (red/green/blue adapt to light/dark themes; when off, theme text colors are not overridden)"));
         const dcc = makeOptText("defaultColumnColor", config.defaultColumnColor, "grey");
-        valueSection.appendChild(makeField("默认列颜色", dcc, "列颜色留空且列名未命中规则时使用（原插件 default column color）"));
+        valueSection.appendChild(makeField("Default column color", dcc, "Used when a column color is empty and the column name matches no rule (desktop default column color)"));
         body.appendChild(valueSection);
 
         const displaySection = el("section", "awp-enhance-main-window-section");
-        displaySection.appendChild(el("h3", "awp-enhance-main-window-section-title", "父牌组、选项组与刷新"));
-        displaySection.appendChild(makeOptCheck("hideParent", "隐藏父牌组数值（有子牌组时）"));
-        displaySection.appendChild(makeOptCheck("hideParentWhenShown", "仅在子牌组展开时隐藏父牌组数值"));
-        displaySection.appendChild(makeOptCheck("option", "显示牌组选项组名（原插件 option）"));
-        displaySection.appendChild(makeOptCheck("allowExtended", "允许搜索/笔记/统计列（SearchCards / SearchNotes / Graphs）"));
-        displaySection.appendChild(makeOptCheck("useSql", "使用精确 SQL 统计（只读 RunDbCommand，移植原版 tree.py 查询；不可用时自动回退搜索方案）"));
+        displaySection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Parent deck, option group and refresh"));
+        displaySection.appendChild(makeOptCheck("hideParent", "Hide parent deck values (when it has subdecks)"));
+        displaySection.appendChild(makeOptCheck("hideParentWhenShown", "Only hide parent deck values when subdecks are expanded"));
+        displaySection.appendChild(makeOptCheck("option", "Show deck option group name (desktop option setting)"));
+        displaySection.appendChild(makeOptCheck("allowExtended", "Allow search/notes/stats columns (SearchCards / SearchNotes / Graphs)"));
+        displaySection.appendChild(makeOptCheck("useSql", "Use exact SQL statistics (read-only RunDbCommand, ported desktop tree.py queries; falls back to the search approach when unavailable)"));
         const refreshInput = makeOptNumber("refreshSec", config.refreshSec, "30", 0, 3600, 5);
-        displaySection.appendChild(makeField("自动刷新间隔（秒）", refreshInput, "0 表示关闭；标签页隐藏时不刷新（原插件默认 30 秒）"));
+        displaySection.appendChild(makeField("Auto refresh interval (seconds)", refreshInput, "0 disables it; no refresh while the tab is hidden (desktop default 30 seconds)"));
         body.appendChild(displaySection);
 
         const decorSection = el("section", "awp-enhance-main-window-section");
-        decorSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "牌组名称着色与修饰符号"));
-        decorSection.appendChild(makeOptCheck("doColorEmpty", "空牌组名称着色（无新卡；原插件 do color empty）"));
+        decorSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Deck name colors and modifier symbols"));
+        decorSection.appendChild(makeOptCheck("doColorEmpty", "Color empty deck names (no new cards; desktop do color empty)"));
         decorSection.appendChild(
             makeField(
-                "空牌组颜色",
+                "Empty deck color",
                 makeOptText("colorEmpty", config.colorEmpty, "red"),
-                "没有新卡的牌组名称颜色（原插件 color empty）"
+                "Deck name color when there are no new cards (desktop color empty)"
             )
         );
         decorSection.appendChild(
             makeField(
-                "含空子牌组颜色",
+                "Color with empty descendant",
                 makeOptText("colorEmptyDescendant", config.colorEmptyDescendant, "green"),
-                "后裔中有空牌组时的名称颜色（原插件 color empty descendant）"
+                "Deck name color when a descendant is empty (desktop color empty descendant)"
             )
         );
-        decorSection.appendChild(makeOptCheck("doColorMarked", "有标记笔记的牌组背景着色（原插件 do color marked）"));
+        decorSection.appendChild(makeOptCheck("doColorMarked", "Color deck background when it has marked notes (desktop do color marked)"));
         decorSection.appendChild(
-            makeField("标记背景色", makeOptText("markedBg", config.markedBg, "powderblue"), "有标记但未结束（原插件 marked background color）")
+            makeField("Marked background", makeOptText("markedBg", config.markedBg, "powderblue"), "Marked but not ended (desktop marked background color)")
         );
         decorSection.appendChild(
             makeField(
-                "结束+标记背景色",
+                "Ended + marked background",
                 makeOptText("endedMarkedBg", config.endedMarkedBg, "yellow"),
-                "已结束（含结束符号）且有标记时（原插件 ended marked background color）"
+                "Ended (with end symbol) and marked (desktop ended marked background color)"
             )
         );
         decorSection.appendChild(
-            makeField("结束符号", makeOptText("endSymbol", config.endSymbol, ";"), "牌组名称含此符号表示已完成，不参与空牌组着色")
+            makeField("End symbol", makeOptText("endSymbol", config.endSymbol, ";"), "Decks whose name contains this symbol count as finished and are excluded from empty coloring")
         );
         decorSection.appendChild(
-            makeField("放弃符号", makeOptText("givenUpSymbol", config.givenUpSymbol, "/"), "牌组名称含此符号时不参与空牌组着色")
+            makeField("Given-up symbol", makeOptText("givenUpSymbol", config.givenUpSymbol, "/"), "Decks whose name contains this symbol are excluded from empty coloring")
         );
         decorSection.appendChild(
-            makeField("暂停符号", makeOptText("pauseSymbol", config.pauseSymbol, "="), "牌组名称含此符号时不参与空牌组着色")
+            makeField("Paused symbol", makeOptText("pauseSymbol", config.pauseSymbol, "="), "Decks whose name contains this symbol are excluded from empty coloring")
         );
         decorSection.appendChild(
-            makeField("书本符号", makeOptText("bookSymbol", config.bookSymbol, "{"), "原插件保留符号（当前版本未实际生效）")
+            makeField("Book symbol", makeOptText("bookSymbol", config.bookSymbol, "{"), "Reserved desktop symbol (currently has no visible effect)")
         );
         body.appendChild(decorSection);
 
         const jsonSection = el("section", "awp-enhance-main-window-section");
-        jsonSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "配置 JSON（原版 config.json 等价）"));
+        jsonSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Configuration JSON (equivalent to desktop config.json)"));
         jsonSection.appendChild(
             el(
                 "div",
                 "awp-enhance-main-window-hint",
-                "上方所有设置都会同步显示在此 JSON 中；可直接修改后点「应用 JSON」，也可粘贴旧版网页配置或原桌面插件 config.json 格式后导入。应用后立即生效并写回本机 localStorage。"
+                "All settings above are shown live in this JSON; edit it and click \"Apply JSON\", or paste a legacy web config or a desktop config.json and import it. Changes apply immediately and are saved to local localStorage."
             )
         );
         const jsonArea = document.createElement("textarea");
@@ -4781,7 +4781,7 @@ export default function setup(api) {
         jsonArea.setAttribute("data-awp-json-input", "1");
         jsonArea.setAttribute("data-awp-focus", "json:input");
         jsonArea.setAttribute("spellcheck", "false");
-        jsonArea.setAttribute("aria-label", "配置 JSON 编辑器");
+        jsonArea.setAttribute("aria-label", "Configuration JSON editor");
         jsonArea.value = jsonDraft !== null ? jsonDraft : configToJsonText(config);
         jsonSection.appendChild(jsonArea);
         const jsonStatusEl = el("div", "awp-enhance-main-window-json-status" + (jsonStatusError ? " is-error" : ""), jsonStatus || "");
@@ -4790,13 +4790,13 @@ export default function setup(api) {
         jsonSection.appendChild(jsonStatusEl);
         const jsonActions = el("div", "awp-enhance-main-window-actions");
         const jsonButtons = [
-            ["json-apply", "json-apply", "应用 JSON", "解析并应用编辑区内容（支持本插件 v2、旧版网页 v1 与原桌面插件 config.json）"],
-            ["json-format", "json-format", "格式化", "按 2 空格缩进格式化编辑区 JSON"],
-            ["json-copy", "json-copy", "复制", "复制编辑区内容到剪贴板"],
-            ["json-download", "json-download", "下载配置 JSON", "下载本插件 v2 配置（enhance-main-window-config.json）"],
-            ["download-desktop", "json-download-desktop", "下载桌面版 config.json", "转换为原桌面插件的 config.json 格式后下载"],
-            ["json-import", "json-import", "导入文件…", "从本地 .json 文件读取并应用"],
-            ["json-reload", "json-reload", "重置编辑区", "丢弃未应用的修改，重新载入当前配置"],
+            ["json-apply", "json-apply", "Apply JSON", "Parse and apply the editor content (supports this plugin's v2, legacy web v1 and desktop config.json)"],
+            ["json-format", "json-format", "Format", "Format the editor JSON with 2-space indentation"],
+            ["json-copy", "json-copy", "Copy", "Copy the editor content to the clipboard"],
+            ["json-download", "json-download", "Download config JSON", "Download this plugin's v2 config (enhance-main-window-config.json)"],
+            ["download-desktop", "json-download-desktop", "Download desktop config.json", "Convert to the desktop add-on's config.json format and download"],
+            ["json-import", "json-import", "Import file...", "Read and apply from a local .json file"],
+            ["json-reload", "json-reload", "Reset editor", "Discard unapplied edits and reload the current config"],
         ];
         for (let i = 0; i < jsonButtons.length; i++) {
             const b = el("button", "awp-enhance-main-window-btn", jsonButtons[i][2]);
@@ -4816,12 +4816,12 @@ export default function setup(api) {
         body.appendChild(jsonSection);
 
         const limitsSection = el("section", "awp-enhance-main-window-section");
-        limitsSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "说明与限制"));
+        limitsSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Notes and limitations"));
         const limitLines = [
-            "牌组行拖拽改父牌组由网页宿主支持（把牌组行拖到另一牌组行或表格顶部“移到顶层”行）；本插件不修改行的 draggable 属性，也不拦截行上的拖拽事件，列顺序拖拽由本插件提供（设置面板把手与表头拖拽）。",
-            "表头/单元格/进度条分段的悬浮说明为自定义 HTML 浮层：支持 <br> 换行与常见内联标签（b/strong/i/em/u/code/span 等，其余标签与全部属性会被忽略），自动定位避免超出视口；鼠标离开、滚动、点击、失焦、Esc 或卸载时隐藏；原生 title 已移除，改用 aria-label 作为无障碍回退。",
-            "默认优先使用只读 SQL（AnkidroidService.RunDbCommand，仅 SELECT）按原桌面 tree.py/node.py 口径精确统计；无核心/演示模式或 SQL 不可用时自动回退到 RPC 搜索/牌组树方案，面板提示会标明降级与近似项。",
-            "原桌面 README 提及但不在其 config schema 中的「自定义 CSS」未实现；book symbol 与原版一样保留但不生效；牌组选项组以带表头的独立列显示（原版为行尾空表头单元格）。",
+            "Deck row drag-to-reparent is supported by the web host (drag a deck row onto another deck row or the \"move to top level\" row at the top of the table); this plugin does not modify row draggable attributes or intercept row drag events. Column reordering is provided by this plugin (panel handles and header drag).",
+            "Hover text on headers, cells and bar segments uses a custom HTML overlay: supports <br> line breaks and common inline tags (b/strong/i/em/u/code/span, etc.; other tags and all attributes are ignored) and positions itself inside the viewport; it hides on mouse leave, scroll, click, blur, Esc or unload. The native title is removed; aria-label is used as the accessibility fallback.",
+            "By default, exact statistics use read-only SQL (AnkidroidService.RunDbCommand, SELECT only) with the desktop tree.py/node.py semantics; when the core is missing/demo mode or SQL is unavailable, it falls back to the RPC search/deck tree approach and the panel notice states the degradation and approximate items.",
+            "The \"Custom CSS\" mentioned in the desktop README but absent from its config schema is not implemented; book symbol is kept but has no effect, same as the desktop add-on; deck option groups are shown as a separate column with a header (the desktop version uses a trailing header-less cell).",
         ];
         for (let i = 0; i < limitLines.length; i++) {
             limitsSection.appendChild(el("div", "awp-enhance-main-window-hint", limitLines[i]));
@@ -4829,21 +4829,21 @@ export default function setup(api) {
         body.appendChild(limitsSection);
 
         const statusSection = el("section", "awp-enhance-main-window-section");
-        statusSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "状态与操作"));
+        statusSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Status and actions"));
         const statusEl = el("div", "awp-enhance-main-window-status", "");
         panel.statusEl = statusEl;
         statusSection.appendChild(statusEl);
         const actionsEl = el("div", "awp-enhance-main-window-actions");
-        const refreshBtn = el("button", "awp-enhance-main-window-btn", "刷新数据");
+        const refreshBtn = el("button", "awp-enhance-main-window-btn", "Refresh data");
         refreshBtn.type = "button";
         refreshBtn.setAttribute("data-awp-act", "refresh");
         refreshBtn.setAttribute("data-awp-focus", "act:refresh");
-        refreshBtn.title = "重新读取牌组树并清除搜索/统计/选项组缓存";
-        const resetBtn = el("button", "awp-enhance-main-window-btn", "恢复网页默认");
+        refreshBtn.title = "Re-read the deck tree and clear search/statistics/option-group caches";
+        const resetBtn = el("button", "awp-enhance-main-window-btn", "Restore web defaults");
         resetBtn.type = "button";
         resetBtn.setAttribute("data-awp-act", "reset");
         resetBtn.setAttribute("data-awp-focus", "act:reset");
-        const closeBtn = el("button", "awp-enhance-main-window-btn is-primary", "关闭");
+        const closeBtn = el("button", "awp-enhance-main-window-btn is-primary", "Close");
         closeBtn.type = "button";
         closeBtn.setAttribute("data-awp-act", "close");
         closeBtn.setAttribute("data-awp-focus", "act:close-footer");
@@ -4855,7 +4855,7 @@ export default function setup(api) {
             el(
                 "div",
                 "awp-enhance-main-window-hint",
-                "快捷键：Ctrl+Shift+E 打开或关闭本面板（牌组浏览页生效）；Esc 可关闭面板。柱状进度条悬停可看各段含义。"
+                "Shortcut: Ctrl+Shift+E opens or closes this panel (on the deck browser page); Esc closes it. Hover the bar segments to see what each one means."
             )
         );
         body.appendChild(statusSection);
@@ -4878,7 +4878,7 @@ export default function setup(api) {
                     try {
                         target.focus();
                     } catch (e2) {
-                        // 忽略。
+                        // Ignore.
                     }
                 }
             }
@@ -4915,7 +4915,7 @@ export default function setup(api) {
         try {
             shell.closeBtn.focus({ preventScroll: true });
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
     }
 
@@ -4928,7 +4928,7 @@ export default function setup(api) {
         try {
             if (root && root.parentNode) root.parentNode.removeChild(root);
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         if (!skipFocus) {
             const entry = document.querySelector("[data-awp-emw-entry]");
@@ -4936,7 +4936,7 @@ export default function setup(api) {
                 try {
                     entry.focus({ preventScroll: true });
                 } catch (err) {
-                    // 忽略。
+                    // Ignore.
                 }
             }
         }
@@ -5033,7 +5033,7 @@ export default function setup(api) {
                 if (typeof e.dataTransfer.setData === "function") e.dataTransfer.setData("text/plain", id);
             }
         } catch (err) {
-            // 忽略 dataTransfer 异常。
+            // Ignore dataTransfer errors.
         }
         const item = panel.root.querySelector('[data-col-item="' + id + '"]');
         if (item) {
@@ -5053,7 +5053,7 @@ export default function setup(api) {
             try {
                 e.dataTransfer.dropEffect = "move";
             } catch (err) {
-                // 忽略。
+                // Ignore.
             }
         }
         const id = item.getAttribute("data-col-item");
@@ -5067,7 +5067,7 @@ export default function setup(api) {
             const rect = typeof item.getBoundingClientRect === "function" ? item.getBoundingClientRect() : null;
             if (rect && rect.height) before = e.clientY <= rect.top + rect.height / 2;
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         panelDrag.targetId = id;
         panelDrag.before = before;
@@ -5090,7 +5090,7 @@ export default function setup(api) {
             const rect = typeof item.getBoundingClientRect === "function" ? item.getBoundingClientRect() : null;
             if (rect && rect.height) panelDrag.before = e.clientY <= rect.top + rect.height / 2;
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         const dragId = panelDrag.id;
         const targetId = panelDrag.targetId;
@@ -5131,7 +5131,7 @@ export default function setup(api) {
                 if (typeof e.dataTransfer.setData === "function") e.dataTransfer.setData("text/plain", id);
             }
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
     }
 
@@ -5156,7 +5156,7 @@ export default function setup(api) {
             try {
                 e.dataTransfer.dropEffect = "move";
             } catch (err) {
-                // 忽略。
+                // Ignore.
             }
         }
         if (!id || id === headerDrag.id || id === "option-group") return;
@@ -5165,7 +5165,7 @@ export default function setup(api) {
             const rect = th.getBoundingClientRect();
             if (rect && rect.width) before = e.clientX <= rect.left + rect.width / 2;
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         if (headerDrag.overEl && headerDrag.overEl !== th) {
             removeClass(headerDrag.overEl, "is-drop-before");
@@ -5200,7 +5200,7 @@ export default function setup(api) {
             const rect = th.getBoundingClientRect();
             if (rect && rect.width) before = e.clientX <= rect.left + rect.width / 2;
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         suppressHeaderClickUntil = Date.now() + 350;
         moveColumnRelative(drag.id, id, before);
@@ -5218,7 +5218,7 @@ export default function setup(api) {
     function downloadTextFile(filename, text, mime) {
         try {
             if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
-                throw new Error("当前环境不支持本地下载");
+                throw new Error("Local download is not supported in this environment");
             }
             const blob = new Blob([text], { type: mime || "application/json;charset=utf-8" });
             const url = URL.createObjectURL(blob);
@@ -5232,7 +5232,7 @@ export default function setup(api) {
             if (typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
             return true;
         } catch (err) {
-            setJsonStatus("下载失败：" + errorMessage(err), true);
+            setJsonStatus("Download failed: " + errorMessage(err), true);
             return false;
         }
     }
@@ -5242,13 +5242,13 @@ export default function setup(api) {
             const area = panel && panel.root.querySelector("[data-awp-json-input]");
             if (area && typeof area.select === "function") area.select();
             if (typeof document.execCommand === "function" && document.execCommand("copy")) {
-                setJsonStatus("已复制到剪贴板", false);
+                setJsonStatus("Copied to the clipboard", false);
                 return;
             }
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
-        setJsonStatus("复制失败，请手动选择编辑区文本复制", true);
+        setJsonStatus("Copy failed; please select the editor text and copy it manually", true);
     }
 
     function copyJsonText(text) {
@@ -5256,7 +5256,7 @@ export default function setup(api) {
             if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
                 navigator.clipboard.writeText(text).then(
                     function () {
-                        setJsonStatus("已复制到剪贴板", false);
+                        setJsonStatus("Copied to the clipboard", false);
                     },
                     function () {
                         fallbackCopyJson(text);
@@ -5265,7 +5265,7 @@ export default function setup(api) {
                 return;
             }
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         fallbackCopyJson(text);
     }
@@ -5273,7 +5273,7 @@ export default function setup(api) {
     function attemptApplyJson(text, sourceLabel) {
         const res = parseConfigJsonText(text);
         if (!res.ok) {
-            setJsonStatus("应用失败：" + res.error, true);
+            setJsonStatus("Apply failed: " + res.error, true);
             return false;
         }
         config = res.config;
@@ -5283,10 +5283,10 @@ export default function setup(api) {
         clearAllCaches();
         state.lastBaseSig = "";
         let msg;
-        if (res.format === "desktop") msg = "已导入原桌面插件 config.json 并转换为网页版 v2 配置";
-        else if (res.format === "v1") msg = "已从旧版网页配置迁移并应用";
-        else msg = "已应用 v2 配置";
-        if (sourceLabel) msg += "（" + sourceLabel + "）";
+        if (res.format === "desktop") msg = "Imported the desktop config.json and converted it to the web v2 config";
+        else if (res.format === "v1") msg = "Migrated and applied the legacy web config";
+        else msg = "Applied the v2 config";
+        if (sourceLabel) msg += " (" + sourceLabel + ")";
         jsonStatus = msg;
         jsonStatusError = false;
         refreshTreeSoon(0);
@@ -5299,7 +5299,7 @@ export default function setup(api) {
         if (!file) return;
         const finish = function (text) {
             jsonDraft = String(text === null || text === undefined ? "" : text);
-            const ok = attemptApplyJson(jsonDraft, "文件 " + (file.name || ""));
+            const ok = attemptApplyJson(jsonDraft, "File " + (file.name || ""));
             if (!ok && panel) {
                 const area = panel.root.querySelector("[data-awp-json-input]");
                 if (area) area.value = jsonDraft;
@@ -5311,7 +5311,7 @@ export default function setup(api) {
             }
         };
         const fail = function (err) {
-            setJsonStatus("读取文件失败：" + errorMessage(err), true);
+            setJsonStatus("Failed to read file: " + errorMessage(err), true);
         };
         try {
             if (file && typeof file.text === "function") {
@@ -5329,7 +5329,7 @@ export default function setup(api) {
                     finish(String(reader.result || ""));
                 };
                 reader.onerror = function () {
-                    fail(reader.error || new Error("读取失败"));
+                    fail(reader.error || new Error("Read failed"));
                 };
                 reader.readAsText(file);
                 return;
@@ -5338,7 +5338,7 @@ export default function setup(api) {
             fail(err);
             return;
         }
-        fail(new Error("当前环境不支持读取文件"));
+        fail(new Error("File reading is not supported in this environment"));
     }
 
     function onPanelInput(e) {
@@ -5550,7 +5550,7 @@ export default function setup(api) {
             try {
                 target.value = "";
             } catch (err) {
-                // 忽略。
+                // Ignore.
             }
             return;
         }
@@ -5663,26 +5663,26 @@ export default function setup(api) {
                     const pretty = JSON.stringify(parsed, null, 2);
                     jsonDraft = pretty;
                     if (area) area.value = pretty;
-                    setJsonStatus("已格式化", false);
+                    setJsonStatus("Formatted", false);
                 } catch (err) {
-                    setJsonStatus("JSON 语法错误：" + errorMessage(err), true);
+                    setJsonStatus("JSON syntax error: " + errorMessage(err), true);
                 }
             } else if (act === "json-copy") {
                 copyJsonText(currentJsonText());
             } else if (act === "json-download") {
                 if (downloadTextFile("enhance-main-window-config.json", configToJsonText(config))) {
-                    setJsonStatus("已下载 enhance-main-window-config.json", false);
+                    setJsonStatus("Downloaded enhance-main-window-config.json", false);
                 }
             } else if (act === "download-desktop") {
                 const desktopJson = JSON.stringify(buildDesktopExportConfig(config), null, 2);
                 if (downloadTextFile("enhance-main-window-desktop-config.json", desktopJson)) {
-                    setJsonStatus("已下载桌面版 config.json（enhance-main-window-desktop-config.json）", false);
+                    setJsonStatus("Downloaded desktop config.json (enhance-main-window-desktop-config.json)", false);
                 }
             } else if (act === "json-import") {
                 const fi = panel.root.querySelector("[data-awp-json-file]");
                 if (fi) {
                     if (typeof fi.click === "function") fi.click();
-                    else setJsonStatus("当前环境不支持文件选择，请在编辑区粘贴 JSON", true);
+                    else setJsonStatus("File selection is not supported in this environment; paste JSON into the editor instead", true);
                 }
             } else if (act === "json-reload") {
                 clearJsonDraft();
@@ -5761,7 +5761,7 @@ export default function setup(api) {
             const off = api.on(event, handler);
             if (typeof off === "function") offs.push(off);
         } catch (err) {
-            // 忽略事件订阅异常。
+            // Ignore event subscription errors.
         }
     }
 
@@ -5829,6 +5829,12 @@ export default function setup(api) {
         state.timer = 0;
     }
 
+    try {
+        if (typeof api.registerSettingsOpener === "function") api.registerSettingsOpener(openPanel);
+    } catch (err) {
+        // Ignore.
+    }
+
     scheduleSync();
 
     function dispose() {
@@ -5837,31 +5843,31 @@ export default function setup(api) {
         try {
             if (state.raf) window.cancelAnimationFrame(state.raf);
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         state.raf = 0;
         try {
             if (state.timer) window.clearInterval(state.timer);
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         state.timer = 0;
         try {
             if (state.treeDebounce) window.clearTimeout(state.treeDebounce);
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         state.treeDebounce = 0;
         try {
             if (state.sqlDebounce) window.clearTimeout(state.sqlDebounce);
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         state.sqlDebounce = 0;
         try {
             if (observer) observer.disconnect();
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         observer = null;
         document.removeEventListener("click", onDocumentClick, false);
@@ -5893,12 +5899,12 @@ export default function setup(api) {
                 try {
                     offs[i]();
                 } catch (e2) {
-                    // 忽略。
+                    // Ignore.
                 }
             }
             offs.length = 0;
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         state.jobsPending.clear();
         state.jobsInflight.clear();
@@ -5916,12 +5922,12 @@ export default function setup(api) {
         try {
             removeStaleArtifacts();
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         try {
             if (typeof removeStyle === "function") removeStyle();
         } catch (err) {
-            // 忽略。
+            // Ignore.
         }
         removeStyle = null;
     }

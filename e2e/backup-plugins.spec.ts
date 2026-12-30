@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { addNote, gotoApp, openMenuItem, reloadApp, trackErrors, waitForCore } from "./helpers";
 
 test.describe("plugins and backup restore", () => {
-    test("plugins dialog: 工具→插件 and Ctrl+Shift+A open dialog-addons; built-in Anki Web NG catalog install, toggle, reject unsupported files/URLs, delete; persists across reload", async ({ page }) => {
-        test.setTimeout(150_000);
+    test("plugins dialog (original Anki layout): 工具→插件 and Ctrl+Shift+A; install from separate catalog dialog, toggle, settings, reject unsupported files/URLs, delete; persists across reload", async ({ page }) => {
+        test.setTimeout(180_000);
         const tracker = trackErrors(page);
         await gotoApp(page);
 
@@ -13,82 +13,129 @@ test.describe("plugins and backup restore", () => {
         await expect(page.getByTestId("plugin-close")).toBeVisible();
         await expect(page.getByTestId("plugin-desktop-notice")).toBeVisible();
         await expect(page.getByTestId("plugin-empty")).toBeVisible({ timeout: 15_000 });
+        // Original layout: list on the left, action column on the right; the built-in catalog is NOT embedded.
+        await expect(dialog.getByTestId("plugin-list")).toBeVisible();
+        await expect(dialog.getByTestId("plugin-get-addons")).toBeVisible();
+        await expect(dialog.getByTestId("plugin-catalog")).toHaveCount(0);
+        // No selection: action buttons are disabled.
+        await expect(dialog.getByTestId("plugin-settings")).toBeDisabled();
+        await expect(dialog.getByTestId("plugin-toggle")).toBeDisabled();
+        await expect(dialog.getByTestId("plugin-delete")).toBeDisabled();
 
-        // Anki Web NG 自制插件列表（非 Anki 官方）: 8 built-in unofficial plugins.
-        const catalog = page.getByTestId("plugin-catalog");
+        // "Get Add-ons…" opens the separate catalog dialog (8 unofficial Anki Web NG plugins).
+        await dialog.getByTestId("plugin-get-addons").click();
+        const catalogDialog = page.getByTestId("dialog-plugin-catalog");
+        await expect(catalogDialog).toBeVisible({ timeout: 15_000 });
+        await expect(catalogDialog).toContainText("Anki Web NG 自制插件（非 Anki 官方）");
+        await expect(catalogDialog).toContainText("与 Anki 官方及原作者无关");
+        const catalog = catalogDialog.getByTestId("plugin-catalog");
         await expect(catalog).toBeVisible();
-        await expect(catalog).toContainText("Anki Web NG 自制插件（非 Anki 官方）");
-        await expect(catalog).toContainText("与 Anki 官方及原作者无关");
-        await expect(page.locator('[data-testid^="plugin-catalog-item-"]')).toHaveCount(8);
-        await expect(page.getByTestId("plugin-install-sample")).toHaveCount(0);
+        await expect(catalogDialog.locator('[data-testid^="plugin-catalog-item-"]')).toHaveCount(8);
+        await expect(catalogDialog).toContainText("Hide Mouse Cursor");
+        await expect(catalogDialog).toContainText("Toggle front and back card");
+        // Install two built-ins from the catalog dialog.
+        await catalogDialog.getByTestId("plugin-catalog-install-toggle-front-back").click();
+        await expect(catalogDialog.getByTestId("plugin-catalog-status")).toContainText("已安装并加载插件", { timeout: 20_000 });
+        await expect(catalogDialog.getByTestId("plugin-catalog-install-toggle-front-back")).toBeDisabled();
+        await expect(catalogDialog.getByTestId("plugin-catalog-install-toggle-front-back")).toContainText("已安装");
+        await catalogDialog.getByTestId("plugin-catalog-install-hide-mouse-cursor").click();
+        await expect(catalogDialog.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeDisabled({ timeout: 20_000 });
+        await catalogDialog.getByTestId("plugin-catalog-close").click();
+        await expect(catalogDialog).toHaveCount(0, { timeout: 10_000 });
 
-        // Install two built-ins from the catalog (toggle-front-back and hide-mouse-cursor).
-        const items = page.locator('[data-testid^="plugin-item-"]');
-        await page.getByTestId("plugin-catalog-install-toggle-front-back").click();
-        await expect(page.getByTestId("plugin-status")).toContainText("已安装并加载插件", { timeout: 20_000 });
-        await expect(items).toHaveCount(1, { timeout: 20_000 });
-        await expect(page.getByTestId("plugin-catalog-install-toggle-front-back")).toBeDisabled();
-        await expect(page.getByTestId("plugin-catalog-install-toggle-front-back")).toContainText("已安装");
-        await page.getByTestId("plugin-catalog-install-hide-mouse-cursor").click();
+        // Back in the Add-ons window: installed plugins appear in the list (English-first names).
+        const items = dialog.locator('[data-testid^="plugin-item-"]');
         await expect(items).toHaveCount(2, { timeout: 20_000 });
-        await expect(dialog).toContainText("Toggle front and back card（网页版复刻）");
-        await expect(dialog).toContainText("隐藏鼠标指针（Hide Mouse Cursor）");
-        await expect(page.getByTestId("plugin-empty")).toHaveCount(0);
+        await expect(dialog).toContainText("Toggle front and back card");
+        await expect(dialog).toContainText("Hide Mouse Cursor");
+        await expect(dialog.getByTestId("plugin-empty")).toHaveCount(0);
 
-        // Toggle the toggle-front-back plugin off/on (native checkbox inside a styled switch).
-        const toggleItem = items.filter({ hasText: "Toggle front and back card（网页版复刻）" }).first();
-        const toggleId = String(await toggleItem.getAttribute("data-testid")).replace("plugin-item-", "");
-        const toggleSwitch = page.getByTestId(`plugin-toggle-${toggleId}`);
-        await expect(toggleSwitch).toBeChecked();
-        await toggleSwitch.evaluate((el) => (el as HTMLElement).click());
-        await expect(toggleSwitch).not.toBeChecked({ timeout: 10_000 });
-        await expect(toggleItem).toContainText("已禁用");
-        await expect(page.getByTestId("plugin-status")).toContainText("已禁用插件", { timeout: 10_000 });
-        await toggleSwitch.evaluate((el) => (el as HTMLElement).click());
-        await expect(toggleSwitch).toBeChecked({ timeout: 10_000 });
-        await expect(toggleItem).toContainText("已启用");
+        // Select an item: action buttons become enabled; toggle it off/on.
+        const toggleItem = items.filter({ hasText: "Toggle front and back card" }).first();
+        await toggleItem.click();
+        await expect(toggleItem).toHaveAttribute("aria-selected", "true");
+        await expect(dialog.getByTestId("plugin-toggle")).toBeEnabled();
+        await expect(dialog.getByTestId("plugin-delete")).toBeEnabled();
+        // toggle-front-back has no settings UI; hide-mouse-cursor does.
+        await expect(dialog.getByTestId("plugin-settings")).toBeDisabled();
+        await dialog.getByTestId("plugin-toggle").click();
+        await expect(toggleItem).toContainText("已禁用", { timeout: 10_000 });
+        await expect(dialog.getByTestId("plugin-status")).toContainText("已禁用插件", { timeout: 10_000 });
+        await dialog.getByTestId("plugin-toggle").click();
+        await expect(toggleItem).not.toContainText("已禁用", { timeout: 10_000 });
+        await expect(dialog.getByTestId("plugin-status")).toContainText("已启用插件", { timeout: 10_000 });
 
         // Desktop Python/.ankiaddon plugins are rejected with an explanation (no crash).
-        await page.getByTestId("plugin-install-file").setInputFiles({
+        await dialog.getByTestId("plugin-install-file").setInputFiles({
             name: "desktop-plugin.py",
             mimeType: "text/x-python",
             buffer: Buffer.from("print('desktop plugin')\n"),
         });
-        await expect(page.getByTestId("plugin-status")).toContainText("无法在浏览器中运行", { timeout: 10_000 });
+        await expect(dialog.getByTestId("plugin-status")).toContainText("无法在浏览器中运行", { timeout: 10_000 });
         await expect(items).toHaveCount(2);
-        // Non-http(s) URLs are rejected too.
-        await page.getByTestId("plugin-url-input").fill("ftp://example.com/evil.js");
-        await page.getByTestId("plugin-install-url").click();
-        await expect(page.getByTestId("plugin-status")).toContainText("仅支持从 http/https 地址安装插件", { timeout: 10_000 });
+        // Non-http(s) URLs are rejected inside the separate Install-from-URL dialog.
+        await dialog.getByTestId("plugin-url-open").click();
+        const urlDialog = page.getByTestId("dialog-plugin-url");
+        await expect(urlDialog).toBeVisible();
+        await urlDialog.getByTestId("plugin-url-input").fill("ftp://example.com/evil.js");
+        await urlDialog.getByTestId("plugin-install-url").click();
+        await expect(urlDialog.getByTestId("plugin-url-error")).toContainText("仅支持从 http/https 地址安装插件", { timeout: 10_000 });
+        await urlDialog.getByTestId("plugin-url-cancel").click();
+        await expect(urlDialog).toHaveCount(0, { timeout: 10_000 });
         await expect(items).toHaveCount(2);
 
         // Close, reload, reopen: installed plugins persist.
-        await page.getByTestId("plugin-close").click();
+        await dialog.getByTestId("plugin-close").click();
         await expect(dialog).toHaveCount(0, { timeout: 10_000 });
         await reloadApp(page);
         await openMenuItem(page, "menubar-tools", "menu-addons");
         await expect(dialog).toBeVisible({ timeout: 20_000 });
-        await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(2, { timeout: 20_000 });
-        await expect(page.getByTestId("plugin-catalog-install-toggle-front-back")).toBeDisabled();
-        await expect(page.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeDisabled();
+        await expect(dialog.locator('[data-testid^="plugin-item-"]')).toHaveCount(2, { timeout: 20_000 });
+        await dialog.getByTestId("plugin-get-addons").click();
+        const catalogDialog2 = page.getByTestId("dialog-plugin-catalog");
+        await expect(catalogDialog2).toBeVisible({ timeout: 15_000 });
+        await expect(catalogDialog2.getByTestId("plugin-catalog-install-toggle-front-back")).toBeDisabled();
+        await expect(catalogDialog2.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeDisabled();
+        await catalogDialog2.getByTestId("plugin-catalog-close").click();
+        await expect(catalogDialog2).toHaveCount(0, { timeout: 10_000 });
+
+        // Config button: select Hide Mouse Cursor and open its settings panel (Add-ons window closes).
+        const mouseItem = dialog.locator('[data-testid^="plugin-item-"]').filter({ hasText: "Hide Mouse Cursor" }).first();
+        await mouseItem.click();
+        await expect(dialog.getByTestId("plugin-settings")).toBeEnabled();
+        await dialog.getByTestId("plugin-settings").click();
+        await expect(dialog).toHaveCount(0, { timeout: 10_000 });
+        const hmcPanel = page.locator('[data-awp="hide-mouse-cursor"] [role="dialog"]');
+        await expect(hmcPanel).toBeVisible({ timeout: 10_000 });
+        await expect(hmcPanel).toContainText("Hide Mouse Cursor");
+        await expect(hmcPanel).toContainText("Only when fullscreen");
+        await hmcPanel.locator('[aria-label="Close settings"]').click();
+        await expect(hmcPanel).toBeHidden();
 
         // Delete one plugin; the deletion persists across another reload.
-        const mouseItem = page.locator('[data-testid^="plugin-item-"]').filter({ hasText: "隐藏鼠标指针（Hide Mouse Cursor）" }).first();
-        const mouseId = String(await mouseItem.getAttribute("data-testid")).replace("plugin-item-", "");
-        await page.getByTestId(`plugin-delete-${mouseId}`).click();
-        await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
-        await expect(page.getByTestId("plugin-status")).toContainText("已删除插件", { timeout: 10_000 });
-        await page.getByTestId("plugin-close").click();
+        await openMenuItem(page, "menubar-tools", "menu-addons");
+        await expect(dialog).toBeVisible({ timeout: 20_000 });
+        const mouseItem2 = dialog.locator('[data-testid^="plugin-item-"]').filter({ hasText: "Hide Mouse Cursor" }).first();
+        await mouseItem2.click();
+        await dialog.getByTestId("plugin-delete").click();
+        await expect(dialog.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
+        await expect(dialog.getByTestId("plugin-status")).toContainText("已删除插件", { timeout: 10_000 });
+        await dialog.getByTestId("plugin-close").click();
         await expect(dialog).toHaveCount(0, { timeout: 10_000 });
         await reloadApp(page);
         await openMenuItem(page, "menubar-tools", "menu-addons");
         await expect(dialog).toBeVisible({ timeout: 20_000 });
-        await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
-        // The deleted built-in can be installed again from the catalog.
-        await expect(page.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeEnabled();
+        await expect(dialog.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
+        // The deleted built-in can be installed again from the catalog dialog.
+        await dialog.getByTestId("plugin-get-addons").click();
+        const catalogDialog3 = page.getByTestId("dialog-plugin-catalog");
+        await expect(catalogDialog3).toBeVisible({ timeout: 15_000 });
+        await expect(catalogDialog3.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeEnabled();
+        await catalogDialog3.getByTestId("plugin-catalog-close").click();
+        await expect(catalogDialog3).toHaveCount(0, { timeout: 10_000 });
 
         // Ctrl+Shift+A opens the same dialog; Escape closes it.
-        await page.getByTestId("plugin-close").click();
+        await dialog.getByTestId("plugin-close").click();
         await expect(dialog).toHaveCount(0, { timeout: 10_000 });
         await page.keyboard.press("Control+Shift+A");
         await expect(dialog).toBeVisible({ timeout: 15_000 });

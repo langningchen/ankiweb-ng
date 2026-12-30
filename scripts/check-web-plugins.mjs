@@ -44,13 +44,19 @@ for (const file of expected) {
   check(`${file}: no desktop-plugin markers`, !banned, banned ? `found "${banned[0]}"` : "");
   check(`${file}: no import/require (single-file module)`, !/^\s*import\s/m.test(code) && !/\brequire\s*\(/.test(code));
   check(`${file}: declares manifest + setup`, /export\s+const\s+manifest\s*=/.test(code) && /export\s+default\s+(async\s+)?function\s+setup|export\s+(async\s+)?function\s+setup/.test(code));
-  check(`${file}: contains unofficial disclaimer`, /非官方/.test(code) && /(与官方无关|与 Anki 官方)/.test(code));
+  check(
+    `${file}: contains unofficial disclaimer`,
+    /unofficial/i.test(code) && /(not affiliated|unaffiliated)/i.test(code),
+  );
+  check(`${file}: English-first (no CJK characters)`, !/[\u4e00-\u9fff]/.test(code));
   try {
     const url = "data:text/javascript;charset=utf-8," + encodeURIComponent(code);
     const mod = await import(url);
     const m = mod.manifest;
     check(`${file}: manifest fields`, !!m && typeof m === "object" && ["name", "version", "author", "description"].every((k) => typeof m[k] === "string" && m[k].length > 0), m ? `${m.name} / ${m.version}` : "");
-    check(`${file}: manifest marks unofficial`, !!m && /非官方/.test(String(m.author) + String(m.description)));
+    const manifestText = String(m?.author ?? "") + String(m?.description ?? "");
+    check(`${file}: manifest marks unofficial`, !!m && /unofficial/i.test(manifestText) && /(not affiliated|unaffiliated)/i.test(manifestText));
+    check(`${file}: manifest name is English-first`, !!m && !/[\u4e00-\u9fff]/.test(String(m.name ?? "")));
     const setup = mod.default ?? mod.setup;
     check(`${file}: setup is function`, typeof setup === "function");
   } catch (err) {

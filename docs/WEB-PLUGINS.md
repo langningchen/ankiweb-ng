@@ -12,11 +12,12 @@
 
 1. 启动本项目（`pnpm dev`，或访问部署后的站点）。
 2. 打开主窗口菜单 **工具 → 插件**（快捷键 `Ctrl+Shift+A`）。
-3. 三选一：
-   - **Anki Web NG 自制插件（非 Anki 官方）列表**：对话框内的内置插件列表由本项目维护（`src/features/plugins/catalog.ts`），列出下列 8 个非官方自制网页版插件并可直接点击「安装」；已安装的条目显示「已安装」。它们**不是** Anki 官方插件，与 Anki 官方及原作者无关。原「安装示例插件」及两个示例插件已被移除；
-   - **从 URL 安装**：填入 `<站点地址>/plugins/<文件名>.js`（例如 `http://127.0.0.1:5173/plugins/review-heatmap.js`）；
-   - **安装本地插件…**：直接选择仓库里的 `public/plugins/<文件名>.js`。
-4. 安装后插件立即生效；刷新页面会自动恢复。可在同一对话框启用/禁用/重新加载/删除。
+3. 插件管理窗口按桌面原版布局：左侧为已安装插件列表，右侧为按钮列（获取插件… / 本地安装… / 从 URL 安装… / 插件设置 / 重新加载 / 启用/禁用 / 删除）。安装方式：
+   - **获取插件…**：打开**独立的**「Anki Web NG 自制插件（非 Anki 官方）」窗口（列表不再嵌在插件管理窗口内），由本项目维护的 `src/features/plugins/catalog.ts` 列出下列 8 个非官方自制网页版插件，点击「安装」即可；已安装的条目显示「已安装」。它们**不是** Anki 官方插件，与 Anki 官方及原作者无关。原「安装示例插件」及两个示例插件已被移除；
+   - **从 URL 安装…**：在弹出的小窗口中填入 `<站点地址>/plugins/<文件名>.js`（例如 `http://127.0.0.1:5173/plugins/review-heatmap.js`）；
+   - **本地安装…**：直接选择仓库里的 `public/plugins/<文件名>.js`。
+4. 安装后插件立即生效；刷新页面会自动恢复。在左侧列表选中插件后，可在右侧启用/禁用、重新加载、删除，或点击**插件设置**（仅对有设置界面的插件可用）打开该插件自己的设置面板（打开设置时插件管理窗口会关闭）。
+5. 插件 manifest 名称/作者/描述、插件内全部文案与注释均为**英文优先**（英文原名，如 `Auto Sync`、`Enhance main window`、`FSRS Helper`、`Hide Mouse Cursor`、`Progress Bar`、`Review Heatmap`、`SwiftAnki`、`Toggle front and back card`）；插件管理/自制插件列表的界面文字仍随应用语言本地化。
 
 也可以运行静态校验：`node scripts/check-web-plugins.mjs`。
 
@@ -143,6 +144,7 @@
 - **模板字段过滤器与预取器**：`api.registerFieldFilter` / `api.registerFieldFilterPreparer`，支持 FSRS 的 `fsrs-D/S/R` 等自定义模板过滤器（复习与 Browse 预览渲染）。
 - **Browser 插件排序列**：`api.registerBrowserSortValue` 与 `ankiweb-ng:browse-sort` / `browse-sort-changed` 事件，供 FSRS Target R 等插件追加列实现客户端排序。
 - **同步触发入口**：`window.__ankiUi.syncNow()`，Auto Sync 在主窗口被覆盖/无工具栏按钮时也可触发正常同步流程。
+- **插件设置入口**：`api.registerSettingsOpener(opener)`；插件管理窗口右侧「插件设置」按钮可打开选中插件的既有设置面板（Auto Sync、Enhance main window、FSRS Helper、Hide Mouse Cursor、Progress Bar、Review Heatmap、SwiftAnki 均已注册；Toggle front and back card 无设置界面，按钮禁用）。
 - **弹窗复用查询**：已打开的 Browse 弹窗通过 `postMessage` 接收新搜索参数（热力图点击日期等）。
 
 这些均为本项目自行实现/扩展，不属于 Anki 官方插件生态。
@@ -155,8 +157,8 @@
 
 ## 验证
 
-- 静态/导入检查：`node scripts/check-web-plugins.mjs`（检查大小上限、禁用桌面插件标记、单文件、manifest/setup、非官方声明，并实际导入模块）。
-- 真实浏览器集成测试：`pnpm exec playwright test e2e/web-plugins.spec.ts`（从 `/plugins/*.js` 安装全部 8 个插件，验证设置面板/热力图/增强列/快捷键/进度条/正反面切换/隐藏指针/FSRS 统计页与 Target R 排序/Snanki 等且无控制台报错）；`e2e/deck-drag.spec.ts`（宿主牌组拖拽改父牌组，并验证与 Enhance main window 插件共存）。
+- 静态/导入检查：`node scripts/check-web-plugins.mjs`（检查大小上限、禁用桌面插件标记、单文件、manifest/setup、英文非官方声明、manifest 英文名、无中文字符（英文优先），并实际导入模块）。
+- 真实浏览器集成测试：`pnpm exec playwright test e2e/web-plugins.spec.ts`（通过「从 URL 安装…」小窗口从 `/plugins/*.js` 安装全部 8 个插件，验证设置面板/热力图/增强列/快捷键/进度条/正反面切换/隐藏指针/FSRS 统计页与 Target R 排序/Snanki 等且无控制台报错）；`e2e/backup-plugins.spec.ts`（原版布局插件管理窗口、独立自制插件窗口、插件设置按钮、启用/禁用/删除与持久化）；`e2e/deck-drag.spec.ts`（宿主牌组拖拽改父牌组，并验证与 Enhance main window 插件共存）。
 - 媒体同步集成测试：`pnpm exec playwright test e2e/plugin-media-sync.spec.ts`（验证插件列表与设置写入媒体文件、远端媒体快照在同步/启动时应用，以及主题/插件热加载）。
 - 相关单元测试：`tests/core/vfs.test.ts`（目录 mtime 随子项变化，供媒体同步变更检测）、`src/features/plugins/__tests__/plugins.test.ts`、`src/features/sync/__tests__/sync-controller.test.ts`。
 

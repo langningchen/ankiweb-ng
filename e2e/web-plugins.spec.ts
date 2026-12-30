@@ -20,19 +20,25 @@ test.describe("unofficial web-plugin ports", () => {
 
         // ---------------------------------------------------------------- install
         await openMenuItem(page, "menubar-tools", "menu-addons");
-        await expect(page.getByTestId("dialog-addons")).toBeVisible();
+        const addonsDialog = page.getByTestId("dialog-addons");
+        await expect(addonsDialog).toBeVisible();
         const origin = new URL(page.url()).origin;
         const items = page.locator('[data-testid^="plugin-item-"]');
         for (const [index, file] of PLUGIN_FILES.entries()) {
-            await page.getByTestId("plugin-url-input").fill(`${origin}/plugins/${file}`);
-            await expect(page.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
-            await page.getByTestId("plugin-install-url").click();
+            await addonsDialog.getByTestId("plugin-url-open").click();
+            const urlDialog = page.getByTestId("dialog-plugin-url");
+            await expect(urlDialog).toBeVisible();
+            await urlDialog.getByTestId("plugin-url-input").fill(`${origin}/plugins/${file}`);
+            await expect(urlDialog.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
+            await urlDialog.getByTestId("plugin-install-url").click();
+            await expect(urlDialog).toHaveCount(0, { timeout: 30_000 });
             await expect(items).toHaveCount(index + 1, { timeout: 30_000 });
-            await expect(page.locator('[data-testid^="plugin-error-"]')).toHaveCount(0);
+            await expect(addonsDialog.locator('[data-testid^="plugin-error-"]')).toHaveCount(0);
         }
-        await expect(page.getByTestId("plugin-list")).toContainText("非官方");
-        await page.getByTestId("plugin-close").click();
-        await expect(page.getByTestId("dialog-addons")).toHaveCount(0);
+        await expect(addonsDialog).toContainText("Auto Sync");
+        await expect(addonsDialog).toContainText("Enhance main window");
+        await addonsDialog.getByTestId("plugin-close").click();
+        await expect(addonsDialog).toHaveCount(0);
 
         // Progress Bar: original QDockWidget-style bar docked in the deck browser.
         await expect(page.locator('[data-testid="deck-browser"] > [data-awp="progress-bar"]')).toBeVisible({ timeout: 15_000 });
@@ -45,7 +51,7 @@ test.describe("unofficial web-plugin ports", () => {
         await page.getByTestId("awp-enhance-main-window-entry").click();
         const emwPanel = page.locator('[data-awp-emw-panel="1"]');
         await expect(emwPanel).toBeVisible();
-        await expect(emwPanel).toContainText("非官方");
+        await expect(emwPanel).toContainText("Unofficial");
         await expect(emwPanel.locator("[data-awp-json-input]")).toBeVisible();
         await expect(emwPanel.locator("[data-awp-col-drag]").first()).toBeVisible();
         await emwPanel.locator(".awp-enhance-main-window-close").click();
@@ -53,15 +59,15 @@ test.describe("unofficial web-plugin ports", () => {
 
         // Review Heatmap: panel + SVG grid + settings modal.
         await expect(page.locator("#awp-rh-root")).toBeVisible({ timeout: 20_000 });
-        await expect(page.locator("#awp-rh-root")).toContainText("非官方", { timeout: 20_000 });
+        await expect(page.locator("#awp-rh-root")).toContainText("Unofficial", { timeout: 20_000 });
         await expect(page.locator("#awp-rh-root svg")).toBeVisible({ timeout: 20_000 });
         await expect(page.locator('[data-awp-rh="nav-prev"]').first()).toBeVisible();
         await expect(page.locator('[data-awp-rh="nav-next"]').first()).toBeVisible();
         await page.locator('[data-awp-rh="open-settings"]').first().click();
         const rhModal = page.locator("[data-awp-rh-modal]");
         await expect(rhModal).toBeVisible();
-        await expect(rhModal).toContainText("非官方");
-        await rhModal.locator('[aria-label="关闭设置"]').click();
+        await expect(rhModal).toContainText("Unofficial");
+        await rhModal.locator('[aria-label="Close settings"]').click();
         await expect(rhModal).toHaveCount(0);
         // Support/contribution modal + Snanki mini-game (Shift+click the heart button).
         const contribBtn = page.locator('[data-awp-rh="contrib"]').first();
@@ -69,8 +75,8 @@ test.describe("unofficial web-plugin ports", () => {
         await contribBtn.click();
         const contribModal = page.locator('[data-awp-rh-modal][data-awp-rh-modal-kind="contrib"]');
         await expect(contribModal).toBeVisible();
-        await expect(contribModal).toContainText("非官方");
-        await contribModal.locator('[aria-label="关闭贡献与支持"]').click();
+        await expect(contribModal).toContainText("Unofficial");
+        await contribModal.locator('[aria-label="Close contributions & support"]').click();
         await expect(contribModal).toHaveCount(0);
         await contribBtn.click({ modifiers: ["Shift"] });
         const snanki = page.locator("[data-awp-rh-snanki]");
@@ -83,8 +89,8 @@ test.describe("unofficial web-plugin ports", () => {
         await page.locator('[data-awp-fab="swiftanki"]').click();
         const swPanel = page.locator("#awp-swiftanki-panel");
         await expect(swPanel).toBeVisible();
-        await expect(swPanel).toContainText("非官方");
-        await swPanel.locator('[aria-label="关闭快捷键说明"]').click();
+        await expect(swPanel).toContainText("Unofficial");
+        await swPanel.locator('[aria-label="Close shortcut help"]').click();
         await expect(swPanel).toBeHidden();
         await page.keyboard.press("s");
         await expect(page.getByTestId("overview-view")).toBeVisible({ timeout: 15_000 });
@@ -98,7 +104,7 @@ test.describe("unofficial web-plugin ports", () => {
         await syncBadge.click();
         const syncDialog = page.getByTestId("awp-auto-sync-dialog");
         await expect(syncDialog).toBeVisible();
-        await expect(syncDialog).toContainText("非官方");
+        await expect(syncDialog).toContainText("Unofficial");
         await syncDialog.locator('[data-awp-action="close"]').first().click();
         await expect(page.getByTestId("awp-auto-sync-layer")).toHaveCount(0);
 
@@ -115,15 +121,15 @@ test.describe("unofficial web-plugin ports", () => {
         await page.getByTestId("awp-fsrs-helper-fab").click();
         const fsrsPanel = page.getByTestId("awp-fsrs-helper-panel");
         await expect(fsrsPanel).toBeVisible();
-        await expect(fsrsPanel).toContainText("非官方");
+        await expect(fsrsPanel).toContainText("Unofficial");
         await expect(fsrsPanel).toContainText("Reschedule");
         await expect(fsrsPanel).toContainText("Steps Stats");
         // The panel loads deck scope/stats asynchronously and blocks closing while busy.
         await expect(fsrsPanel.locator(".awp-fsrs-helper-close")).toBeEnabled({ timeout: 15_000 });
         // Exercise the read-only Steps Stats SQL path (AnkidroidService.RunDbCommand) once.
         await fsrsPanel.locator('[data-action="compute-steps-stats"]').click();
-        await expect(fsrsPanel).toContainText(/没有可统计的复习记录|计算失败/, { timeout: 15_000 });
-        await expect(fsrsPanel).not.toContainText("计算失败");
+        await expect(fsrsPanel).toContainText(/No review records|Steps Stats failed/, { timeout: 15_000 });
+        await expect(fsrsPanel).not.toContainText("Steps Stats failed");
         await expect(fsrsPanel.locator(".awp-fsrs-helper-close")).toBeEnabled({ timeout: 15_000 });
         await page.keyboard.press("Escape");
         await expect(page.getByTestId("awp-fsrs-helper-layer")).toHaveCount(0);
@@ -158,8 +164,8 @@ test.describe("unofficial web-plugin ports", () => {
         await hmcTrigger.click();
         const hmcPanel = page.locator(".awp-hide-mouse-cursor-panel");
         await expect(hmcPanel).toBeVisible();
-        await expect(hmcPanel).toContainText("非官方");
-        const fullscreenBox = hmcPanel.locator("label", { hasText: "仅在全屏时生效" }).locator('input[type="checkbox"]');
+        await expect(hmcPanel).toContainText("Unofficial");
+        const fullscreenBox = hmcPanel.locator("label", { hasText: "Only when fullscreen" }).locator('input[type="checkbox"]');
         await fullscreenBox.uncheck();
         await expect(fullscreenBox).not.toBeChecked();
         await hmcPanel.locator(".awp-hide-mouse-cursor-close").click();
@@ -174,14 +180,14 @@ test.describe("unofficial web-plugin ports", () => {
         // Progress bar: visible in the reviewer and settings panel opens/closes.
         const progressRoot = page.locator('[data-awp="progress-bar"]');
         await expect(progressRoot).toBeVisible({ timeout: 15_000 });
-        await expect(progressRoot).toContainText(/剩余\s*\d+\s*张/, { timeout: 10_000 });
+        await expect(progressRoot).toContainText(/Left \d+ cards/, { timeout: 10_000 });
         // Hide Mouse Cursor hides the cursor and shields the reviewer until the first mouse move
         // (original add-on behavior); move the mouse like a real user before clicking the gear.
         await page.mouse.move(640, 420);
         await page.locator(".awp-pb-gear").click();
         const pbPanel = page.locator('[data-awp="progress-bar-panel"]');
         await expect(pbPanel).toBeVisible();
-        await expect(pbPanel).toContainText("非官方");
+        await expect(pbPanel).toContainText("Unofficial");
         await pbPanel.locator(".awp-pb-panel-close").click();
         await expect(pbPanel).toHaveCount(0);
 

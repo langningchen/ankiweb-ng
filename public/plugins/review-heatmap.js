@@ -1,27 +1,28 @@
 /**
- * Review Heatmap — 网页版非官方自制复刻（非官方自制 · 与官方无关）
+ * Review Heatmap — unofficial web port (unofficial web port - not affiliated with Anki)
  *
- * 免责声明：本文件是 ankiweb-ng 浏览器版 Anki 的用户自制插件，不是 Anki 官方
- * 产品，也与原桌面插件 Review Heatmap 的作者无任何关联、授权或背书。
- * 按网页版能力近似重写原插件：年历概览 / 连续时间线（9 个月）两种模式、
- * 前后翻页与回到今天、Shift 快捷操作、未来到期预测、连续天数与统计条、
- * 悬停提示、点击日期打开浏览器、原版五种配色主题与明暗主题适配，
- * 主屏幕 / 牌组屏幕 / 统计屏幕注入、历史/预测限制、忽略日期与排除牌组；
- * 历史过滤（排除已删除卡片 / 手动改期记录）通过只读 RunDbCommand SQL 按
- * 原版 revlog 语义实现（不可用时自动降级到 StatsService.Graphs）；并提供
- * 原版支持/贡献链接与 Shift+心形点击进入的 Snanki 小游戏。
+ * Disclaimer: this file is a user-made plugin for the ankiweb-ng browser port of Anki.
+ * It is not an official Anki product, and is not affiliated with, authorized by, or
+ * endorsed by the author of the desktop Review Heatmap add-on. It approximates the
+ * original with Yearly Overview / Continuous Timeline (9 months) modes, previous/next
+ * navigation and back-to-today, Shift shortcuts, future due forecast, streaks and stats
+ * bar, hover tooltips, click-a-day to open Browse, the five original color themes with
+ * light/dark support, main/deck/stats screen injection, history/forecast limits,
+ * ignore-before date and excluded decks. History filters (exclude deleted cards / manual
+ * reschedules) use read-only RunDbCommand SQL with the original revlog semantics
  *
- * 单文件 ES module：无外部依赖、无外部网络请求；只通过宿主公开的插件 API
- * 与 localStorage（ankiweb-ng.plugin.review-heatmap）工作。所有界面元素
- * 前缀 awp-rh-，卸载时全部清理。
+ * (falling back to StatsService.Graphs when unavailable). It also provides the original
+ * support/contribution links and the Snanki mini-game opened by Shift+clicking the heart.
+ * Single-file ES module: no external dependencies or network requests; only the public plugin
+ * API and localStorage are used. All UI nodes use the awp-rh- prefix and are cleaned up on unload.
  */
 
 export const manifest = {
-    name: "Review Heatmap（非官方网页版复刻）",
+    name: "Review Heatmap",
     version: "3.0.0",
-    author: "用户自制网页版复刻（非官方）",
+    author: "Unofficial web port by the Anki Web NG project",
     description:
-        "非官方自制网页版插件，与 Anki 官方及原作者无关。在牌组浏览页、牌组概览页与统计窗口展示 GitHub 风格复习热力图与未来到期预测，支持年历概览/连续时间线模式、前后翻页、当前/最长连续天数、日均与学习天数统计、悬停提示、点击日期打开浏览器筛选、明暗主题、五种原版配色、起始星期、历史/预测限制、忽略日期、排除牌组以及通过只读 SQL 实现的已删除卡片/手动改期过滤，并提供原版贡献支持链接与 Shift+心形点击进入的 Snanki 小游戏。原型：Review Heatmap。",
+        "Unofficial web port of the desktop add-on Review Heatmap (1771074083). Not affiliated with Anki or the original authors. Shows a GitHub-style review heatmap and future due forecast on the deck browser, deck overview and stats window, with Yearly Overview / Continuous Timeline modes, navigation, current/longest streaks, daily average and days learned stats, hover tooltips, click-a-day Browse queries, light/dark themes, five original color themes, first day of week, history/forecast limits, ignore-before date, excluded decks, read-only SQL filters for deleted cards and manual reschedules, contribution links and the Snanki mini-game (Shift+click the heart).",
 };
 
 const STORAGE_KEY = "ankiweb-ng.plugin.review-heatmap";
@@ -35,18 +36,18 @@ const CACHE_TTL = 10000;
 const FORECAST_LIMIT_MAX = 73000;
 const THEME_ORDER = ["lime", "olive", "ice", "magenta", "flame"];
 const THEMES = {
-    lime: { label: "青柠（默认）", light: ["#d6e685", "#bddb7a", "#a4d06f", "#8cc665", "#74ba58", "#5cae4c", "#44a340", "#378f36", "#2a7b2c", "#1e6823"] },
-    olive: { label: "橄榄", light: ["#dae289", "#bbd179", "#9cc069", "#8ab45d", "#78a851", "#669d45", "#648b3f", "#637939", "#4f6e30", "#3b6427"] },
-    ice: { label: "冰蓝", light: ["#a8d5f6", "#95c8f3", "#82bbf0", "#70afee", "#5da2eb", "#4a95e8", "#3889e6", "#257ce3", "#126fe0", "#0063de"] },
-    magenta: { label: "洋红", light: ["#fde0dd", "#fcc5c0", "#fa9fb5", "#f768a1", "#ea4e9c", "#dd3497", "#ae017e", "#7a0177", "#610070", "#49006a"] },
-    flame: { label: "火焰", light: ["#ffeda0", "#fed976", "#feb24c", "#fd8d3c", "#fc6d33", "#fc4e2a", "#e31a1c", "#d00d21", "#bd0026", "#800026"] },
+    lime: { label: "Lime (default)", light: ["#d6e685", "#bddb7a", "#a4d06f", "#8cc665", "#74ba58", "#5cae4c", "#44a340", "#378f36", "#2a7b2c", "#1e6823"] },
+    olive: { label: "Olive", light: ["#dae289", "#bbd179", "#9cc069", "#8ab45d", "#78a851", "#669d45", "#648b3f", "#637939", "#4f6e30", "#3b6427"] },
+    ice: { label: "Ice", light: ["#a8d5f6", "#95c8f3", "#82bbf0", "#70afee", "#5da2eb", "#4a95e8", "#3889e6", "#257ce3", "#126fe0", "#0063de"] },
+    magenta: { label: "Magenta", light: ["#fde0dd", "#fcc5c0", "#fa9fb5", "#f768a1", "#ea4e9c", "#dd3497", "#ae017e", "#7a0177", "#610070", "#49006a"] },
+    flame: { label: "Flame", light: ["#ffeda0", "#fed976", "#feb24c", "#fd8d3c", "#fc6d33", "#fc4e2a", "#e31a1c", "#d00d21", "#bd0026", "#800026"] },
 };
 const FORECAST_GREYS_LIGHT = ["#525252", "#616161", "#707070", "#7F7F7F", "#8E8E8E", "#9D9D9D", "#ACACAC", "#BBBBBB", "#CACACA", "#D9D9D9"];
 const FORECAST_GREYS_DARK = ["#5d5f5f", "#585a5a", "#535555", "#4e5050", "#494b4b", "#444646", "#3f4141", "#3a3c3c", "#353737", "#313232"];
 const EMPTY_LIGHT = "#eaeaea";
 const EMPTY_DARK = "#222222";
 const LEGEND_FACTORS = [0.125, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 4];
-const RANGE_LABELS = { year: "年历概览（按年份）", months: "连续时间线（9 个月）" };
+const RANGE_LABELS = { year: "Yearly Overview (by year)", months: "Continuous Timeline (9 months)" };
 const DEFAULT_CONFIG = {
     palette: "lime",
     mode: "year",
@@ -76,12 +77,12 @@ const LINKS = {
     repo: "https://github.com/glutanimate/review-heatmap",
 };
 const SNANKI = { version: "0.1.0", startingLives: 3, cell: 12, width: 300, height: 300, headerHeight: 24, tickMs: 100 };
-const WEEKDAYS_ZH = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-const WEEKDAYS_SHORT_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+const WEEKDAYS_ZH = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_SHORT_ZH = ["S", "M", "T", "W", "T", "F", "S"];
 const WEEKDAYS_SHORT_EN = ["S", "M", "T", "W", "T", "F", "S"];
 const WEEKDAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const VIEW_LABELS = { deckbrowser: "主屏幕", overview: "牌组屏幕", stats: "统计屏幕" };
+const VIEW_LABELS = { deckbrowser: "main screen", overview: "deck screen", stats: "stats screen" };
 
 const PLUGIN_CSS = [
     ".awp-rh-root { box-sizing: border-box; width: 100%; margin: 0 auto 14px; color: var(--fg, #020202); font-size: 12px; line-height: 1.4; }",
@@ -236,16 +237,14 @@ function isZhUi() {
     } catch (err) { return true; }
 }
 function formatDateLabel(date) {
-    if (isZhUi()) return date.getFullYear() + "年" + (date.getMonth() + 1) + "月" + date.getDate() + "日 " + WEEKDAYS_ZH[date.getDay()];
     return WEEKDAYS_EN[date.getDay()] + ", " + MONTHS_EN[date.getMonth()] + " " + date.getDate() + ", " + date.getFullYear();
 }
-function monthLabel(date) { return isZhUi() ? (date.getMonth() + 1) + "月" : MONTHS_EN[date.getMonth()]; }
+function monthLabel(date) { return MONTHS_EN[date.getMonth()]; }
 function monthRangeLabel(start, count) {
     const end = addMonths(start.y, start.m, count - 1);
-    if (isZhUi()) return start.y + "年" + (start.m + 1) + "月 – " + end.y + "年" + (end.m + 1) + "月";
     return MONTHS_EN[start.m] + " " + start.y + " – " + MONTHS_EN[end.m] + " " + end.y;
 }
-function yearLabel(year) { return isZhUi() ? year + "年" : String(year); }
+function yearLabel(year) { return String(year); }
 function quoteSearchValue(value) {
     return "\"" + String(value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
 }
@@ -561,10 +560,8 @@ export default function setup(api) {
         const strong = doc.createElement("b");
         strong.textContent = String(count);
         valueLine.appendChild(strong);
-        const zh = isZhUi();
         let suffix;
-        if (zh) suffix = isDue ? "张卡片到期" : "次复习";
-        else if (isDue) suffix = count === 1 ? "card due" : "cards due";
+        if (isDue) suffix = count === 1 ? "card due" : "cards due";
         else suffix = count === 1 ? "review" : "reviews";
         valueLine.appendChild(doc.createTextNode(" " + suffix));
         tip.appendChild(dateLine);
@@ -609,7 +606,7 @@ export default function setup(api) {
         try {
             if (typeof api.openWindow === "function") { api.openWindow("browse"); return; }
         } catch (err2) {}
-        try { if (typeof api.notify === "function") api.notify("无法打开浏览器窗口（非官方热力图插件）", "error"); } catch (err3) {}
+        try { if (typeof api.notify === "function") api.notify("Cannot open the Browse window (unofficial Review Heatmap plugin)", "error"); } catch (err3) {}
     }
 
     /* ----------------------------------------------------------- data cache */
@@ -1102,21 +1099,21 @@ export default function setup(api) {
     function buildStatsLine(summary, colors, thresholds) {
         const row = doc.createElement("div");
         row.className = "awp-rh-stats";
-        row.appendChild(makeStat("日均复习", String(summary.avg), "张", avgShade(summary.avg, thresholds), colors, "活跃日平均复习卡片数"));
-        row.appendChild(makeStat("学习天数", summary.pct + "%", "", percentShade(summary.pct), colors, "有复习记录的天数占复习历史总天数的百分比"));
-        row.appendChild(makeStat("最长连续", String(summary.longest), "天", streakShade(summary.longest), colors, "最长连续复习天数（所有复习类型都计入）"));
-        row.appendChild(makeStat("当前连续", String(summary.current), "天", streakShade(summary.current), colors, "当前连续复习天数（今天或昨天有复习时计入）"));
-        row.appendChild(makeStat("总复习", String(summary.total), "次", null, colors, "当前统计范围内的复习总次数"));
+        row.appendChild(makeStat("Daily average", String(summary.avg), "cards", avgShade(summary.avg, thresholds), colors, "Average reviews per active day"));
+        row.appendChild(makeStat("Days learned", summary.pct + "%", "", percentShade(summary.pct), colors, "Percentage of days with review activity across the review history"));
+        row.appendChild(makeStat("Longest streak", String(summary.longest), "days", streakShade(summary.longest), colors, "Longest consecutive streak of review activity (all review types included)"));
+        row.appendChild(makeStat("Current streak", String(summary.current), "days", streakShade(summary.current), colors, "Current review streak (counts if there is activity today or yesterday)"));
+        row.appendChild(makeStat("Total reviews", String(summary.total), "reviews", null, colors, "Total reviews in the current stats scope"));
         return row;
     }
 
     function buildLegend(colors, emptyColor, forecastColors) {
         const legend = doc.createElement("span");
         legend.className = "awp-rh-legend";
-        legend.title = "颜色越深表示当日复习越多；灰色表示未来到期卡片。档位按活跃日平均复习数动态计算";
+        legend.title = "Darker colors mean more reviews that day; grey cells show future due cards. Levels are scaled to the active-day average.";
         const less = doc.createElement("span");
         less.className = "awp-rh-legend-label";
-        less.textContent = "少";
+        less.textContent = "Less";
         legend.appendChild(less);
         const swatchColors = [emptyColor, colors[2], colors[4], colors[6], colors[8], colors[9]];
         for (let i = 0; i < swatchColors.length; i++) {
@@ -1127,11 +1124,11 @@ export default function setup(api) {
         }
         const more = doc.createElement("span");
         more.className = "awp-rh-legend-label";
-        more.textContent = "多";
+        more.textContent = "More";
         legend.appendChild(more);
         const dueLabel = doc.createElement("span");
         dueLabel.className = "awp-rh-legend-label";
-        dueLabel.textContent = "到期";
+        dueLabel.textContent = "Due";
         legend.appendChild(dueLabel);
         const dueSw = doc.createElement("span");
         dueSw.className = "awp-rh-swatch awp-rh-swatch--forecast";
@@ -1226,7 +1223,7 @@ export default function setup(api) {
             "class": "awp-rh-svg",
             "viewBox": "0 0 " + viewW + " " + viewH,
             "role": "img",
-            "aria-label": "复习热力图：" + yearLabel(year) + "；悬停查看每日次数，点击日期打开浏览器查看当天复习",
+            "aria-label": "Review heatmap: " + yearLabel(year) + "; hover for daily counts, click a day to open its reviews in Browse",
         });
         svg.style.maxWidth = viewW + "px";
         appendWeekdayLabels(svg, top, firstDay);
@@ -1305,7 +1302,7 @@ export default function setup(api) {
         const viewW = lastEnd + GRID.right;
         const viewH = top + 6 * GRID.step + GRID.cell + GRID.monthLabelH + GRID.bottom;
         svg.setAttribute("viewBox", "0 0 " + viewW + " " + viewH);
-        svg.setAttribute("aria-label", "复习热力图：" + monthRangeLabel(startMonth, 9) + "；悬停查看每日次数，点击日期打开浏览器查看当天复习");
+        svg.setAttribute("aria-label", "Review heatmap: " + monthRangeLabel(startMonth, 9) + "; hover for daily counts, click a day to open its reviews in Browse");
         svg.style.maxWidth = viewW + "px";
         attachSvgEvents(svg, mount);
         return { svg: svg, viewW: viewW };
@@ -1339,9 +1336,9 @@ export default function setup(api) {
             });
             return b;
         }
-        controls.appendChild(button("nav-prev", "上一页", "◀", "上一页（Shift 点击跳到最早）", !availability.canPrev));
-        controls.appendChild(button("nav-home", "回到今天", "●", "回到今天（Shift 点击切换显示模式）", false));
-        controls.appendChild(button("nav-next", "下一页", "▶", "下一页（Shift 点击跳到最晚）", !availability.canNext));
+        controls.appendChild(button("nav-prev", "Previous", "◀", "Previous page (Shift+click to jump to the earliest)", !availability.canPrev));
+        controls.appendChild(button("nav-home", "Today", "●", "Back to today (Shift+click to switch display mode)", false));
+        controls.appendChild(button("nav-next", "Next", "▶", "Next page (Shift+click to jump to the latest)", !availability.canNext));
         return controls;
     }
 
@@ -1349,14 +1346,14 @@ export default function setup(api) {
         const bar = doc.createElement("div");
         bar.className = "awp-rh-collapsed";
         const text = doc.createElement("span");
-        text.textContent = "复习热力图已隐藏";
-        const showBtn = makeTextButton("显示", function () { updateConfig({ display: { deckbrowser: true } }); });
+        text.textContent = "Review heatmap hidden";
+        const showBtn = makeTextButton("Show", function () { updateConfig({ display: { deckbrowser: true } }); });
         showBtn.setAttribute("data-awp-rh", "show");
-        const settingsBtn = makeTextButton("设置", function (ev) { openSettings(ev.currentTarget); });
+        const settingsBtn = makeTextButton("Settings", function (ev) { openSettings(ev.currentTarget); });
         settingsBtn.setAttribute("data-awp-rh", "open-settings");
         const disclaimer = doc.createElement("span");
         disclaimer.className = "awp-rh-disclaimer";
-        disclaimer.textContent = "非官方自制 · 与官方无关";
+        disclaimer.textContent = "Unofficial web port - not affiliated with Anki";
         bar.appendChild(text);
         bar.appendChild(showBtn);
         bar.appendChild(settingsBtn);
@@ -1417,7 +1414,7 @@ export default function setup(api) {
 
         const panel = doc.createElement("section");
         panel.className = "awp-rh-panel";
-        panel.setAttribute("aria-label", "复习热力图（" + VIEW_LABELS[view] + "，非官方自制）");
+        panel.setAttribute("aria-label", "Review heatmap (" + VIEW_LABELS[view] + ", unofficial web port)");
         panel.setAttribute("data-awp-rh-view", view);
 
         const head = doc.createElement("div");
@@ -1426,11 +1423,11 @@ export default function setup(api) {
         titleRow.className = "awp-rh-title-row";
         const title = doc.createElement("span");
         title.className = "awp-rh-title";
-        title.textContent = "复习热力图";
+        title.textContent = "Review heatmap";
         const badge = doc.createElement("span");
         badge.className = "awp-rh-badge";
-        badge.textContent = "非官方自制";
-        badge.title = "非官方自制网页版复刻，与 Anki 官方及原作者无关";
+        badge.textContent = "Unofficial web port";
+        badge.title = "Unofficial web port - not affiliated with Anki or the original author";
         titleRow.appendChild(title);
         titleRow.appendChild(badge);
         if (caption) {
@@ -1445,7 +1442,7 @@ export default function setup(api) {
         titleRow.appendChild(spacer);
         if (showHeatmap) titleRow.appendChild(buildControls(mount, availability));
         if (!showHeatmap && showStats) {
-            const showBtn = makeTextButton("显示热力图", function () {
+            const showBtn = makeTextButton("Show heatmap", function () {
                 const patch = { display: {} };
                 patch.display[view] = true;
                 updateConfig(patch);
@@ -1457,8 +1454,8 @@ export default function setup(api) {
         gear.type = "button";
         gear.className = "awp-rh-icon-btn awp-rh-gear";
         gear.setAttribute("data-awp-rh", "open-settings");
-        gear.setAttribute("aria-label", "热力图设置");
-        gear.title = "选项（Shift 点击切换配色主题）";
+        gear.setAttribute("aria-label", "Heatmap settings");
+        gear.title = "Options (Shift+click to cycle color themes)";
         gear.textContent = "⚙";
         gear.addEventListener("click", function (ev) {
             ev.preventDefault();
@@ -1477,8 +1474,8 @@ export default function setup(api) {
         heart.type = "button";
         heart.className = "awp-rh-icon-btn awp-rh-heart";
         heart.setAttribute("data-awp-rh", "contrib");
-        heart.setAttribute("aria-label", "支持与贡献");
-        heart.title = "支持与贡献（Shift 点击打开 Snanki 小游戏）";
+        heart.setAttribute("aria-label", "Support & contributions");
+        heart.title = "Support & contributions (Shift+click to open the Snanki mini-game)";
         heart.textContent = "♥";
         heart.addEventListener("click", function (ev) {
             ev.preventDefault();
@@ -1505,13 +1502,13 @@ export default function setup(api) {
         footer.className = "awp-rh-foot";
         if (showHeatmap && config.legend) footer.appendChild(buildLegend(colors, emptyColor, forecastColors));
         let statusText = "";
-        if ((entry.loading && !entry.loaded) || (!entry.loaded && !entry.loading && !entry.error)) statusText = "正在读取复习记录…";
-        else if (entry.error && !entry.loaded) statusText = "无法读取复习记录，已显示空网格";
-        else if (entry.loaded && summary.total === 0 && data.due.size === 0) statusText = "暂无复习记录";
-        if (!statusText && entry.loaded && entry.graphsFailed) statusText = "到期预测数据暂不可用";
-        if (!statusText && entry.loaded && entry.fallbackReason === "custom-search") statusText = "自定义搜索：历史来自统计接口（SQL 过滤不适用）";
-        else if (!statusText && entry.loaded && (entry.fallbackReason === "sql-error" || entry.fallbackReason === "sql-unavailable" || entry.fallbackReason === "no-deck")) statusText = "只读 SQL 不可用：历史已降级为统计接口（过滤开关不生效）";
-        if (!showHeatmap && showStats) statusText = statusText ? statusText + " · 复习热力图已隐藏，仅显示统计" : "复习热力图已隐藏，仅显示统计";
+        if ((entry.loading && !entry.loaded) || (!entry.loaded && !entry.loading && !entry.error)) statusText = "Loading review history…";
+        else if (entry.error && !entry.loaded) statusText = "Could not read review history; showing an empty grid";
+        else if (entry.loaded && summary.total === 0 && data.due.size === 0) statusText = "No review history yet";
+        if (!statusText && entry.loaded && entry.graphsFailed) statusText = "Due forecast data is temporarily unavailable";
+        if (!statusText && entry.loaded && entry.fallbackReason === "custom-search") statusText = "Custom search: history comes from the stats API (SQL filters not applicable)";
+        else if (!statusText && entry.loaded && (entry.fallbackReason === "sql-error" || entry.fallbackReason === "sql-unavailable" || entry.fallbackReason === "no-deck")) statusText = "Read-only SQL unavailable: history fell back to the stats API (filter switches have no effect)";
+        if (!showHeatmap && showStats) statusText = statusText ? statusText + " · Review heatmap hidden, showing stats only" : "Review heatmap hidden, showing stats only";
         if (statusText) {
             const status = doc.createElement("span");
             status.className = "awp-rh-status";
@@ -1520,7 +1517,7 @@ export default function setup(api) {
         }
         const disclaimer = doc.createElement("span");
         disclaimer.className = "awp-rh-disclaimer";
-        disclaimer.textContent = "非官方自制 · 与官方无关";
+        disclaimer.textContent = "Unofficial web port - not affiliated with Anki";
         footer.appendChild(disclaimer);
         panel.appendChild(footer);
 
@@ -1863,19 +1860,19 @@ export default function setup(api) {
         dialog.className = "awp-rh-modal";
         dialog.setAttribute("role", "dialog");
         dialog.setAttribute("aria-modal", "true");
-        dialog.setAttribute("aria-label", "复习热力图设置");
+        dialog.setAttribute("aria-label", "Review heatmap settings");
         dialog.tabIndex = -1;
 
         const head = doc.createElement("div");
         head.className = "awp-rh-modal-head";
         const title = doc.createElement("div");
         title.className = "awp-rh-modal-title";
-        title.textContent = "复习热力图设置";
+        title.textContent = "Review heatmap settings";
         const closeBtn = doc.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "awp-rh-icon-btn awp-rh-modal-close";
-        closeBtn.setAttribute("aria-label", "关闭设置");
-        closeBtn.title = "关闭";
+        closeBtn.setAttribute("aria-label", "Close settings");
+        closeBtn.title = "Close";
         closeBtn.textContent = "✕";
         closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); try { closeSettings(); } catch (err) {} });
         head.appendChild(title);
@@ -1885,83 +1882,83 @@ export default function setup(api) {
         const controls = {};
 
         /* --- appearance --- */
-        const gAppearance = createGroup("热力图外观");
+        const gAppearance = createGroup("Heatmap appearance");
         const paletteOptions = THEME_ORDER.map(function (key) { return { value: key, label: THEMES[key].label }; });
         controls.palette = makeSelect(paletteOptions, config.palette, function (value) { updateConfig({ palette: value }); });
-        gAppearance.appendChild(createField("配色风格", controls.palette, "原版五种主题配色；明暗主题自动切换对应色阶"));
+        gAppearance.appendChild(createField("Color scheme", controls.palette, "The original five theme palettes; light and dark themes switch shades automatically"));
         const modeOptions = [{ value: "year", label: RANGE_LABELS.year }, { value: "months", label: RANGE_LABELS.months }];
         controls.mode = makeSelect(modeOptions, config.mode, function (value) { updateConfig({ mode: value }); });
-        gAppearance.appendChild(createField("日历模式", controls.mode, "年历概览按日历年显示；连续时间线一次显示 9 个月"));
-        const dayOptions = [{ value: 1, label: "周一（默认，同原版）" }, { value: 0, label: "周日" }];
+        gAppearance.appendChild(createField("Calendar mode", controls.mode, "Yearly Overview follows the calendar year; Continuous Timeline shows 9 months at once"));
+        const dayOptions = [{ value: 1, label: "Monday (default, as original)" }, { value: 0, label: "Sunday" }];
         controls.firstDay = makeSelect(dayOptions, config.firstDay, function (value) { updateConfig({ firstDay: Number(value) }); });
-        gAppearance.appendChild(createField("起始星期", controls.firstDay, "每一周从哪一天开始"));
+        gAppearance.appendChild(createField("First day of week", controls.firstDay, "Which weekday starts each week"));
         controls.legend = makeCheckbox(config.legend, function (checked) { updateConfig({ legend: checked }); });
-        gAppearance.appendChild(createField("显示颜色图例", controls.legend, "在面板底部显示少→多与到期色阶"));
+        gAppearance.appendChild(createField("Show color legend", controls.legend, "Show the Less-to-More and Due scales at the bottom of the panel"));
         dialog.appendChild(gAppearance);
 
         /* --- visibility --- */
-        const gVisibility = createGroup("热力图可见性");
+        const gVisibility = createGroup("Heatmap visibility");
         controls.deckbrowser = makeCheckbox(config.display.deckbrowser, function (checked) { updateConfig({ display: { deckbrowser: checked } }); });
-        gVisibility.appendChild(createField("主屏幕", controls.deckbrowser, "启动后看到的牌组浏览页"));
+        gVisibility.appendChild(createField("Main screen", controls.deckbrowser, "The deck browser shown after startup"));
         controls.overview = makeCheckbox(config.display.overview, function (checked) { updateConfig({ display: { overview: checked } }); });
-        gVisibility.appendChild(createField("牌组屏幕", controls.overview, "点击牌组后进入的概览页（仅当前牌组）"));
+        gVisibility.appendChild(createField("Deck screen", controls.overview, "The overview shown after clicking a deck (current deck only)"));
         controls.stats = makeCheckbox(config.display.stats, function (checked) { updateConfig({ display: { stats: checked } }); });
-        gVisibility.appendChild(createField("统计屏幕", controls.stats, "统计窗口顶部（遵循统计窗口的作用域与时间范围）"));
+        gVisibility.appendChild(createField("Stats screen", controls.stats, "Top of the stats window (follows the stats scope and time range)"));
         dialog.appendChild(gVisibility);
 
         /* --- streak visibility --- */
-        const gStreak = createGroup("连续天数可见性");
+        const gStreak = createGroup("Streak visibility");
         controls.statsvis = makeCheckbox(config.statsvis, function (checked) { updateConfig({ statsvis: checked }); });
-        gStreak.appendChild(createField("禁用热力图时仍显示连续天数与统计", controls.statsvis, "覆盖上面的可见性设置，仅显示日均/学习天数/连续天数统计条"));
+        gStreak.appendChild(createField("Show streaks and stats even when the heatmap is disabled", controls.statsvis, "Overrides the visibility options above; shows only the daily average / days learned / streak stats bar"));
         dialog.appendChild(gStreak);
 
         /* --- history & forecast --- */
-        const gHistory = createGroup("历史与预测");
+        const gHistory = createGroup("History & forecast");
         controls.limhist = makeNumber(config.limhist, 0, 100000, function (value) { updateConfig({ limhist: value }); });
-        gHistory.appendChild(createField("历史限制（天）", controls.limhist, "限制过去的历史天数；0 = 不限"));
+        gHistory.appendChild(createField("History limit (days)", controls.limhist, "Limit how many past days are included; 0 = unlimited"));
         controls.limfcst = makeNumber(config.limfcst, 0, FORECAST_LIMIT_MAX, function (value) { updateConfig({ limfcst: value }); });
-        gHistory.appendChild(createField("预测限制（天）", controls.limfcst, "限制未来到期预测显示的天数；0 = 不限"));
+        gHistory.appendChild(createField("Forecast limit (days)", controls.limfcst, "Limit how many future due days are shown; 0 = unlimited"));
         controls.ignoreBefore = makeDateInput(config.ignoreBefore, function (value) { updateConfig({ ignoreBefore: value }); });
         const dateWrap = doc.createElement("span");
         dateWrap.className = "awp-rh-field-control";
         dateWrap.appendChild(controls.ignoreBefore);
-        const clearDateBtn = makeTextButton("清除", function () { controls.ignoreBefore.value = ""; updateConfig({ ignoreBefore: "" }); });
+        const clearDateBtn = makeTextButton("Clear", function () { controls.ignoreBefore.value = ""; updateConfig({ ignoreBefore: "" }); });
         dateWrap.appendChild(clearDateBtn);
         const dateRow = doc.createElement("label");
         dateRow.className = "awp-rh-field";
         const dateLabWrap = doc.createElement("span");
         const dateLab = doc.createElement("span");
         dateLab.className = "awp-rh-field-label";
-        dateLab.textContent = "忽略此日期之前的数据";
+        dateLab.textContent = "Ignore data before this date";
         const dateHint = doc.createElement("span");
         dateHint.className = "awp-rh-field-hint";
-        dateHint.textContent = "用于排除仍不熟悉 Anki 时的早期记录；留空 = 不忽略";
+        dateHint.textContent = "Exclude early records from when you were still learning Anki; empty = do not ignore";
         dateLabWrap.appendChild(dateLab);
         dateLabWrap.appendChild(dateHint);
         dateRow.appendChild(dateLabWrap);
         dateRow.appendChild(dateWrap);
         gHistory.appendChild(dateRow);
-        gHistory.appendChild(makeSubnote("历史/预测限制与忽略日期仅作用于主屏幕与牌组屏幕；统计屏幕遵循统计窗口自身的牌组/时间范围选择。"));
+        gHistory.appendChild(makeSubnote("History/forecast limits and ignore-before date apply only to the main and deck screens; the stats screen follows the stats window's own deck/time range."));
         dialog.appendChild(gHistory);
 
         /* --- history filters (read-only SQL) --- */
-        const gFilters = createGroup("历史过滤（只读 SQL）");
+        const gFilters = createGroup("History filters (read-only SQL)");
         controls.limcdel = makeCheckbox(config.limcdel, function (checked) { updateConfig({ limcdel: checked }); });
-        gFilters.appendChild(createField("从历史中排除已删除的卡片", controls.limcdel, "只读 SQL：cid IN (SELECT id FROM cards)；SQL 不可用时降级且不生效"));
+        gFilters.appendChild(createField("Exclude deleted cards from history", controls.limcdel, "Read-only SQL: cid IN (SELECT id FROM cards); falls back with no effect when SQL is unavailable"));
         controls.limresched = makeCheckbox(config.limresched, function (checked) { updateConfig({ limresched: checked }); });
-        gFilters.appendChild(createField("从历史中排除手动改期记录", controls.limresched, "只读 SQL：ease >= 1（原版默认开启）"));
-        gFilters.appendChild(makeSubnote("这两个原版过滤选项通过只读 AnkidroidService.RunDbCommand（仅 SELECT）按原版 revlog SQL 语义应用；当核心不支持 SQL 或查询失败时，历史自动回退到 StatsService.Graphs 并在面板底部提示降级，此时过滤开关不会生效。"));
+        gFilters.appendChild(createField("Exclude manual reschedules from history", controls.limresched, "Read-only SQL: ease >= 1 (enabled by default in the original)"));
+        gFilters.appendChild(makeSubnote("These two original filters use read-only AnkidroidService.RunDbCommand (SELECT only) with the original revlog SQL semantics; when the core lacks SQL support or the query fails, history falls back to StatsService.Graphs and the panel shows a downgrade notice, in which case the filter switches have no effect."));
         dialog.appendChild(gFilters);
 
         /* --- excluded decks --- */
-        const gDecks = createGroup("从主热力图排除牌组");
+        const gDecks = createGroup("Exclude decks from the main heatmap");
         const deckListEl = doc.createElement("div");
         deckListEl.className = "awp-rh-deck-list";
         const deckRowEl = doc.createElement("div");
         deckRowEl.className = "awp-rh-deck-row";
         gDecks.appendChild(deckListEl);
         gDecks.appendChild(deckRowEl);
-        gDecks.appendChild(makeSubnote("被排除的牌组（含子牌组）不计入主屏幕热力图与统计；单独进入牌组屏幕时该牌组的热力图仍有效。"));
+        gDecks.appendChild(makeSubnote("Excluded decks (including child decks) are left out of the main-screen heatmap and stats; a deck's own heatmap still works when opened on the deck screen."));
         dialog.appendChild(gDecks);
 
         function renderDeckExclusions() {
@@ -1970,7 +1967,7 @@ export default function setup(api) {
             if (excluded.length === 0) {
                 const empty = doc.createElement("span");
                 empty.className = "awp-rh-deck-empty";
-                empty.textContent = "（未排除任何牌组）";
+                empty.textContent = "(no decks excluded)";
                 deckListEl.appendChild(empty);
             } else {
                 for (let i = 0; i < excluded.length; i++) {
@@ -1981,8 +1978,8 @@ export default function setup(api) {
                         text.textContent = name;
                         const rm = doc.createElement("button");
                         rm.type = "button";
-                        rm.setAttribute("aria-label", "移除排除牌组 " + name);
-                        rm.title = "移除";
+                        rm.setAttribute("aria-label", "Remove excluded deck " + name);
+                        rm.title = "Remove";
                         rm.textContent = "✕";
                         rm.addEventListener("click", function (ev) {
                             ev.preventDefault();
@@ -2000,7 +1997,7 @@ export default function setup(api) {
                 const available = deckTreeCache.names.filter(function (n) { return excluded.indexOf(n) < 0; });
                 if (available.length > 0) {
                     const select = makeSelect(available.map(function (n) { return { value: n, label: n }; }), available[0], function () {}, "awp-rh-deck-select");
-                    const addBtn = makeTextButton("添加排除", function () {
+                    const addBtn = makeTextButton("Add exclusion", function () {
                         const name = select.value;
                         if (name) updateConfig({ excludedDecks: config.excludedDecks.concat([name]) });
                     });
@@ -2009,48 +2006,48 @@ export default function setup(api) {
                 } else {
                     const all = doc.createElement("span");
                     all.className = "awp-rh-deck-empty";
-                    all.textContent = "已排除全部牌组";
+                    all.textContent = "All decks are excluded";
                     deckRowEl.appendChild(all);
                 }
             } else {
                 const manual = doc.createElement("input");
                 manual.type = "text";
                 manual.className = "awp-rh-select awp-rh-deck-select";
-                manual.placeholder = "输入牌组名称";
-                manual.setAttribute("aria-label", "牌组名称");
-                const addBtn = makeTextButton("添加排除", function () {
+                manual.placeholder = "Enter deck name";
+                manual.setAttribute("aria-label", "Deck name");
+                const addBtn = makeTextButton("Add exclusion", function () {
                     const name = manual.value.trim();
                     if (name) updateConfig({ excludedDecks: config.excludedDecks.concat([name]) });
                 });
                 deckRowEl.appendChild(manual);
                 deckRowEl.appendChild(addBtn);
                 if (deckTreeCache.failed || !deckTreeCache.loading) {
-                    const retry = makeTextButton("读取牌组列表", function () { loadDeckTree(true, function () { renderDeckExclusions(); }); });
+                    const retry = makeTextButton("Load deck list", function () { loadDeckTree(true, function () { renderDeckExclusions(); }); });
                     deckRowEl.appendChild(retry);
                 }
                 const hint = doc.createElement("span");
                 hint.className = "awp-rh-deck-empty";
-                hint.textContent = deckTreeCache.loading ? "正在读取牌组列表…" : "未能读取牌组列表，可手动输入牌组名称（子牌组需一并添加）";
+                hint.textContent = deckTreeCache.loading ? "Loading deck list…" : "Could not load the deck list; enter a deck name manually (add child decks separately)";
                 deckRowEl.appendChild(hint);
             }
         }
         modalSync = renderDeckExclusions;
 
         /* --- about & limitations --- */
-        const gAbout = createGroup("说明与限制");
+        const gAbout = createGroup("About & limitations");
         const limits = doc.createElement("div");
         limits.className = "awp-rh-limits";
         const intro = doc.createElement("div");
-        intro.textContent = "非官方自制网页版复刻，与 Anki 官方及原桌面插件作者（Glutanimate）无关，未获其认可或授权。";
+        intro.textContent = "Unofficial web port, not affiliated with Anki or the original desktop add-on author (Glutanimate), and not endorsed or authorized by them.";
         const ul = doc.createElement("ul");
         const notes = [
-            "复习历史优先通过只读 SQL（AnkidroidService.RunDbCommand，仅 SELECT）按原版 revlog SQL 语义读取每日复习数；核心不支持 SQL 或查询失败时自动降级为 StatsService.Graphs，并在面板底部提示。",
-            "预测格（灰色色阶）来自 StatsService.Graphs 的 futureDue，表示未来每天到期的卡片数量；可显示的未来范围取决于核心返回的 futureDue 数据。",
-            "历史限制、预测限制与忽略日期按原版语义作用于主屏幕与牌组屏幕；统计屏幕遵循统计窗口自身的牌组/时间范围选择。",
-            "排除已删除卡片（cid IN (SELECT id FROM cards)）与排除手动改期记录（ease >= 1）在 SQL 可用时生效；排除牌组同时作用于搜索语句与 SQL 牌组过滤（含子牌组）。",
-            "点击复习日打开浏览器查询 prop:rated=0/-N；点击预测日查询 prop:due=N。宿主已支持合并已打开 Browse 窗口的参数并刷新搜索（含真实弹窗的消息通道）。",
-            "心形按钮打开「支持与贡献」链接（仅用户点击时 window.open 打开外部页面，不自动联网）；Shift+点击心形按钮或贡献面板内按钮可打开 Snanki 小游戏（带生命/分数/最高分与每日重置）。",
-            "热力图可显示在牌组浏览页、牌组概览页与统计窗口；所有功能只读，不修改牌组或复习记录（Snanki 最高分/生命保存在同一插件设置对象中）。",
+            "Review history is read through read-only SQL (AnkidroidService.RunDbCommand, SELECT only) with the original revlog SQL semantics; when the core lacks SQL support or the query fails, history falls back to StatsService.Graphs and the panel shows a notice.",
+            "Forecast cells (grey scale) come from futureDue in StatsService.Graphs and show how many cards are due each future day; the visible future range depends on the futureDue data returned by the core.",
+            "History limit, forecast limit and ignore-before date apply to the main and deck screens as in the original; the stats screen follows the stats window's own deck/time range.",
+            "Excluding deleted cards (cid IN (SELECT id FROM cards)) and manual reschedules (ease >= 1) apply when SQL is available; excluded decks filter both the search query and the SQL deck filter (including child decks).",
+            "Clicking a review day opens Browse with prop:rated=0/-N; clicking a forecast day uses prop:due=N. The host merges params into an already-open Browse window and refreshes its search (including popup message forwarding).",
+            "The heart button opens Support & contributions links (external pages are opened with window.open only when you click, never automatically); Shift+click the heart or use the button in the contributions panel to open the Snanki mini-game (lives, score, best score and daily reset).",
+            "The heatmap can appear on the deck browser, deck overview and stats window; everything is read-only and never modifies decks or review logs (Snanki best score/lives are stored inside the same plugin settings object).",
         ];
         for (let i = 0; i < notes.length; i++) {
             const li = doc.createElement("li");
@@ -2083,7 +2080,7 @@ export default function setup(api) {
 
         const actions = doc.createElement("div");
         actions.className = "awp-rh-modal-actions";
-        const resetBtn = makeTextButton("恢复默认", function () {
+        const resetBtn = makeTextButton("Restore defaults", function () {
             const keepSnanki = config.snanki;
             config = normalizeConfig(null);
             config.snanki = { highscore: keepSnanki.highscore, lives: keepSnanki.lives, lastplayed: keepSnanki.lastplayed };
@@ -2094,8 +2091,8 @@ export default function setup(api) {
             reconcileMounts();
             renderAllMounts();
         });
-        const contribBtn = makeTextButton("支持与贡献…", function (ev) { openContribDialog(ev && ev.currentTarget ? ev.currentTarget : null); });
-        const doneBtn = makeTextButton("关闭", function () { closeSettings(); }, "awp-rh-primary");
+        const contribBtn = makeTextButton("Support & contributions…", function (ev) { openContribDialog(ev && ev.currentTarget ? ev.currentTarget : null); });
+        const doneBtn = makeTextButton("Close", function () { closeSettings(); }, "awp-rh-primary");
         const actionsLeft = doc.createElement("span");
         actionsLeft.className = "awp-rh-actions-left";
         actionsLeft.appendChild(resetBtn);
@@ -2107,9 +2104,9 @@ export default function setup(api) {
         const foot = doc.createElement("div");
         foot.className = "awp-rh-modal-foot";
         const f1 = doc.createElement("span");
-        f1.textContent = "非官方自制 · 与官方无关";
+        f1.textContent = "Unofficial web port - not affiliated with Anki";
         const f2 = doc.createElement("span");
-        f2.textContent = "网页版复刻原型：Review Heatmap（原桌面插件作者 Glutanimate）；本插件与原作者无关";
+        f2.textContent = "Web port of the original Review Heatmap add-on (author: Glutanimate); this plugin is not affiliated with the original author";
         foot.appendChild(f1);
         foot.appendChild(f2);
         dialog.appendChild(foot);
@@ -2163,19 +2160,19 @@ export default function setup(api) {
         dialog.className = "awp-rh-modal awp-rh-contrib-modal";
         dialog.setAttribute("role", "dialog");
         dialog.setAttribute("aria-modal", "true");
-        dialog.setAttribute("aria-label", "支持与贡献");
+        dialog.setAttribute("aria-label", "Support & contributions");
         dialog.tabIndex = -1;
 
         const head = doc.createElement("div");
         head.className = "awp-rh-modal-head";
         const title = doc.createElement("div");
         title.className = "awp-rh-modal-title";
-        title.textContent = "支持与贡献 · Review Heatmap";
+        title.textContent = "Support & contributions · Review Heatmap";
         const closeBtn = doc.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "awp-rh-icon-btn awp-rh-modal-close";
-        closeBtn.setAttribute("aria-label", "关闭贡献与支持");
-        closeBtn.title = "关闭";
+        closeBtn.setAttribute("aria-label", "Close contributions & support");
+        closeBtn.title = "Close";
         closeBtn.textContent = "✕";
         closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); try { closeSettings(); } catch (err) {} });
         head.appendChild(title);
@@ -2189,22 +2186,22 @@ export default function setup(api) {
             return p;
         }
 
-        dialog.appendChild(note("原桌面插件 Review Heatmap 由 Aristotelis P.（Glutanimate）于 2016–2022 年开发。这个网页版是用户自制的非官方复刻，与原作者及 Anki 官方无关，也未获其认可或授权。如果你喜欢原插件的创意，可以通过下面的链接支持原作者。"));
-        dialog.appendChild(note("以下链接只会在你点击时由浏览器打开新标签页（window.open），本插件不会自动联网，也不会在后台请求任何外部资源。"));
+        dialog.appendChild(note("The original desktop add-on Review Heatmap was developed by Aristotelis P. (Glutanimate) from 2016 to 2022. This web version is a user-made unofficial port, not affiliated with, endorsed by, or authorized by the original author or Anki. If you enjoy the original add-on's ideas, you can support the original author through the links below."));
+        dialog.appendChild(note("The links below only open a new browser tab when you click them (window.open); this plugin never accesses the network automatically or requests external resources in the background."));
 
         const linkGrid = doc.createElement("div");
         linkGrid.className = "awp-rh-link-grid";
         const links = [
-            { label: "原插件页面（AnkiWeb）", url: LINKS.description, key: "description" },
-            { label: "给原插件评分", url: LINKS.rate, key: "rate" },
-            { label: "Patreon 支持原作者", url: LINKS.patreon, key: "patreon" },
-            { label: "成为 Patreon 赞助者", url: LINKS.bepatron, key: "bepatron" },
-            { label: "Ko-fi 请原作者喝咖啡", url: LINKS.coffee, key: "coffee" },
-            { label: "原作者的 Twitter", url: LINKS.twitter, key: "twitter" },
-            { label: "原作者的 YouTube", url: LINKS.youtube, key: "youtube" },
-            { label: "帮助文档 Wiki", url: LINKS.help, key: "help" },
-            { label: "更新日志", url: LINKS.changelog, key: "changelog" },
-            { label: "原项目源码仓库", url: LINKS.repo, key: "repo" },
+            { label: "Original add-on page (AnkiWeb)", url: LINKS.description, key: "description" },
+            { label: "Rate the original add-on", url: LINKS.rate, key: "rate" },
+            { label: "Support the original author on Patreon", url: LINKS.patreon, key: "patreon" },
+            { label: "Become a Patreon patron", url: LINKS.bepatron, key: "bepatron" },
+            { label: "Buy the original author a coffee on Ko-fi", url: LINKS.coffee, key: "coffee" },
+            { label: "Original author on Twitter", url: LINKS.twitter, key: "twitter" },
+            { label: "Original author on YouTube", url: LINKS.youtube, key: "youtube" },
+            { label: "Help docs (Wiki)", url: LINKS.help, key: "help" },
+            { label: "Changelog", url: LINKS.changelog, key: "changelog" },
+            { label: "Original source repository", url: LINKS.repo, key: "repo" },
         ];
         for (let i = 0; i < links.length; i++) linkGrid.appendChild(makeLinkButton(links[i].label, links[i].url, links[i].key));
         dialog.appendChild(linkGrid);
@@ -2213,12 +2210,12 @@ export default function setup(api) {
         const secret = doc.createElement("div");
         secret.className = "awp-rh-contrib-secret";
         const secretTitle = doc.createElement("div");
-        secretTitle.textContent = "隐藏小游戏 Snanki：原版入口为 Shift+点击热力图右下角的心形按钮（今日需完成一定复习量）。";
+        secretTitle.textContent = "Secret mini-game Snanki: in the original, Shift+click the heart button at the bottom right of the heatmap (requires some reviews done today).";
         const secretGoal = doc.createElement("div");
         secretGoal.textContent = info.doneToday < info.goal
-            ? "今日已完成 " + info.doneToday + " 张，原版目标为至少 " + info.goal + " 张（这里仍可直接试玩）。"
-            : "今日已完成 " + info.doneToday + " 张（原版目标 " + info.goal + " 张），可以开始游戏。";
-        const secretBtn = makeTextButton("打开 Snanki 小游戏", function () { closeSettings(); openSnanki(trigger || null); });
+            ? "Reviews done today: " + info.doneToday + " (original goal: at least " + info.goal + " cards; you can still play here)."
+            : "Reviews done today: " + info.doneToday + " (original goal: " + info.goal + " cards); ready to play.";
+        const secretBtn = makeTextButton("Open the Snanki mini-game", function () { closeSettings(); openSnanki(trigger || null); });
         secretBtn.setAttribute("data-awp-rh", "open-snanki");
         secret.appendChild(secretTitle);
         secret.appendChild(secretGoal);
@@ -2227,13 +2224,13 @@ export default function setup(api) {
 
         const credits = doc.createElement("div");
         credits.className = "awp-rh-limits";
-        credits.textContent = "原作者：Aristotelis P. (Glutanimate)；原版使用 d3.js（Mike Bostock，BSD）与 cal-heatmap（Wan Qi Chen，MIT）。本网页版为独立重写，未包含上述第三方库代码。原版附加条款/许可归原作者所有。";
+        credits.textContent = "Original author: Aristotelis P. (Glutanimate); the original used d3.js (Mike Bostock, BSD) and cal-heatmap (Wan Qi Chen, MIT). This web port is an independent rewrite and does not include those third-party libraries. Original additional terms/license belong to the original author.";
         dialog.appendChild(credits);
 
         const actions = doc.createElement("div");
         actions.className = "awp-rh-modal-actions";
         const ghost = doc.createElement("span");
-        const doneBtn = makeTextButton("关闭", function () { closeSettings(); }, "awp-rh-primary");
+        const doneBtn = makeTextButton("Close", function () { closeSettings(); }, "awp-rh-primary");
         actions.appendChild(ghost);
         actions.appendChild(doneBtn);
         dialog.appendChild(actions);
@@ -2241,9 +2238,9 @@ export default function setup(api) {
         const foot = doc.createElement("div");
         foot.className = "awp-rh-modal-foot";
         const f1 = doc.createElement("span");
-        f1.textContent = "非官方自制 · 与官方无关";
+        f1.textContent = "Unofficial web port - not affiliated with Anki";
         const f2 = doc.createElement("span");
-        f2.textContent = "网页版复刻原型：Review Heatmap（原桌面插件作者 Glutanimate）；本插件与原作者无关";
+        f2.textContent = "Web port of the original Review Heatmap add-on (author: Glutanimate); this plugin is not affiliated with the original author";
         foot.appendChild(f1);
         foot.appendChild(f2);
         dialog.appendChild(foot);
@@ -2503,18 +2500,18 @@ export default function setup(api) {
         box.className = "awp-rh-snanki";
         box.setAttribute("role", "dialog");
         box.setAttribute("aria-modal", "true");
-        box.setAttribute("aria-label", "Snanki 小游戏");
+        box.setAttribute("aria-label", "Snanki mini-game");
         const head = doc.createElement("div");
         head.className = "awp-rh-snanki-head";
         const title = doc.createElement("div");
         title.className = "awp-rh-snanki-title";
-        title.textContent = "Snanki v" + SNANKI.version + "（非官方网页版复刻）";
+        title.textContent = "Snanki v" + SNANKI.version + " (unofficial web port)";
         const closeBtn = doc.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "awp-rh-icon-btn awp-rh-modal-close";
         closeBtn.setAttribute("data-awp-rh", "snanki-close");
-        closeBtn.setAttribute("aria-label", "关闭 Snanki");
-        closeBtn.title = "关闭（Esc）";
+        closeBtn.setAttribute("aria-label", "Close Snanki");
+        closeBtn.title = "Close (Esc)";
         closeBtn.textContent = "✕";
         closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); try { closeSnanki(); } catch (err) {} });
         head.appendChild(title);
@@ -2537,19 +2534,19 @@ export default function setup(api) {
 
         const hint = doc.createElement("div");
         hint.className = "awp-rh-snanki-hint";
-        hint.textContent = "方向键 / WASD 移动 · P 暂停 · 空格 重新开始 · Esc 关闭（原版：Qt 小游戏，作者 Glutanimate）";
+        hint.textContent = "Arrow keys / WASD move · P pause · Space restart · Esc close (original: Qt mini-game by Glutanimate)";
         box.appendChild(hint);
         const goalLine = doc.createElement("div");
         goalLine.className = "awp-rh-snanki-goal";
         if (info.doneToday < info.goal) {
-            goalLine.textContent = "Psst! 你发现了隐藏小游戏：今日已完成 " + info.doneToday + " / 原版目标 " + info.goal + " 张（原版会提示先完成复习；这里仍可直接试玩）。";
+            goalLine.textContent = "Psst! You found the hidden mini-game: reviews done today " + info.doneToday + " / original goal " + info.goal + " (the original asks you to review first; you can still play here).";
         } else {
-            goalLine.textContent = "今日复习 " + info.doneToday + " / 目标 " + info.goal + " 张，生命按连续天数重置。";
+            goalLine.textContent = "Reviews today " + info.doneToday + " / goal " + info.goal + ", lives reset based on your streaks.";
         }
         box.appendChild(goalLine);
         const foot = doc.createElement("div");
         foot.className = "awp-rh-snanki-foot";
-        foot.textContent = "非官方自制 · 与官方无关 · 原型作者 Glutanimate";
+        foot.textContent = "Unofficial web port - not affiliated with Anki · original author Glutanimate";
         box.appendChild(foot);
         backdrop.appendChild(box);
 
@@ -2709,6 +2706,10 @@ export default function setup(api) {
     try { doc.addEventListener("change", onDocumentChange, true); } catch (err) {}
     try { doc.addEventListener("keydown", onDocumentKeydown, true); } catch (err) {}
     try { win.addEventListener("scroll", onWindowScroll, true); } catch (err) {}
+
+    if (typeof api.registerSettingsOpener === "function") {
+        try { api.registerSettingsOpener(function () { openSettings(null); }); } catch (err) {}
+    }
 
     loadDeckTree(false);
     reconcileMounts();

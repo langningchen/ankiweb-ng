@@ -24,9 +24,13 @@ test.describe("deck drag-and-drop reparent (desktop Anki parity)", () => {
         const origin = new URL(page.url()).origin;
         await openMenuItem(page, "menubar-tools", "menu-addons");
         await expect(page.getByTestId("dialog-addons")).toBeVisible();
-        await page.getByTestId("plugin-url-input").fill(`${origin}/plugins/enhance-main-window.js`);
-        await expect(page.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
-        await page.getByTestId("plugin-install-url").click();
+        await page.getByTestId("plugin-url-open").click();
+        const urlDialog = page.getByTestId("dialog-plugin-url");
+        await expect(urlDialog).toBeVisible();
+        await urlDialog.getByTestId("plugin-url-input").fill(`${origin}/plugins/enhance-main-window.js`);
+        await expect(urlDialog.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
+        await urlDialog.getByTestId("plugin-install-url").click();
+        await expect(urlDialog).toHaveCount(0, { timeout: 30_000 });
         await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 30_000 });
         await expect(page.locator('[data-testid^="plugin-error-"]')).toHaveCount(0);
         await page.getByTestId("plugin-close").click();
