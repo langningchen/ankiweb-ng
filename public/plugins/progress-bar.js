@@ -9,22 +9,21 @@
  *   - Appearance: bar color, gradient themes (21 presets + custom 3 colors), background/opacity,
  *     inside/outside text colors, inverted progress, border radius, thickness, overall opacity
  *   - Remaining-card include flags and weights, position (top/bottom), hide bar
- *   - Settings entries: bar, gear, right-click, main-window button, Shift+P
+ *   - Settings entries: bar click / right-click and the Tools menu (Options)
  * No external libraries or network requests; settings stay in local browser storage.
  */
 
 export const manifest = {
     name: "Progress Bar",
-    version: "2.2.0",
+    version: "2.3.0",
     author: "Unofficial web port by the Anki Web NG project",
-    description: "Unofficial web port of the desktop add-on Progress Bar for Anki (1708250053). Not affiliated with Anki or the original authors. Shows a progress bar while reviewing, on the deck browser and on the deck overview with V1/V2/V3/V3-All counting modes, done/total, percentage, cards left, estimated time left, gradient themes, native-style approximations, Waiting state, SQL-backed stats, undo/redo rollback and a tabbed settings panel.",
+    description: "Unofficial web port of the desktop add-on Progress Bar for Anki (1708250053). Not affiliated with Anki or the original authors. Review, deck-browser and overview progress bar with V1/V2/V3 counting, time left, themes, native-style approximations, undo/redo and a settings panel.",
 };
 
 const STORAGE_KEY = "ankiweb-ng.plugin.progress-bar";
 const BAR_ATTR = "data-awp";
 const BAR_VALUE = "progress-bar";
 const PANEL_VALUE = "progress-bar-panel";
-const ENTRY_VALUE = "progress-bar-entry";
 const PROGRESS_TYPES = ["type_A", "type_B", "type_V3", "type_V3_all_deck"];
 const STYLE_NAMES = ["", "Fusion", "Windows", "WindowsVista", "macOS"];
 const RPC_MIN_GAP_MS = 500;
@@ -58,6 +57,7 @@ const DEFAULT_CONFIG = {
     backgroundOpacity: 0,
     textColorLight: "#000000",
     textColorDark: "#ffffff",
+    textColor: "#f0f8ff",
     invertTF: false,
     borderRadius: 0,
     thickness: 20,
@@ -226,6 +226,7 @@ function sanitizeConfig(raw) {
     }
     out.textColorLight = normalizeHex(pickFirst(src, ["textColorLight", "text_color_light"]), DEFAULT_CONFIG.textColorLight);
     out.textColorDark = normalizeHex(pickFirst(src, ["textColorDark", "text_color_dark"]), DEFAULT_CONFIG.textColorDark);
+    out.textColor = normalizeHex(pickFirst(src, ["textColor"]), DEFAULT_CONFIG.textColor);
     if (
         typeof src.textColor === "string" &&
         isHexColor(src.textColor) &&
@@ -242,7 +243,7 @@ function sanitizeConfig(raw) {
     out.borderRadius = Math.round(clampNumber(pickFirst(src, ["borderRadius"]), 0, 9, DEFAULT_CONFIG.borderRadius));
     let thicknessRaw = pickFirst(src, ["thickness"]);
     if (thicknessRaw === undefined) thicknessRaw = pickFirst(src, ["maxWidth"]);
-    out.thickness = Math.round(clampNumber(parseNumericString(thicknessRaw), 4, 50, DEFAULT_CONFIG.thickness));
+    out.thickness = Math.round(clampNumber(parseNumericString(thicknessRaw), 0, 50, DEFAULT_CONFIG.thickness));
     out.secMinPerCard = Math.round(clampNumber(pickFirst(src, ["secMinPerCard", "sec_min_per_card"]), 1, 300, DEFAULT_CONFIG.secMinPerCard));
     out.secMaxPerCard = Math.round(clampNumber(pickFirst(src, ["secMaxPerCard", "sec_max_per_card"]), 1, 300, DEFAULT_CONFIG.secMaxPerCard));
     if (out.secMaxPerCard < out.secMinPerCard) out.secMaxPerCard = out.secMinPerCard;
@@ -349,7 +350,7 @@ const STYLE_TEXT = `
     display: block;
     box-sizing: border-box;
     line-height: var(--awp-pb-h, 20px);
-    padding: 0 34px;
+    padding: 0 8px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -365,30 +366,6 @@ const STYLE_TEXT = `
     clip-path: inset(0 0 0 calc(100% - var(--awp-pb-pct, 0%)));
 }
 .awp-pb-root[data-thin="true"] .awp-pb-text { display: none; }
-.awp-pb-gear {
-    position: absolute;
-    right: 4px;
-    top: calc((var(--awp-pb-h, 20px) - 22px) / 2);
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 1px solid var(--border, #c4c4c4);
-    border-radius: 50%;
-    background: var(--canvas-elevated, #ffffff);
-    color: var(--fg, #1f2328);
-    font-size: 14px;
-    line-height: 20px;
-    text-align: center;
-    cursor: pointer;
-    pointer-events: auto;
-    opacity: 0.62;
-    transition: opacity 120ms ease;
-    box-sizing: border-box;
-    appearance: none;
-    -webkit-appearance: none;
-}
-.awp-pb-gear:hover, .awp-pb-gear:focus-visible { opacity: 1; }
-.awp-pb-root[data-hidden="true"] .awp-pb-gear { top: 4px; right: 6px; }
 [data-testid="reviewer"][data-awp-pb="top"] .study-review__stage:not(.is-congrats) {
     padding-top: calc(24px + var(--awp-pb-h, 20px) + 4px);
 }
@@ -399,89 +376,44 @@ const STYLE_TEXT = `
 [data-testid="reviewer"][data-awp-pb="top"] .study-review__mark {
     top: calc(var(--awp-pb-h, 20px) + 2px);
 }
-[data-testid="reviewer"]:has(.awp-pb-root[data-hidden="true"]) .study-review__flag {
-    right: 38px;
+.awp-pb-settings {
+display: flex;
+flex-direction: column;
+gap: 8px;
+min-height: 0;
+font-family: var(--font-ui, system-ui, sans-serif);
+font-size: 12px;
+line-height: 1.4;
+color: var(--fg, #1f2328);
 }
-.awp-pb-main-entry {
-    position: absolute;
-    right: 12px;
-    top: 4px;
-    z-index: 5;
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 10px;
-    box-sizing: border-box;
-    font-family: var(--font-ui, system-ui, sans-serif);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--fg, #1f2328);
-    background: var(--canvas-elevated, #ffffff);
-    border: 1px solid var(--border-subtle, #e4e4e4);
-    border-radius: 999px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    cursor: pointer;
-    white-space: nowrap;
+.awp-pb-body {
+display: flex;
+flex-direction: column;
+gap: 8px;
 }
-.awp-pb-main-entry:hover { border-color: var(--accent, #2f73e5); }
-.awp-pb-panel {
-    position: fixed;
-    z-index: 1300;
-    width: min(380px, calc(100vw - 24px));
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    font-family: var(--font-ui, system-ui, sans-serif);
-    font-size: 12px;
-    line-height: 1.4;
+.awp-pb-disclaimer {
+padding-top: 2px;
+font-size: 10px;
+line-height: 1.4;
+color: var(--fg-subtle, #737373);
+text-align: center;
+user-select: none;
 }
-.awp-pb-panel-head {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
-    background: var(--dialog-bg, #f0f0f0);
-    border-bottom: 1px solid var(--dialog-border, #9d9d9d);
+.awp-pb-section {
+display: flex;
+flex-direction: column;
+gap: 6px;
+padding: 8px 10px 9px;
+border: 1px solid var(--border, #c4c4c4);
+border-radius: 4px;
+background: var(--groupbox-bg, transparent);
 }
-.awp-pb-panel-title { font-weight: 600; font-size: 13px; color: var(--fg, #1f2328); }
-.awp-pb-panel-close {
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--fg, #1f2328);
-    font-size: 13px;
-    line-height: 22px;
-    cursor: pointer;
-}
-.awp-pb-panel-close:hover { background: var(--canvas-dim, rgba(0, 0, 0, 0.08)); }
-.awp-pb-panel-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 10px 12px;
-    background: var(--canvas-elevated, #ffffff);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.awp-pb-panel-body:focus { outline: none; }
-.awp-pb-section { display: flex; flex-direction: column; gap: 6px; }
 .awp-pb-section-title {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--fg, #1f2328);
-    opacity: 0.65;
-    border-bottom: 1px solid var(--border-subtle, #e4e4e4);
-    padding-bottom: 3px;
+font-size: 12px;
+font-weight: 600;
+color: var(--fg, #1f2328);
 }
-.awp-pb-check { display: flex; align-items: center; gap: 6px; color: var(--fg, #1f2328); cursor: pointer; }
-.awp-pb-check input { margin: 0; }
+.awp-pb-check { color: var(--fg, #1f2328); }
 .awp-pb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--fg, #1f2328); }
 .awp-pb-row-label { flex: 0 0 auto; }
 .awp-pb-row input[type="color"] {
@@ -492,24 +424,6 @@ const STYLE_TEXT = `
     border-radius: 4px;
     background: transparent;
     cursor: pointer;
-}
-.awp-pb-row input[type="number"] {
-    width: 64px;
-    padding: 2px 4px;
-    border: 1px solid var(--border, #c4c4c4);
-    border-radius: 4px;
-    background: var(--canvas-inset, #ffffff);
-    color: var(--fg, #1f2328);
-    font: inherit;
-}
-.awp-pb-row select {
-    padding: 2px 4px;
-    border: 1px solid var(--border, #c4c4c4);
-    border-radius: 4px;
-    background: var(--canvas-inset, #ffffff);
-    color: var(--fg, #1f2328);
-    font: inherit;
-    max-width: 210px;
 }
 .awp-pb-range-wrap { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
 .awp-pb-range-wrap input[type="range"] { width: 110px; min-width: 0; accent-color: var(--accent, #2f73e5); }
@@ -527,9 +441,8 @@ const STYLE_TEXT = `
 .awp-pb-seg-btn.is-active { background: var(--accent, #2f73e5); color: #ffffff; }
 .awp-pb-choice-group { display: flex; flex-direction: column; gap: 4px; }
 .awp-pb-choice-title { font-weight: 600; color: var(--fg, #1f2328); }
-.awp-pb-choice { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; color: var(--fg, #1f2328); }
-.awp-pb-choice input { margin: 2px 0 0 0; }
 .awp-pb-choice-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.awp-pb-choice { color: var(--fg, #1f2328); }
 .awp-pb-choice-label { font-size: 12px; }
 .awp-pb-choice-desc { font-size: 10px; opacity: 0.62; line-height: 1.35; }
 .awp-pb-note { margin: 0; font-size: 10.5px; line-height: 1.55; color: var(--fg, #1f2328); opacity: 0.78; }
@@ -546,30 +459,7 @@ const STYLE_TEXT = `
     opacity: 0.88;
 }
 .awp-pb-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.awp-pb-btn {
-    flex: 1 1 auto;
-    min-width: 104px;
-    padding: 5px 8px;
-    border: 1px solid var(--border, #c4c4c4);
-    border-radius: 5px;
-    background: var(--canvas-elevated, #ffffff);
-    color: var(--fg, #1f2328);
-    font: inherit;
-    cursor: pointer;
-}
-.awp-pb-btn:hover { border-color: var(--accent, #2f73e5); }
-.awp-pb-panel-foot {
-    flex: 0 0 auto;
-    padding: 5px 12px 6px;
-    background: var(--dialog-bg, #f0f0f0);
-    border-top: 1px solid var(--border-subtle, #e4e4e4);
-    font-size: 10px;
-    line-height: 1.4;
-    color: var(--fg, #1f2328);
-    opacity: 0.62;
-    text-align: center;
-    user-select: none;
-}
+.awp-pb-btn { flex: 1 1 auto; }
 .awp-pb-root[data-dock="true"] {
     position: relative;
     left: auto;
@@ -636,35 +526,8 @@ const STYLE_TEXT = `
 .awp-pb-root[data-style="macOS"] .awp-pb-fill {
     background: var(--awp-pb-fill-solid, #3399cc) !important;
 }
-.awp-pb-tabs {
-    flex: 0 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    padding: 6px 10px 0;
-    background: var(--dialog-bg, #f0f0f0);
-    border-bottom: 1px solid var(--dialog-border, #9d9d9d);
-}
-.awp-pb-tab {
-    border: 1px solid transparent;
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    padding: 3px 9px;
-    background: transparent;
-    color: var(--fg, #1f2328);
-    font: inherit;
-    font-size: 11px;
-    line-height: 1.4;
-    cursor: pointer;
-    opacity: 0.72;
-}
-.awp-pb-tab.is-active {
-    background: var(--canvas-elevated, #ffffff);
-    border-color: var(--border-subtle, #e4e4e4);
-    opacity: 1;
-    font-weight: 600;
-}
-.awp-pb-tab:hover { opacity: 1; }
+.awp-pb-tabs { flex: 0 0 auto; flex-wrap: wrap; }
+.awp-pb-select { width: auto; max-width: 220px; }
 .awp-pb-tabpanel {
     display: flex;
     flex-direction: column;
@@ -677,6 +540,7 @@ const STYLE_TEXT = `
 }
 .awp-pb-link-btn {
     flex: 1 1 100%;
+    justify-content: flex-start;
     text-align: left;
 }
 .awp-pb-log-status {
@@ -715,8 +579,6 @@ export default function setup(ankiApi) {
     let fillEl = null;
     let textOutsideEl = null;
     let textInsideEl = null;
-    let gearEl = null;
-    let entryEl = null;
     let panelEl = null;
     let panelRefs = null;
     let observer = null;
@@ -822,15 +684,6 @@ export default function setup(ankiApi) {
         return document.querySelector(`[data-testid="reviewer"]`);
     }
 
-    function hasOtherLayerOpen() {
-        return !!(document.querySelector(".ui-dialog-layer") || document.querySelector(".screen-layer") || document.querySelector(".ui-menu") || document.querySelector(".sync-status-layer.is-blocking"));
-    }
-
-    function hasShortcutBlocker() {
-        if (hasOtherLayerOpen()) return true;
-        return !!document.querySelector(".ui-window");
-    }
-
     function isDarkTheme() {
         try {
             return !!document.documentElement && document.documentElement.getAttribute("data-theme") === "dark";
@@ -847,13 +700,6 @@ export default function setup(ankiApi) {
                 /* Ignore host notification failures */
             }
         }
-    }
-
-    function isTypingTarget(target) {
-        if (!target || typeof target !== "object") return false;
-        const tag = target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-        return target.isContentEditable === true;
     }
 
     function createEl(tag, className, text) {
@@ -890,6 +736,16 @@ export default function setup(ankiApi) {
         }
     }
 
+    function openHostSettings() {
+        if (typeof api.openSettings === "function") {
+            try {
+                api.openSettings();
+            } catch (err) {
+                /* ignore */
+            }
+        }
+    }
+
     function ensureRoot() {
         if (rootEl) return rootEl;
         const root = document.createElement("div");
@@ -905,7 +761,7 @@ export default function setup(ankiApi) {
         const track = document.createElement("button");
         track.type = "button";
         track.className = "awp-pb-track";
-        track.title = "Open progress bar settings (Shift+P)";
+        track.title = "Open progress bar settings";
         track.setAttribute("aria-label", "Review progress bar. Click to open progress bar settings.");
         const fill = document.createElement("span");
         fill.className = "awp-pb-fill";
@@ -917,73 +773,28 @@ export default function setup(ankiApi) {
         track.appendChild(fill);
         track.appendChild(textOutside);
         track.appendChild(textInside);
-        const gear = document.createElement("button");
-        gear.type = "button";
-        gear.className = "awp-pb-gear";
-        gear.textContent = "⚙";
-        gear.title = "Progress bar settings (Shift+P)";
-        gear.setAttribute("aria-label", "Progress bar settings");
         track.addEventListener("click", (e) => {
             if (e) {
                 e.preventDefault();
                 e.stopPropagation();
             }
-            openPanel();
-        });
-        gear.addEventListener("click", (e) => {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
-            if (panelEl) closePanel();
-            else openPanel();
+            openHostSettings();
         });
         root.addEventListener("contextmenu", (e) => {
             const target = e.target;
-            if (target && typeof target.closest === "function" && target.closest(".awp-pb-track, .awp-pb-gear")) {
+            if (target && typeof target.closest === "function" && target.closest(".awp-pb-track")) {
                 e.preventDefault();
-                openPanel();
+                openHostSettings();
             }
         });
         root.appendChild(track);
-        root.appendChild(gear);
+
         rootEl = root;
         trackEl = track;
         fillEl = fill;
         textOutsideEl = textOutside;
         textInsideEl = textInside;
-        gearEl = gear;
         return root;
-    }
-
-    function ensureMainEntry() {
-        const toolbar = document.querySelector(`[data-testid="top-toolbar"]`);
-        if (!toolbar) {
-            if (entryEl && entryEl.parentNode) entryEl.parentNode.removeChild(entryEl);
-            return;
-        }
-        if (!entryEl) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "awp-pb-main-entry";
-            btn.setAttribute(BAR_ATTR, ENTRY_VALUE);
-            btn.setAttribute("data-testid", "awp-progress-bar-entry");
-            btn.textContent = "Progress Bar";
-            btn.title = "Progress Bar settings (unofficial web port - not affiliated with Anki)";
-            btn.addEventListener("click", (e) => {
-                if (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
-                if (panelEl) closePanel();
-                else openPanel();
-            });
-            entryEl = btn;
-        }
-        if (entryEl.parentNode !== toolbar) {
-            if (entryEl.parentNode) entryEl.parentNode.removeChild(entryEl);
-            toolbar.appendChild(entryEl);
-        }
     }
 
     function attachRoot(reviewer) {
@@ -2227,7 +2038,7 @@ export default function setup(ankiApi) {
         let insideColor;
         let outsideColor;
         if (styleName !== "") {
-            const styleText = isDarkTheme() ? cfg.textColorDark : cfg.textColorLight;
+            const styleText = cfg.textColor || "#f0f8ff";
             insideColor = styleText;
             outsideColor = styleText;
         } else {
@@ -2263,7 +2074,7 @@ export default function setup(ankiApi) {
                 if (trackEl.__awpAria !== "waiting") {
                     trackEl.__awpAria = "waiting";
                     trackEl.setAttribute("aria-label", "Waiting for progress data. Click to open progress bar settings.");
-                    trackEl.title = "Waiting... (click for progress bar settings, Shift+P)";
+                    trackEl.title = "Waiting... Click to open progress bar settings.";
                 }
             }
             return;
@@ -2296,46 +2107,34 @@ export default function setup(ankiApi) {
             if (trackEl.__awpAria !== aria) {
                 trackEl.__awpAria = aria;
                 trackEl.setAttribute("aria-label", aria);
-                trackEl.title = "Done " + stats.done + " / " + stats.max + ". Click for progress bar settings (Shift+P).";
+                trackEl.title = "Done " + stats.done + " / " + stats.max + ". Click to open progress bar settings.";
             }
         }
     }
-    function openPanel() {
-        if (disposed || panelEl) return;
-
+    function renderSettingsPanel(container, ctx) {
+        if (disposed) return function cleanup() {};
+        if (panelEl) closePanel();
+        const host = container || document.body;
         const panel = document.createElement("div");
-        panel.className = "awp-pb-panel ui-window";
+        panel.className = "awp-pb-settings";
         panel.setAttribute(BAR_ATTR, PANEL_VALUE);
-        panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-modal", "false");
-        panel.setAttribute("aria-label", "Progress Bar settings (unofficial web port)");
-        panel.setAttribute("tabindex", "-1");
+        panel.setAttribute("aria-label", "Progress Bar settings");
 
         const refs = { updaters: [], summary: null, gradInputs: [], themeSelect: null, logStatus: null };
 
-        const head = createEl("div", "awp-pb-panel-head");
-        head.appendChild(createEl("span", "awp-pb-panel-title", "Progress Bar settings"));
-        const closeBtn = createEl("button", "awp-pb-panel-close", "✕");
-        closeBtn.type = "button";
-        closeBtn.setAttribute("aria-label", "Close settings");
-        closeBtn.title = "Close (Esc)";
-        closeBtn.addEventListener("click", () => closePanel());
-        head.appendChild(closeBtn);
-        panel.appendChild(head);
-
         const tabsDef = [
-            ["display", "1 Display"],
-            ["look", "2 Look and Time"],
-            ["calc", "3 Counting"],
+            ["display", "Option1"],
+            ["look", "Option2"],
+            ["calc", "Option3"],
             ["log", "Log"],
             ["links", "Links"],
         ];
-        const tabBar = createEl("div", "awp-pb-tabs");
+        const tabBar = createEl("div", "ui-tabs__list awp-pb-tabs");
         const tabPanels = {};
         const tabButtons = [];
         for (let i = 0; i < tabsDef.length; i += 1) {
             const id = tabsDef[i][0];
-            const btn = createEl("button", "awp-pb-tab", tabsDef[i][1]);
+            const btn = createEl("button", "ui-tab awp-pb-tab", tabsDef[i][1]);
             btn.type = "button";
             btn.setAttribute("role", "tab");
             btn.addEventListener("click", () => showTab(id));
@@ -2344,8 +2143,7 @@ export default function setup(ankiApi) {
         }
         panel.appendChild(tabBar);
 
-        const body = createEl("div", "awp-pb-panel-body");
-        body.setAttribute("tabindex", "-1");
+        const body = createEl("div", "awp-pb-body");
         for (let i = 0; i < tabsDef.length; i += 1) {
             const id = tabsDef[i][0];
             const tp = createEl("div", "awp-pb-tabpanel");
@@ -2357,7 +2155,10 @@ export default function setup(ankiApi) {
             for (let i = 0; i < tabButtons.length; i += 1) {
                 const item = tabButtons[i];
                 const active = item.id === id;
-                if (item.btn.classList) item.btn.classList.toggle("is-active", active);
+                if (item.btn.classList) {
+                    item.btn.classList.toggle("is-selected", active);
+                    item.btn.classList.toggle("is-active", active);
+                }
                 item.btn.setAttribute("aria-selected", active ? "true" : "false");
             }
             for (let i = 0; i < tabsDef.length; i += 1) {
@@ -2383,16 +2184,18 @@ export default function setup(ankiApi) {
         };
 
         const addCheck = (parent, labelText, key) => {
-            const label = createEl("label", "awp-pb-check");
+            const label = createEl("label", "ui-check awp-pb-check");
             const input = document.createElement("input");
             input.type = "checkbox";
+            input.className = "ui-check__input";
             input.checked = !!cfg[key];
             input.addEventListener("change", () => {
                 cfg[key] = input.checked;
                 onConfigChanged();
             });
             label.appendChild(input);
-            label.appendChild(createEl("span", "awp-pb-check-text", labelText));
+            label.appendChild(createEl("span", "ui-check__box"));
+            label.appendChild(createEl("span", "ui-check__text awp-pb-check-text", labelText));
             parent.appendChild(label);
             refs.updaters.push(() => { input.checked = !!cfg[key]; });
             return input;
@@ -2453,6 +2256,7 @@ export default function setup(ankiApi) {
             row.appendChild(createEl("span", "awp-pb-row-label", labelText));
             const input = document.createElement("input");
             input.type = "number";
+            input.className = "ui-input ui-input--sm";
             input.min = String(min);
             input.max = String(max);
             input.step = "1";
@@ -2475,6 +2279,7 @@ export default function setup(ankiApi) {
             const row = createEl("label", "awp-pb-row");
             row.appendChild(createEl("span", "awp-pb-row-label", labelText));
             const select = document.createElement("select");
+            select.className = "ui-input ui-input--sm awp-pb-select";
             for (let i = 0; i < options.length; i += 1) {
                 const opt = document.createElement("option");
                 opt.value = options[i][0];
@@ -2502,9 +2307,10 @@ export default function setup(ankiApi) {
             };
             for (let i = 0; i < options.length; i += 1) {
                 const value = options[i][0];
-                const label = createEl("label", "awp-pb-choice");
+                const label = createEl("label", "ui-check ui-radio awp-pb-choice");
                 const input = document.createElement("input");
                 input.type = "radio";
+                input.className = "ui-check__input";
                 input.name = "awp-pb-" + key;
                 input.value = value;
                 input.addEventListener("change", () => {
@@ -2513,8 +2319,9 @@ export default function setup(ankiApi) {
                     onConfigChanged();
                 });
                 label.appendChild(input);
-                const textWrap = createEl("span", "awp-pb-choice-text");
-                textWrap.appendChild(createEl("span", "awp-pb-choice-label", options[i][1]));
+                label.appendChild(createEl("span", "ui-check__box"));
+                const textWrap = createEl("span", "ui-check__text awp-pb-choice-text");
+                textWrap.appendChild(createEl("span", "ui-check__label awp-pb-choice-label", options[i][1]));
                 if (options[i][2]) textWrap.appendChild(createEl("span", "awp-pb-choice-desc", options[i][2]));
                 label.appendChild(textWrap);
                 group.appendChild(label);
@@ -2530,9 +2337,9 @@ export default function setup(ankiApi) {
             if (refs.themeSelect) refs.themeSelect.value = "custom";
         };
 
-        // Tab 1: display + colors/gradient
-        const secDisplay = addSection("display", "Display and position");
-        addCheck(secDisplay, "Show progress bar (when hidden, use the gear or the main-window button to open settings)", "visible");
+        // Tab 1: show text, text color, bar color and gradient
+        const secDisplay = addSection("display", "Show Text");
+        addCheck(secDisplay, "Show progress bar", "visible");
         const posRow = createEl("div", "awp-pb-row");
         posRow.appendChild(createEl("span", "awp-pb-row-label", "Position"));
         const seg = createEl("div", "awp-pb-seg");
@@ -2564,12 +2371,20 @@ export default function setup(ankiApi) {
         addCheck(secDisplay, "Percent", "showPercent");
         addCheck(secDisplay, "Cards left", "showLeftCards");
         addCheck(secDisplay, "Estimated time left", "showLeftTime");
-        const secColors = addSection("display", "Look: colors and gradient");
+        const secTextColor = addSection("display", "Text Color (Light / Dark)");
+        addColor(secTextColor, "Text color on light background", "textColorLight");
+        addColor(secTextColor, "Text color on dark background", "textColorDark");
+        addNote(secTextColor, "Follows the fill/background brightness; transparent backgrounds follow the page theme.");
+        const secColors = addSection("display", "Bar Color");
         addColor(secColors, "Bar color", "foregroundColor");
-        addCheck(secColors, "Use gradient", "useGradation");
+        addColor(secColors, "Background color", "backgroundColor");
+        addRange(secColors, "Background opacity", "backgroundOpacity", 0, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
+        addRange(secColors, "Overall opacity", "opacity", 30, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
+        const secGrad = addSection("display", "Gradient");
+        addCheck(secGrad, "Use gradient", "useGradation");
         const themeOptions = [["custom", "Custom"]];
         for (let i = 0; i < THEME_NAMES.length; i += 1) themeOptions.push([THEME_NAMES[i], THEME_NAMES[i]]);
-        const themeSelect = addSelect(secColors, "Gradient theme", "gradientTheme", themeOptions, (value) => {
+        const themeSelect = addSelect(secGrad, "Gradient theme", "gradientTheme", themeOptions, (value) => {
             if (value === "custom") return;
             const t = GRADIENT_THEMES[value];
             if (!t) return;
@@ -2579,25 +2394,20 @@ export default function setup(ankiApi) {
             for (let i = 0; i < refs.updaters.length; i += 1) refs.updaters[i]();
         });
         refs.themeSelect = themeSelect;
-        const gradLeft = addColor(secColors, "Gradient left", "chunkColorLeft", markCustomTheme);
-        const gradCenter = addColor(secColors, "Gradient center", "chunkColorCenter", markCustomTheme);
-        const gradRight = addColor(secColors, "Gradient right", "chunkColorRight", markCustomTheme);
+        const gradLeft = addColor(secGrad, "Gradient left", "chunkColorLeft", markCustomTheme);
+        const gradCenter = addColor(secGrad, "Gradient center", "chunkColorCenter", markCustomTheme);
+        const gradRight = addColor(secGrad, "Gradient right", "chunkColorRight", markCustomTheme);
         refs.gradInputs = [gradLeft.input, gradCenter.input, gradRight.input];
-        addColor(secColors, "Background color", "backgroundColor");
-        addRange(secColors, "Background opacity", "backgroundOpacity", 0, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
-        addColor(secColors, "Text color on light background", "textColorLight");
-        addColor(secColors, "Text color on dark background", "textColorDark");
-        addNote(secColors, "Text color is picked automatically from the two colors above based on the brightness of the bar fill and background; with a nearly transparent background it follows the page light/dark theme (matches the original Text Color Light/Dark and custom paint).");
 
-        // Tab 2: time + shape + native style approximation
-        const secTime = addSection("look", "Time estimate (Time Left)");
+        // Tab 2: time left, shape and native style approximation
+        const secTime = addSection("look", "Time Left");
         addNumber(secTime, "Min seconds per card", "secMinPerCard", 1, 300);
         addNumber(secTime, "Max seconds per card", "secMaxPerCard", 1, 300);
-        addNumber(secTime, "Average days to consider (days_to_consider)", "daysToConsider", 1, 60);
-        addNote(secTime, "With the Anki core available, time left = remaining (with weights) x average seconds per card over the last N days (read-only SQL on revlog first, falling back to StatsService.Graphs, then the session average), clamped to the min/max above.");
-        const secShape = addSection("look", "Shape and style");
+        addNumber(secTime, "Average days (days_to_consider)", "daysToConsider", 1, 60);
+        addNote(secTime, "Time left uses a read-only SQL average on revlog, then Graphs, then the session average.");
+        const secShape = addSection("look", "Shape and Style");
         addRange(secShape, "Border radius", "borderRadius", 0, 9, 1, (v) => v + "px", null, null);
-        addRange(secShape, "Thickness (bar height)", "thickness", 4, 50, 1, (v) => v + "px", null, null);
+        addRange(secShape, "Thickness (bar height)", "thickness", 0, 50, 1, (v) => v + "px", null, null);
         addRange(secShape, "Overall opacity", "opacity", 30, 100, 1, (v) => v + "%", (v) => v / 100, (v) => Math.round(v * 100));
         addCheck(secShape, "Invert progress (fill right to left)", "invertTF");
         addSelect(secShape, "Native-style bar (style_name, approximated)", "styleName", [
@@ -2607,29 +2417,30 @@ export default function setup(ankiApi) {
             ["WindowsVista", "WindowsVista"],
             ["macOS", "macOS"],
         ]);
-        addNote(secShape, "The original combo box offers Default plus built-in system style names (platform dependent); browsers cannot use system widgets, so this uses approximate CSS for the Fusion / Windows / WindowsVista / macOS looks. Like the original, non-Default styles ignore the custom gradient, inside/outside text colors and border radius, and follow the light/dark theme for text.");
+        addColor(secShape, "Native style text color", "textColor");
+        addNote(secShape, "CSS approximations of the native style choices; non-Default styles ignore gradient, dual text colors and radius.");
 
         // Tab 3: calculation modes + remaining cards
-        const secType = addSection("calc", "Counting method (Calculation Method)");
+        const secType = addSection("calc", "Calculation Method");
         addChoice(secType, "Calculation method", "progressbarType", [
             ["type_A", "V1: Each deck (resets on restart)", "Accumulates remaining cards per deck; reloading the page acts as a restart and resets the totals. The deck browser shows all decks; the overview and reviewer show the current deck."],
             ["type_B", "V2: All decks (kept after restart)", "Reviewed today (from the review log) + remaining cards across all decks; preserved across reloads."],
             ["type_V3", "V3: Each deck (latest)", "Reviewed today in this deck (from the review log) + remaining cards in this deck; the deck browser uses all decks."],
             ["type_V3_all_deck", "V3: All decks (latest)", "Reviewed today across all decks (from the review log) + remaining cards across all decks."],
         ]);
-        addNote(secType, "V1/V2 deck totals live in page memory (reloading acts like restarting Anki); V2/V3 reviewed-today counts come from the core review log (read-only SQL on revlog first, Graphs fallback) and survive reloads. Without the core, the bar falls back to page DOM counts and in-page accumulation.");
-        const secRemain = addSection("calc", "Remaining cards and weights (Remaining Cards)");
+        addNote(secType, "V1/V2 totals are in-memory; V2/V3 use the review log; without the core the bar uses DOM/session counts.");
+        const secRemain = addSection("calc", "Remaining Cards");
         addCheck(secRemain, "Include review cards", "includeReview");
         addNumber(secRemain, "Review weight", "weightReview", 1, 20);
         addCheck(secRemain, "Include learning cards", "includeLearn");
         addNumber(secRemain, "Learn weight", "weightLearn", 1, 20);
         addCheck(secRemain, "Include new cards", "includeNew");
         addNumber(secRemain, "New-card weight (original default 2)", "weightNew", 1, 20);
-        addCheck(secRemain, "Include new cards after all reviews are complete", "includeNewAfterRevs");
-        addNote(secRemain, "Matches the original Remaining Cards include flags and weights; V1/V2 test the raw review remain count for new cards, while V3 uses the review remain after the include-review filter (same as the original).");
+        addCheck(secRemain, "Include new cards after reviews finish", "includeNewAfterRevs");
+        addNote(secRemain, "Matches the original include flags and weights; V3 checks review remain after filtering.");
 
-        // Tab 4: log / about / credits
-        const secLog = addSection("log", "Status and data sources");
+        // Tab 4: status and notes
+        const secLog = addSection("log", "Status");
         const summaryEl = createEl("div", "awp-pb-summary", "");
         refs.summary = summaryEl;
         tabPanels.log.appendChild(summaryEl);
@@ -2637,21 +2448,13 @@ export default function setup(ankiApi) {
         refs.logStatus = logStatusEl;
         tabPanels.log.appendChild(logStatusEl);
         const secNotes = addSection("log", "Notes and limitations");
-        addNote(secNotes, "Unofficial web port - not affiliated with Anki or the original authors. Features and options are modeled on the original Progress Bar for Anki (Shige fork).");
-        addNote(secNotes, "Progress bar locations: main-window deck browser, deck overview and reviewer (matching the original main-window docked bar); statistics, browse, add and deck-options windows do not show it.");
-        addNote(secNotes, "Counting source: with the Anki core available, deck counts come from DecksService.DeckTree / GetCurrentDeck; reviewed-today and average-time values prefer read-only SELECT queries on revlog via AnkidroidService.RunDbCommand (same SQL semantics as the original Time Left), falling back to StatsService.Graphs, then page DOM counts and in-page accumulation.");
-        addNote(secNotes, "Waiting...: shown while data is loading, resetting or switching profiles, when the core is unavailable, or during a manual refresh (the original busy state during resetRequired/initialization); it returns to normal once data is ready.");
-        addNote(secNotes, "Undo/redo: listens to host undo:done / redo:done events (scope app/review). Undoing an answer pops the latest answer batch, as in the original on_undo_done, and rolls back V1/V2 deck totals and the no-core session done count (weight-aware, never below 0), then refreshes deck counts; V2/V3 reviewed-today counts come from revlog and correct themselves on refresh after undo/redo; other operations and redo trigger at least a refresh. Limitations: answers made before the plugin loaded have no history to roll back; history clears across reloads (matching done_history reset on restart); undoing a non-answer operation refreshes without rolling back.");
-        addNote(secNotes, "Limitations: native progress-bar styles (style_name) are approximated with CSS in the browser; desktop rating/update popups are not shown automatically (to avoid nagging) and their links and changelog live in this panel; the original addons tab fetches a remote page, while this plugin never makes automatic network requests and only opens external links when a button is clicked; the bar does not check for updates online.");
-        const secChangelog = addSection("log", "Log / changelog / credits");
-        addNote(secChangelog, "Original Progress Bar changelog (summary): 2024-01-13 first release (Anki 23+ fix); 2024-04-05 improved settings window; 2024-07-07 click bar to open settings, hide bar; 2024-08-14 bottom bar and addons tab; 2024-11-11 3-color gradient and estimated time left; 2026-04-17 cards-left text, undo support, V3 bar, inverted progress, automatic text color, weights and time limits.");
-        addNote(secChangelog, "Original authors and credits: nest0r/Ja-Dark? (2017), SebastienGllmt (2017), Glutanimate (2017-2018), liuzikai (2018-2020), BluMist (2022), Shigeyuki (2024-2026); original license GNU AGPLv3 or later. This file is an independent single-file browser plugin, not affiliated with those authors or Anki.");
-        addNote(secChangelog, "Web port updates: v3 added docked bars on the deck browser and overview, the Waiting... state, exact read-only SQL stats, style_name approximations, tabbed settings (Display / Look and Time / Counting / Log / Links) and original link buttons; v4 adapted host undo:done / redo:done to restore the original on_undo_done rollback.");
+        addNote(secNotes, "Core stats prefer read-only SQL on revlog, then StatsService.Graphs, then page DOM counts; without the core the bar uses DOM and session counts.");
+        addNote(secNotes, "Native styles are CSS approximations; undo history is in-memory; links open only when clicked.");
 
         // Tab 5: links (external only on user click)
-        const secLinks = addSection("links", "Buttons / tabs from the original settings window");
+        const secLinks = addSection("links", "Original Add-on Links");
         const addLinkButton = (parent, label, url) => {
-            const btn = createEl("button", "awp-pb-btn awp-pb-link-btn", label);
+            const btn = createEl("button", "ui-btn ui-btn--sm awp-pb-btn awp-pb-link-btn", label);
             btn.type = "button";
             btn.title = url;
             btn.addEventListener("click", () => {
@@ -2667,14 +2470,14 @@ export default function setup(ankiApi) {
         };
         const linksWrap = createEl("div", "awp-pb-links");
         secLinks.appendChild(linksWrap);
-        addLinkButton(linksWrap, "Rate this add-on (review the original on AnkiWeb)", "https://ankiweb.net/shared/review/1708250053");
-        addLinkButton(linksWrap, "Become a Patreon (support original author Shigeyuki)", "https://www.patreon.com/Shigeyuki");
-        addLinkButton(linksWrap, "Report (original issue tracker page)", "https://shigeyukey.github.io/shige-addons-wiki/progress-bar.html#report");
-        addLinkButton(linksWrap, "Shige Add-ons (original addons tab content)", "https://shigeyukey.github.io/shige-addons-wiki/");
-        addNote(secLinks, "These buttons mirror RateThis / Become a Patreon / Report and the addons tab from the original settings window. The original addons tab fetches remote HTML and may show rating/update popups on startup; this plugin makes no automatic network requests or popups and only opens the link in a new browser tab when a button is clicked.");
+        addLinkButton(linksWrap, "Rate this add-on", "https://ankiweb.net/shared/review/1708250053");
+        addLinkButton(linksWrap, "Become a Patreon", "https://www.patreon.com/Shigeyuki");
+        addLinkButton(linksWrap, "Report", "https://shigeyukey.github.io/shige-addons-wiki/progress-bar.html#report");
+        addLinkButton(linksWrap, "Shige Add-ons", "https://shigeyukey.github.io/shige-addons-wiki/");
+        addNote(secLinks, "Opened in a new tab only when clicked; no automatic network requests.");
 
         const actions = createEl("div", "awp-pb-actions");
-        const resetSessionBtn = createEl("button", "awp-pb-btn", "Reset session stats");
+        const resetSessionBtn = createEl("button", "ui-btn ui-btn--sm awp-pb-btn", "Reset session stats");
         resetSessionBtn.type = "button";
         resetSessionBtn.addEventListener("click", () => {
             const reviewer = getReviewer();
@@ -2692,7 +2495,7 @@ export default function setup(ankiApi) {
             updatePanelSummary();
             notifyHost("Session stats reset", "success");
         });
-        const resetDecksBtn = createEl("button", "awp-pb-btn", "Reset deck totals");
+        const resetDecksBtn = createEl("button", "ui-btn ui-btn--sm awp-pb-btn", "Reset deck totals");
         resetDecksBtn.type = "button";
         resetDecksBtn.addEventListener("click", () => {
             deckState.clear();
@@ -2707,7 +2510,7 @@ export default function setup(ankiApi) {
             updatePanelSummary();
             notifyHost("Deck totals reset", "success");
         });
-        const refreshBtn = createEl("button", "awp-pb-btn", "Refresh progress data");
+        const refreshBtn = createEl("button", "ui-btn ui-btn--sm awp-pb-btn", "Refresh progress data");
         refreshBtn.type = "button";
         refreshBtn.addEventListener("click", () => {
             if (!rpcAvailable()) {
@@ -2726,7 +2529,7 @@ export default function setup(ankiApi) {
             scheduleSync();
             notifyHost("Refreshing progress data", "info");
         });
-        const resetConfigBtn = createEl("button", "awp-pb-btn", "Restore defaults");
+        const resetConfigBtn = createEl("button", "ui-btn ui-btn--sm awp-pb-btn", "Restore defaults");
         resetConfigBtn.type = "button";
         resetConfigBtn.addEventListener("click", () => {
             cfg = { ...DEFAULT_CONFIG };
@@ -2747,35 +2550,22 @@ export default function setup(ankiApi) {
         actions.appendChild(refreshBtn);
         actions.appendChild(resetConfigBtn);
         body.appendChild(actions);
+        body.appendChild(createEl("div", "awp-pb-disclaimer", "Unofficial web port - not affiliated with Anki"));
 
         panel.appendChild(body);
-        panel.appendChild(createEl("div", "awp-pb-panel-foot", "Unofficial web port - not affiliated with Anki | Click the bar or gear to open this panel; Shift+P toggles it"));
-
-        panel.addEventListener("mousedown", (e) => {
-            const target = e.target;
-            if (target && typeof target.closest === "function" && target.closest("input, select, button, textarea, a, summary, label")) return;
-            if (target === body) return;
-            e.preventDefault();
-            try {
-                panel.focus({ preventScroll: true });
-            } catch (err) {
-                /* ignore */
-            }
-        });
-        panel.addEventListener("keydown", (e) => { e.stopPropagation(); });
-        panel.addEventListener("contextmenu", (e) => { e.stopPropagation(); });
 
         panelRefs = refs;
         panelEl = panel;
-        document.body.appendChild(panel);
-        positionPanel();
+        host.appendChild(panel);
         updatePanelSummary();
         updatePanelDependent(refs);
-        try {
-            panel.focus({ preventScroll: true });
-        } catch (err) {
-            /* ignore */
-        }
+        return function cleanup() {
+            if (panelEl === panel) {
+                if (panel.parentNode) panel.parentNode.removeChild(panel);
+                panelEl = null;
+                panelRefs = null;
+            }
+        };
     }
 
     function closePanel() {
@@ -2788,47 +2578,14 @@ export default function setup(ankiApi) {
         const refs = refsArg || panelRefs;
         if (!refs) return;
         const gradInputs = refs.gradInputs || [];
+        const gradDisabled = !cfg.useGradation || (cfg.styleName || "") !== "";
         for (let i = 0; i < gradInputs.length; i += 1) {
             const input = gradInputs[i];
             if (!input) continue;
-            input.disabled = !cfg.useGradation;
-            input.style.opacity = cfg.useGradation ? "" : "0.45";
+            input.disabled = gradDisabled;
+            input.style.opacity = gradDisabled ? "0.45" : "";
         }
-        if (refs.themeSelect) refs.themeSelect.disabled = !cfg.useGradation;
-    }
-
-    function positionPanel() {
-        if (!panelEl) return;
-        const vh = window.innerHeight || 768;
-        panelEl.style.right = "12px";
-        panelEl.style.left = "auto";
-        let top = 12;
-        let bottom = 12;
-        let anchored = false;
-        const root = rootEl;
-        if (root && root.isConnected) {
-            const rect = root.getBoundingClientRect();
-            if (rect.height > 0) {
-                anchored = true;
-                if (cfg.position === "bottom") bottom = Math.max(12, Math.round(vh - rect.top + 8));
-                else top = Math.max(12, Math.round(rect.bottom + 8));
-            } else {
-                top = 34;
-            }
-        } else {
-            top = 44;
-        }
-        const useBottom = anchored && cfg.position === "bottom";
-        if (useBottom) {
-            panelEl.style.top = "auto";
-            panelEl.style.bottom = bottom + "px";
-        } else {
-            panelEl.style.top = top + "px";
-            panelEl.style.bottom = "auto";
-        }
-        const available = useBottom ? vh - bottom - 12 : vh - top - 12;
-        const maxHeight = Math.max(180, Math.min(Math.round(vh * 0.85), available));
-        panelEl.style.maxHeight = maxHeight + "px";
+        if (refs.themeSelect) refs.themeSelect.disabled = gradDisabled;
     }
 
     function reviewedSourceLabel(view) {
@@ -3108,7 +2865,6 @@ export default function setup(ankiApi) {
     function sync() {
         if (disposed) return;
         try {
-            ensureMainEntry();
             const view = getCurrentView();
             if (view !== lastView) {
                 lastView = view;
@@ -3125,7 +2881,6 @@ export default function setup(ankiApi) {
                 if ((phase === "question" || phase === "answer") && session.completed) newSession(reviewer);
                 if (phase === "congrats" && session.initialized) session.completed = true;
                 attachRoot(reviewer);
-                if (panelEl && hasOtherLayerOpen()) closePanel();
                 const raw = phase === "question" ? readCounts(reviewer) : null;
                 if (phase === "question" && raw) session.lastRaw = raw;
                 if ((phase === "question" || phase === "answer") && !session.initialized) {
@@ -3146,7 +2901,6 @@ export default function setup(ankiApi) {
                 } else if (rootEl && rootEl.parentNode) {
                     detachRoot();
                 }
-                if (panelEl && hasOtherLayerOpen()) closePanel();
                 const snapDock = dockContainer && cfg.visible ? getActiveSnapshot(view) : null;
                 if (snapDock && !rpc.waitingProfile) {
                     if (snapDock.source === "dom") {
@@ -3165,10 +2919,7 @@ export default function setup(ankiApi) {
             }
             render(view, reviewer);
             maybeRefreshRpc(view);
-            if (panelEl) {
-                positionPanel();
-                updatePanelSummary();
-            }
+            if (panelEl) updatePanelSummary();
         } catch (err) {
             if (!disposed && !warned && typeof console !== "undefined" && typeof console.warn === "function") {
                 warned = true;
@@ -3208,53 +2959,12 @@ export default function setup(ankiApi) {
         markCurrentAnswered();
     }
 
-    function onDocumentPointerDown(e) {
-        if (disposed || !panelEl) return;
-        const target = e.target;
-        if (!target || typeof target.closest !== "function") return;
-        if (target.closest(`[data-awp="${PANEL_VALUE}"]`)) return;
-        if (target.closest(`[data-awp="${BAR_VALUE}"]`)) return;
-        if (target.closest(`[data-awp="${ENTRY_VALUE}"]`)) return;
-        closePanel();
-    }
-
-    function onWindowKeyDown(e) {
-        if (disposed) return;
-        if (e.defaultPrevented) return;
-        const key = e.key;
-        const isP = e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (key === "P" || key === "p");
-        const target = e.target;
-        if (panelEl) {
-            if (key === "Escape") {
-                e.preventDefault();
-                e.stopPropagation();
-                closePanel();
-                return;
-            }
-            if (isP) {
-                e.preventDefault();
-                e.stopPropagation();
-                closePanel();
-            }
-            return;
-        }
-        if (!isP) return;
-        if (isTypingTarget(target)) return;
-        if (hasShortcutBlocker()) return;
-        if (!getReviewer() && !document.querySelector(`[data-testid="main-window"]`)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        openPanel();
-    }
-
     function onWindowResize() {
         scheduleSync();
     }
 
     function onHostEvent(payload) {
         if (disposed) return;
-        const screen = payload && typeof payload === "object" ? payload.screen : null;
-        if (screen && screen !== "main" && screen !== "review") closePanel();
         markRpcDirty();
         deckStateResetPending = true;
         rpc.lastStart = 0;
@@ -3281,7 +2991,6 @@ export default function setup(ankiApi) {
         resetRpcData();
         rpc.failCount = 0;
         setWaitingProfile(true);
-        closePanel();
         rpc.lastStart = 0;
         rpc.lastEnd = 0;
         scheduleSync();
@@ -3314,8 +3023,6 @@ export default function setup(ankiApi) {
         resizeObserver = null;
         resizeTarget = null;
         try { document.removeEventListener("click", onDocumentClickCapture, true); } catch (err) { /* ignore */ }
-        try { document.removeEventListener("mousedown", onDocumentPointerDown, true); } catch (err) { /* ignore */ }
-        try { window.removeEventListener("keydown", onWindowKeyDown, true); } catch (err) { /* ignore */ }
         try { window.removeEventListener("resize", onWindowResize); } catch (err) { /* ignore */ }
         try { document.removeEventListener("fullscreenchange", onWindowResize); } catch (err) { /* ignore */ }
         for (let i = 0; i < offs.length; i += 1) {
@@ -3341,18 +3048,11 @@ export default function setup(ankiApi) {
         } catch (err) {
             /* ignore */
         }
-        try {
-            if (entryEl && entryEl.parentNode) entryEl.parentNode.removeChild(entryEl);
-        } catch (err) {
-            /* ignore */
-        }
         rootEl = null;
         trackEl = null;
         fillEl = null;
         textOutsideEl = null;
         textInsideEl = null;
-        gearEl = null;
-        entryEl = null;
         try {
             if (typeof removeStyle === "function") removeStyle();
         } catch (err) {
@@ -3374,7 +3074,7 @@ export default function setup(ankiApi) {
 
     // Remove nodes left over from a previous load (hot reload / re-enable)
     try {
-        const stale = document.querySelectorAll(`[data-awp="${BAR_VALUE}"], [data-awp="${PANEL_VALUE}"], [data-awp="${ENTRY_VALUE}"]`);
+        const stale = document.querySelectorAll(`[data-awp="${BAR_VALUE}"], [data-awp="${PANEL_VALUE}"]`);
         for (let i = 0; i < stale.length; i += 1) {
             if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
         }
@@ -3422,8 +3122,6 @@ export default function setup(ankiApi) {
     }
 
     document.addEventListener("click", onDocumentClickCapture, true);
-    document.addEventListener("mousedown", onDocumentPointerDown, true);
-    window.addEventListener("keydown", onWindowKeyDown, true);
     window.addEventListener("resize", onWindowResize);
     document.addEventListener("fullscreenchange", onWindowResize);
 
@@ -3442,9 +3140,18 @@ export default function setup(ankiApi) {
         }
     }
 
-    if (typeof api.registerSettingsOpener === "function") {
+    if (typeof api.registerSettingsPanel === "function") {
         try {
-            api.registerSettingsOpener(openPanel);
+            api.registerSettingsPanel(renderSettingsPanel);
+        } catch (err) {
+            /* ignore */
+        }
+    }
+    if (typeof api.registerToolsMenu === "function") {
+        try {
+            api.registerToolsMenu([
+                { id: "options", label: "Options…", testId: "menu-progress-bar-options", onSelect: () => openHostSettings() },
+            ]);
         } catch (err) {
             /* ignore */
         }

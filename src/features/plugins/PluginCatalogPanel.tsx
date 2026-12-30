@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog } from "@/ui";
+import { Button } from "@/ui";
 import { __t } from "@/i18n";
 import {
     getPluginError,
@@ -13,9 +13,9 @@ import { BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled } from "./c
 import type { BuiltinPluginEntry } from "./catalog";
 import "./plugins.css";
 
-export interface PluginCatalogDialogProps {
-    open: boolean;
-    onClose: () => void;
+export interface PluginCatalogPanelProps {
+    /** Close the window (popup or in-page fallback). */
+    onClose?: () => void;
 }
 
 type Tone = "info" | "success" | "error";
@@ -32,10 +32,10 @@ function errorText(err: unknown): string {
 }
 
 /**
- * Standalone "Get Add-ons…" dialog: the Anki Web NG built-in plugin catalog.
- * Deliberately kept as its own dialog (not embedded in the Add-ons window).
+ * Standalone "Get Add-ons…" browser window content: the Anki Web NG built-in
+ * plugin catalog. Kept out of the Add-ons dialog on purpose.
  */
-export function PluginCatalogDialog({ open, onClose }: PluginCatalogDialogProps) {
+export function PluginCatalogPanel({ onClose }: PluginCatalogPanelProps) {
     const [, setTick] = useState(0);
     const [busy, setBusy] = useState<string | null>(null);
     const [status, setStatus] = useState<CatalogStatus | null>(null);
@@ -44,12 +44,11 @@ export function PluginCatalogDialog({ open, onClose }: PluginCatalogDialogProps)
     useEffect(() => subscribePlugins(() => setTick((n) => n + 1)), []);
 
     useEffect(() => {
-        if (!open) return;
         setStatus(null);
         void initPlugins().catch((err) => {
             setStatus({ tone: "error", text: errorText(err) });
         });
-    }, [open]);
+    }, []);
 
     const plugins = getPlugins();
 
@@ -82,31 +81,12 @@ export function PluginCatalogDialog({ open, onClose }: PluginCatalogDialogProps)
     };
 
     return (
-        <Dialog
-            open={open}
-            title={__t("Anki Web NG 自制插件（非 Anki 官方）")}
-            onClose={onClose}
-            width={680}
-            height={600}
-            className="plugins-dialog plugins-catalog-dialog"
-            bodyClassName="plugins-dialog__body"
-            footer={
-                <div className="plugins-footer">
-                    <span className="plugins-footer__count">
-                        {__t("非 Anki 官方 · 与 Anki 官方及原作者无关")}
-                    </span>
-                    <Button size="sm" onClick={onClose} data-testid="plugin-catalog-close">
-                        {__t("关闭")}
-                    </Button>
-                </div>
-            }
-            testId="dialog-plugin-catalog"
-        >
-            <div className="plugins-catalog">
+        <div className="plugins-window" data-testid="plugin-catalog-window">
+            <div className="plugins-catalog plugins-catalog--window">
                 <div className="plugins-catalog__head">
-                    <h2 className="plugins-catalog__title">{__t("Anki Web NG 自制插件（非 Anki 官方）")}</h2>
+                    <h2 className="plugins-catalog__title">{__t("Anki Web NG 插件")}</h2>
                     <p className="plugins-catalog__note">
-                        {__t("以下插件由 Anki Web NG 项目自制，是桌面插件的非官方网页版复刻，与 Anki 官方及原作者无关；点击即可安装。")}
+                        {__t("由 Anki Web NG 项目制作的非官方插件，与 Anki 官方及原作者无关。")}
                     </p>
                 </div>
                 {status ? (
@@ -131,9 +111,6 @@ export function PluginCatalogDialog({ open, onClose }: PluginCatalogDialogProps)
                                 <div className="plugins-catalog__info">
                                     <div className="plugins-catalog__name">{entry.name}</div>
                                     <div className="plugins-catalog__desc">{entry.description}</div>
-                                    <div className="plugins-catalog__meta">
-                                        {__t("原桌面插件：{original}", { original: entry.original })}
-                                    </div>
                                 </div>
                                 <Button
                                     size="sm"
@@ -152,9 +129,19 @@ export function PluginCatalogDialog({ open, onClose }: PluginCatalogDialogProps)
                         );
                     })}
                 </div>
+                <div className="plugins-window-footer">
+                    <span className="plugins-footer__count">
+                        {__t("非官方 · 与 Anki 无关")}
+                    </span>
+                    {onClose ? (
+                        <Button size="sm" onClick={onClose} data-testid="plugin-catalog-close">
+                            {__t("关闭")}
+                        </Button>
+                    ) : null}
+                </div>
             </div>
-        </Dialog>
+        </div>
     );
 }
 
-export default PluginCatalogDialog;
+export default PluginCatalogPanel;

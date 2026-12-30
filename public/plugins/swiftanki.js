@@ -1,20 +1,17 @@
 /**
  * SwiftAnki - unofficial browser port (single-file plugin)
  * Unofficial web port, not affiliated with Anki or the original author.
- *
- * Ports the SwiftAnki deck-browser keyboard shortcuts and related hooks (focus on entering the view /
- * focus moved back to the main content, selection sync, native shortcut and Enter handling). Uses only the public plugin API and page DOM; no host edits, no external requests.
+ * Ports the SwiftAnki deck-browser keyboard shortcuts and focus/selection hooks.
  */
 
 export const manifest = {
     name: "SwiftAnki",
-    version: "1.2.0",
+    version: "1.3.0",
     author: "Unofficial web port by the Anki Web NG project",
     description:
-        "Unofficial web port of the desktop add-on SwiftAnki (1467361433). Not affiliated with Anki or the original authors. Adds keyboard shortcuts to the deck browser: Up/Down (Numpad 8/2, K/J) move between decks, Left/Right (Numpad 4/6, H/L) collapse or expand the current deck, O opens the current deck's options menu (rename, options, export, delete), S/Enter opens the current deck, D returns to the deck list, A adds a note, B browses the current deck, T shows stats for the current deck, and Y syncs. Mirrors the original focus handling and Enter routing, and includes a shortcut help panel with a disable toggle.",
+        "Unofficial web port of the desktop add-on SwiftAnki (1467361433). Not affiliated with Anki or the original authors. Keyboard navigation and shortcuts for the deck browser.",
 };
 
-const SLUG = "swiftanki";
 const STORAGE_KEY = "ankiweb-ng.plugin.swiftanki";
 const LOCAL_CLASS = "awp-swiftanki-current";
 const DECK_BROWSER_SEL = '[data-testid="deck-browser"]';
@@ -22,60 +19,35 @@ const DECK_ROWS_SEL = '[data-testid="deck-browser"] tr.deck-row[data-deck-id]';
 const BLOCKING_SEL = ".screen-layer, .ui-dialog-layer, .ui-menu, .ui-window, .sync-status-layer.is-blocking";
 const EDITABLE_SEL =
     'input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], [role="textbox"], [role="combobox"], [role="searchbox"]';
-const CONTROL_SEL = 'button, a, input, select, textarea, summary, [role="button"], [role="link"]';
 const CHROME_SEL =
     '[data-testid="top-toolbar"], [data-testid="deck-browser-bottom"], [data-testid="app-menubar"], [data-testid="status-bar"], .sync-indicator';
 const FOCUS_CONTAINER_SEL = '[data-testid="main-content"], [data-testid="deck-browser"]';
 const CURRENT_SEARCH = "deck:current";
 
-const PANEL_BLOCKED_CODES = {
-    ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1,
-    Numpad8: 1, Numpad2: 1, Numpad4: 1, Numpad6: 1, NumpadEnter: 1,
-    KeyK: 1, KeyJ: 1, KeyH: 1, KeyL: 1, KeyO: 1, KeyS: 1, KeyD: 1,
-    KeyA: 1, KeyB: 1, KeyT: 1, KeyY: 1, Enter: 1, KeyF: 1, KeyC: 1, Slash: 1, F1: 1,
-};
-
 const SHORTCUT_ROWS = [
     { keys: ["↑", "Numpad 8", "K"], label: "Previous deck" },
     { keys: ["↓", "Numpad 2", "J"], label: "Next deck" },
-    { keys: ["←", "→", "Numpad 4 / 6", "H / L"], label: "Collapse / expand current deck" },
-    { keys: ["O"], label: "Current deck options menu" },
-    { keys: ["S", "Enter", "Numpad Enter"], label: "Open current deck" },
+    { keys: ["←", "→", "Numpad 4 / 6", "H / L"], label: "Collapse / expand deck" },
+    { keys: ["O"], label: "Deck options menu" },
+    { keys: ["S", "Enter", "Numpad Enter"], label: "Open deck" },
     { keys: ["D"], label: "Back to deck list" },
     { keys: ["A"], label: "Add note" },
-    { keys: ["B"], label: "Browse current deck" },
-    { keys: ["T"], label: "Stats for current deck" },
+    { keys: ["B"], label: "Browse deck" },
+    { keys: ["T"], label: "Deck stats" },
     { keys: ["Y"], label: "Sync" },
 ];
 
 const CSS = [
-    ".awp-swiftanki-root { position: fixed; right: 16px; bottom: 92px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-family: var(--font-ui, system-ui, -apple-system, 'Segoe UI', sans-serif); font-size: var(--fs-ui, 12px); color: var(--fg, #020202); }",
-    ".awp-swiftanki-root.awp-swiftanki-root--top { z-index: 9000; }",
-    ".awp-swiftanki-root [hidden] { display: none !important; }",
-    ".awp-swiftanki-fab { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--radius-pill, 15px); border: 1px solid var(--border, #c4c4c4); background: var(--canvas-elevated, #ffffff); color: var(--fg, #020202); font: inherit; font-size: 12px; line-height: 1; box-shadow: var(--menu-shadow, 0 1px 2px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.1)); cursor: pointer; opacity: 0.92; transition: opacity 120ms ease, border-color 120ms ease; }",
-    ".awp-swiftanki-fab:hover { opacity: 1; border-color: var(--border-strong, #858585); }",
-    ".awp-swiftanki-fab:focus-visible { outline: 2px solid var(--focus-border, #2f73e5); outline-offset: 2px; }",
-    ".awp-swiftanki-fab.is-paused { color: var(--fg-subtle, #737373); }",
-    ".awp-swiftanki-fab__icon { font-size: 13px; line-height: 1; }",
-    ".awp-swiftanki-panel { width: 360px; max-width: calc(100vw - 32px); max-height: min(75vh, 580px); overflow: auto; box-sizing: border-box; padding: 10px 12px 8px; border-radius: var(--radius-md, 8px); border: 1px solid var(--dialog-border, #9d9d9d); background: var(--dialog-bg, #f0f0f0); color: var(--fg, #020202); box-shadow: var(--menu-shadow, 0 1px 2px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.1)); user-select: text; }",
-    ".awp-swiftanki-panel:focus { outline: none; }",
-    ".awp-swiftanki-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }",
-    ".awp-swiftanki-panel__title { font-size: 13px; font-weight: 600; }",
-    ".awp-swiftanki-close { appearance: none; border: none; background: transparent; color: var(--fg-subtle, #737373); font-size: 16px; line-height: 1; width: 22px; height: 22px; border-radius: 4px; cursor: pointer; padding: 0; }",
-    ".awp-swiftanki-close:hover { background: var(--canvas-dim, rgba(0,0,0,0.045)); color: var(--fg, #020202); }",
-    ".awp-swiftanki-close:focus-visible { outline: 2px solid var(--focus-border, #2f73e5); outline-offset: 1px; }",
-    ".awp-swiftanki-toggle { display: flex; align-items: center; gap: 6px; padding: 4px 0 8px; border-bottom: 1px solid var(--border-subtle, #e4e4e4); cursor: pointer; }",
+    ".awp-swiftanki-settings { display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-ui, 12px); color: var(--fg, #020202); }",
+    ".awp-swiftanki-toggle { display: flex; align-items: center; gap: 6px; padding: 2px 0 8px; border-bottom: 1px solid var(--border-subtle, #e4e4e4); cursor: pointer; }",
     ".awp-swiftanki-toggle input { margin: 0; accent-color: var(--accent, #2f73e5); }",
-    ".awp-swiftanki-list { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }",
+    ".awp-swiftanki-list { display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }",
     ".awp-swiftanki-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }",
     ".awp-swiftanki-keys { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto; max-width: 64%; }",
     ".awp-swiftanki-keys kbd { display: inline-block; min-width: 18px; padding: 1px 5px; text-align: center; font-family: inherit; font-size: 11px; color: var(--kbd-fg, #333333); background: var(--kbd-bg, #fafafa); border: 1px solid var(--kbd-border, #c9c9c9); border-bottom-color: var(--kbd-border-bottom, #b0b0b0); border-radius: 3px; box-shadow: var(--kbd-shadow, 0 1px 0 rgba(0,0,0,0.04)); }",
     ".awp-swiftanki-desc { flex: 1 1 auto; text-align: right; white-space: nowrap; }",
     ".awp-swiftanki-note { padding-top: 6px; border-top: 1px solid var(--border-subtle, #e4e4e4); color: var(--fg-subtle, #737373); font-size: 11px; line-height: 1.5; }",
-    ".awp-swiftanki-note__title { font-weight: 600; margin-bottom: 2px; }",
-    ".awp-swiftanki-notes { margin: 0; padding-left: 15px; }",
-    ".awp-swiftanki-notes li { margin: 2px 0; }",
-    ".awp-swiftanki-foot { margin-top: 6px; text-align: right; color: var(--fg-faint, #afafaf); font-size: 10px; letter-spacing: 0.02em; }",
+    ".awp-swiftanki-foot { margin-top: 2px; text-align: right; color: var(--fg-faint, #afafaf); font-size: 10px; letter-spacing: 0.02em; }",
     ".deck-row.awp-swiftanki-current > td { background: var(--border-subtle, #e4e4e4); }",
     ".deck-row.awp-swiftanki-current > td:first-child { border-radius: 12px 0 0 12px; }",
     ".deck-row.awp-swiftanki-current > td:last-child { border-radius: 0 12px 12px 0; }",
@@ -194,15 +166,6 @@ function isEditableTarget(target) {
     }
 }
 
-function isControlTarget(target) {
-    if (!(target instanceof Element)) return false;
-    try {
-        return target.closest(CONTROL_SEL) !== null;
-    } catch (err) {
-        return false;
-    }
-}
-
 function isDeckBrowserVisible() {
     return !!document.querySelector(DECK_BROWSER_SEL) && !document.querySelector(".screen-layer");
 }
@@ -270,20 +233,8 @@ export default function setup(api) {
     const doc = document;
     const win = window;
 
-    /* Remove leftover UI from the same plugin (e.g. after an interrupted hot reload). */
-    try {
-        doc.querySelectorAll('[data-awp="' + SLUG + '"]').forEach(function (node) {
-            node.remove();
-        });
-    } catch (err) {
-        /* ignore */
-    }
-
     const state = {
         enabled: loadPrefs().enabled,
-        panelOpen: false,
-        panelElevated: false,
-        fabVisible: false,
         seenDeckBrowser: false,
         pendingScroll: false,
         lastRowSignature: null,
@@ -301,10 +252,6 @@ export default function setup(api) {
     let rafId = 0;
     let disposed = false;
 
-    let root = null;
-    let fab = null;
-    let panel = null;
-    let toggleInput = null;
     let observer = null;
     const offs = [];
 
@@ -378,10 +325,6 @@ export default function setup(api) {
         } catch (err) {
             return null;
         }
-    }
-
-    function isOwnUiTarget(target) {
-        return !!(root && target instanceof Node && root.contains(target));
     }
 
     function isChromeTarget(target) {
@@ -715,9 +658,8 @@ export default function setup(api) {
         safeNotify("SwiftAnki: no open action found for the current deck.", "error");
     }
 
-    /* Mirrors KeyO in the original: select the current deck, then trigger the current row's options (gear) entry.
-       The original's options link opens the deck options menu; the web app's same entry offers Rename / Options /
-       Export / Delete. The menu supports arrow keys and Enter, and shortcuts pause while it is open. */
+    /* KeyO: select the current deck, then open its options (gear) menu
+       (Rename / Options / Export / Delete); falls back to deck options directly. */
     function openCurrentOptions() {
         const rows = getDeckRows();
         if (!rows.length) return;
@@ -831,184 +773,87 @@ export default function setup(api) {
         if (opened && isDeckBrowserVisible()) scheduleScrollToCurrent();
     }
 
-    /* ---------------- Panel and button ---------------- */
+    /* ---------------- Settings panel (inner content of the host dialog) ---------------- */
 
-    function updateFab() {
-        if (!fab) return;
-        fab.classList.toggle("is-paused", !state.enabled);
-        fab.title = state.enabled
-            ? "SwiftAnki shortcut help (unofficial web port)"
-            : "SwiftAnki shortcuts paused (click to view or re-enable)";
-        if (toggleInput) toggleInput.checked = state.enabled;
-    }
+    function renderSettingsPanel(container) {
+        if (!container) return function () {};
+        let wrap = null;
+        let input = null;
+        let onChange = null;
+        try {
+            wrap = doc.createElement("div");
+            wrap.className = "awp-swiftanki-settings";
+            wrap.setAttribute("data-awp", "swiftanki-settings");
+            wrap.setAttribute("data-testid", "awp-swiftanki-settings");
 
-    function setPanel(open, restoreFocus) {
-        state.panelOpen = !!open;
-        if (panel) panel.hidden = !state.panelOpen;
-        if (fab) fab.setAttribute("aria-expanded", state.panelOpen ? "true" : "false");
-        if (root) root.classList.toggle("awp-swiftanki-root--top", state.panelOpen && state.panelElevated);
-        if (state.panelOpen) {
-            if (panel) {
-                try {
-                    panel.focus({ preventScroll: true });
-                } catch (err) {
-                    try {
-                        panel.focus();
-                    } catch (e) {
-                        /* ignore */
-                    }
-                }
-            }
-        } else {
-            state.panelElevated = false;
-            if (restoreFocus && fab) {
-                try {
-                    fab.focus({ preventScroll: true });
-                } catch (err) {
-                    /* ignore */
-                }
-            }
-        }
-    }
+            const toggleLabel = doc.createElement("label");
+            toggleLabel.className = "awp-swiftanki-toggle";
+            input = doc.createElement("input");
+            input.type = "checkbox";
+            input.className = "awp-swiftanki-toggle__input";
+            input.setAttribute("data-testid", "awp-swiftanki-enabled");
+            input.checked = state.enabled;
+            onChange = function () {
+                state.enabled = !!input.checked;
+                savePrefs(state.enabled);
+            };
+            input.addEventListener("change", onChange);
+            const toggleText = doc.createElement("span");
+            toggleText.textContent = "Enable deck browser shortcuts";
+            toggleLabel.appendChild(input);
+            toggleLabel.appendChild(toggleText);
 
-    function closePanel(restoreFocus) {
-        if (state.panelOpen) setPanel(false, restoreFocus);
-    }
-
-    function togglePanel() {
-        if (!state.fabVisible) return;
-        setPanel(!state.panelOpen, false);
-    }
-
-    /* Opened from the host Add-ons dialog settings button: show the panel even when the FAB
-       is hidden and raise it above modal layers so it stays reachable. */
-    function openSettingsPanel() {
-        state.panelElevated = true;
-        setPanel(true, false);
-    }
-
-    function buildUi() {
-        root = doc.createElement("div");
-        root.className = "awp-swiftanki-root";
-        root.setAttribute("data-awp", SLUG);
-
-        fab = doc.createElement("button");
-        fab.type = "button";
-        fab.className = "awp-swiftanki-fab";
-        fab.setAttribute("data-awp-fab", SLUG);
-        fab.setAttribute("aria-expanded", "false");
-        fab.setAttribute("aria-controls", "awp-swiftanki-panel");
-        fab.hidden = true;
-        const fabIcon = doc.createElement("span");
-        fabIcon.className = "awp-swiftanki-fab__icon";
-        fabIcon.setAttribute("aria-hidden", "true");
-        fabIcon.textContent = "⌨";
-        const fabText = doc.createElement("span");
-        fabText.textContent = "Shortcuts";
-        fab.appendChild(fabIcon);
-        fab.appendChild(fabText);
-        fab.addEventListener("click", function (e) {
-            e.preventDefault();
-            togglePanel();
-        });
-
-        panel = doc.createElement("div");
-        panel.className = "awp-swiftanki-panel";
-        panel.id = "awp-swiftanki-panel";
-        panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-label", "SwiftAnki shortcut help (unofficial web port)");
-        panel.setAttribute("tabindex", "-1");
-        panel.hidden = true;
-
-        const head = doc.createElement("div");
-        head.className = "awp-swiftanki-panel__head";
-        const title = doc.createElement("span");
-        title.className = "awp-swiftanki-panel__title";
-        title.textContent = "SwiftAnki shortcuts";
-        const closeBtn = doc.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.className = "awp-swiftanki-close";
-        closeBtn.setAttribute("aria-label", "Close shortcut help");
-        closeBtn.textContent = "×";
-        closeBtn.addEventListener("click", function () {
-            closePanel(true);
-        });
-        head.appendChild(title);
-        head.appendChild(closeBtn);
-
-        const toggleLabel = doc.createElement("label");
-        toggleLabel.className = "awp-swiftanki-toggle";
-        toggleInput = doc.createElement("input");
-        toggleInput.type = "checkbox";
-        toggleInput.className = "awp-swiftanki-toggle__input";
-        toggleInput.checked = state.enabled;
-        toggleInput.addEventListener("change", function () {
-            state.enabled = !!toggleInput.checked;
-            savePrefs(state.enabled);
-            updateFab();
-        });
-        const toggleText = doc.createElement("span");
-        toggleText.textContent = "Enable deck browser shortcuts";
-        toggleLabel.appendChild(toggleInput);
-        toggleLabel.appendChild(toggleText);
-
-        const list = doc.createElement("div");
-        list.className = "awp-swiftanki-list";
-        SHORTCUT_ROWS.forEach(function (item) {
-            const rowEl = doc.createElement("div");
-            rowEl.className = "awp-swiftanki-row";
-            const keysEl = doc.createElement("span");
-            keysEl.className = "awp-swiftanki-keys";
-            item.keys.forEach(function (k) {
-                const kbd = doc.createElement("kbd");
-                kbd.textContent = k;
-                keysEl.appendChild(kbd);
+            const list = doc.createElement("div");
+            list.className = "awp-swiftanki-list";
+            SHORTCUT_ROWS.forEach(function (item) {
+                const rowEl = doc.createElement("div");
+                rowEl.className = "awp-swiftanki-row";
+                const keysEl = doc.createElement("span");
+                keysEl.className = "awp-swiftanki-keys";
+                item.keys.forEach(function (k) {
+                    const kbd = doc.createElement("kbd");
+                    kbd.textContent = k;
+                    keysEl.appendChild(kbd);
+                });
+                const descEl = doc.createElement("span");
+                descEl.className = "awp-swiftanki-desc";
+                descEl.textContent = item.label;
+                rowEl.appendChild(keysEl);
+                rowEl.appendChild(descEl);
+                list.appendChild(rowEl);
             });
-            const descEl = doc.createElement("span");
-            descEl.className = "awp-swiftanki-desc";
-            descEl.textContent = item.label;
-            rowEl.appendChild(keysEl);
-            rowEl.appendChild(descEl);
-            list.appendChild(rowEl);
-        });
 
-        const note = doc.createElement("div");
-        note.className = "awp-swiftanki-note";
-        const noteTitle = doc.createElement("div");
-        noteTitle.className = "awp-swiftanki-note__title";
-        noteTitle.textContent = "Notes and limitations";
-        note.appendChild(noteTitle);
-        const notes = doc.createElement("ul");
-        notes.className = "awp-swiftanki-notes";
-        [
-            "Only active in the deck browser; ignored while focus is in an input or editable area, while a menu/dialog/other window is open, with Ctrl/Alt/Meta/Shift held, or during IME composition.",
-            "Moving the selection syncs the current deck (SetCurrentDeck). The original disables the desktop native A/S/D/T/B/Y shortcuts once the selected row changes; the web port captures these keys directly in the deck browser and syncs the current deck before acting, which is equivalent.",
-            "O opens the same deck options menu as the original (Rename / Options / Export / Delete), navigable with arrow keys and Enter; if the menu is unavailable it falls back to opening deck options directly.",
-            "Browse (B) and Stats (T) open for the current deck (deck:current), matching the original mw.onBrowse()/mw.onStats(); Add (A) preselects the current deck; if syncing the deck fails they fall back to a deck-name query.",
-            "The original moves focus back to the main view when entering the deck browser and when focus lands on the toolbar/bottom bar (mw.web.setFocus()/focus_did_change); the web port focuses the main content area (a non-activating container) and moves focus back there when it lands on the toolbar/bottom bar/menu bar. Inside the deck browser, Enter/S and other shortcuts are handled by the plugin with preventDefault, so focused links/buttons are not activated natively; inputs/editable areas, menus, dialogs and other windows remain ignored as in the original.",
-            "Scroll range matches the original (current row +/-3 rows, smooth scrolling), clamped at the edges to avoid the original negative-index bug; without a real core (mock) the app's Shift+click selection path is used; on sync failure only the local highlight remains.",
-            "Disabling restores the app's original behavior (A/B/D/T/Y etc. still work; O/S/Enter are no longer intercepted).",
-        ].forEach(function (text) {
-            const li = doc.createElement("li");
-            li.textContent = text;
-            notes.appendChild(li);
-        });
-        note.appendChild(notes);
+            const note = doc.createElement("div");
+            note.className = "awp-swiftanki-note";
+            note.textContent = "Active only in the deck browser; ignored in inputs, menus, dialogs and other windows.";
 
-        const foot = doc.createElement("div");
-        foot.className = "awp-swiftanki-foot";
-        foot.textContent = "Unofficial web port - not affiliated with Anki";
+            const foot = doc.createElement("div");
+            foot.className = "awp-swiftanki-foot";
+            foot.textContent = "Unofficial web port - not affiliated with Anki";
 
-        panel.appendChild(head);
-        panel.appendChild(toggleLabel);
-        panel.appendChild(list);
-        panel.appendChild(note);
-        panel.appendChild(foot);
-
-        root.appendChild(fab);
-        root.appendChild(panel);
-        if (doc.body) doc.body.appendChild(root);
-        updateFab();
+            wrap.appendChild(toggleLabel);
+            wrap.appendChild(list);
+            wrap.appendChild(note);
+            wrap.appendChild(foot);
+            container.appendChild(wrap);
+        } catch (err) {
+            /* ignore */
+        }
+        return function cleanupSettings() {
+            try {
+                if (input && onChange) input.removeEventListener("change", onChange);
+            } catch (err) {
+                /* ignore */
+            }
+            try {
+                if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+            } catch (err) {
+                /* ignore */
+            }
+            wrap = null;
+            input = null;
+            onChange = null;
+        };
     }
 
     /* ---------------- View observation ---------------- */
@@ -1059,14 +904,6 @@ export default function setup(api) {
     function reconcile() {
         if (disposed) return;
         const visible = isDeckBrowserVisible();
-        if (state.fabVisible !== visible) {
-            state.fabVisible = visible;
-            if (fab) fab.hidden = !visible;
-            if (!visible) {
-                closePanel(false);
-                if (panel) panel.hidden = true;
-            }
-        }
         if (!visible) {
             if (wantId != null) clearWant();
             state.lastRowSignature = null;
@@ -1122,9 +959,6 @@ export default function setup(api) {
     function onPointerDown(e) {
         if (disposed) return;
         const target = e.target;
-        if (state.panelOpen && root && !(target instanceof Node && root.contains(target))) {
-            closePanel(false);
-        }
         if (target instanceof Element && target.closest('[data-testid="deck-browser"] tr.deck-row')) {
             /* User clicked a deck row directly: trust the app's own selection */
             if (wantId != null) clearWant();
@@ -1146,10 +980,9 @@ export default function setup(api) {
 
     function onFocusIn(e) {
         if (disposed || !state.enabled) return;
-        if (state.panelOpen) return;
         const target = e.target;
         if (!(target instanceof Element)) return;
-        if (isOwnUiTarget(target) || isEditableTarget(target)) return;
+        if (isEditableTarget(target)) return;
         if (!isDeckBrowserActive()) return;
         if (!isChromeTarget(target)) return;
         /* Mirrors the original focus_did_change: when focus lands on the toolbar/bottom bar (including the menu
@@ -1161,26 +994,6 @@ export default function setup(api) {
         if (disposed) return;
         const code = e.code || "";
         const key = e.key || "";
-        const isEscape = code === "Escape" || key === "Escape";
-
-        if (state.panelOpen) {
-            if (isEscape) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                closePanel(true);
-                return;
-            }
-            if (isEditableTarget(e.target)) return;
-            if (e.altKey || e.ctrlKey || e.metaKey) return;
-            const isActivation =
-                key === " " || key === "Spacebar" || key === "Enter" || code === "Enter" || code === "NumpadEnter" || code === "Space";
-            if (isActivation && isControlTarget(e.target)) return;
-            if (PANEL_BLOCKED_CODES[code] || (!code && key === "Enter")) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-            }
-            return;
-        }
 
         if (!state.enabled) return;
         if (e.defaultPrevented) return;
@@ -1192,11 +1005,8 @@ export default function setup(api) {
         const action = mapShortcut(code, key);
         if (!action) return;
 
-        const isEnter = code === "Enter" || code === "NumpadEnter" || (!code && key === "Enter");
         /* The original always handles Enter/S from the plugin inside the deck browser (uniform preventDefault, no native
-           activation of a focused link/button); only this plugin's own overlay buttons (e.g. the help button) keep native activation so the help panel can be opened from the keyboard */
-        if (action === "open" && isEnter && isOwnUiTarget(e.target)) return;
-
+           activation of a focused link/button) */
         if (action !== "decks" && getDeckRows().length === 0) return;
         if (action === "sync") {
             const btn = doc.querySelector('[data-testid="toolbar-sync"]');
@@ -1247,17 +1057,11 @@ export default function setup(api) {
 
     /* ---------------- Init and cleanup ---------------- */
 
-    buildUi();
-
-    if (typeof api.registerSettingsOpener === "function") {
+    if (typeof api.registerSettingsPanel === "function") {
         try {
-            offs.push(
-                api.registerSettingsOpener(function () {
-                    openSettingsPanel();
-                })
-            );
+            offs.push(api.registerSettingsPanel(renderSettingsPanel));
         } catch (err) {
-            /* Older or limited host: the settings opener is optional. */
+            /* Older or limited host: the settings panel is optional. */
         }
     }
 
@@ -1350,17 +1154,6 @@ export default function setup(api) {
             }
         }
         offs.length = 0;
-        if (root && root.parentNode) {
-            try {
-                root.parentNode.removeChild(root);
-            } catch (err) {
-                /* ignore */
-            }
-        }
-        root = null;
-        fab = null;
-        panel = null;
-        toggleInput = null;
         try {
             if (typeof removeStyle === "function") removeStyle();
         } catch (err) {

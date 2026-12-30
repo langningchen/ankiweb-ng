@@ -75,7 +75,7 @@ test.describe("media-synced plugin registry and settings", () => {
         await expect(page.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 30_000 });
         await page.getByTestId("plugin-close").click();
         await expect(page.getByTestId("dialog-addons")).toHaveCount(0);
-        await expect(page.locator('[data-awp="hide-mouse-cursor"] .awp-hide-mouse-cursor-btn')).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator(".awp-hide-mouse-cursor-btn")).toHaveCount(0);
 
         await expect
             .poll(async () => {
@@ -91,14 +91,21 @@ test.describe("media-synced plugin registry and settings", () => {
         await expect.poll(async () => (await mediaSyncDirty(page, pid)).plugins, { timeout: 15_000 }).toBe(false);
 
         // 2) Change a plugin setting -> media settings file mirrors the plugin setting.
-        await page.locator('[data-awp="hide-mouse-cursor"] .awp-hide-mouse-cursor-btn').click();
-        const hmcPanel = page.locator(".awp-hide-mouse-cursor-panel");
-        await expect(hmcPanel).toBeVisible();
-        const fullscreenBox = hmcPanel.locator("label", { hasText: "Only when fullscreen" }).locator('input[type="checkbox"]');
+        // Settings live in the unified host dialog (Add-ons → select plugin → Config).
+        await openMenuItem(page, "menubar-tools", "menu-addons");
+        const addons = page.getByTestId("dialog-addons");
+        await expect(addons).toBeVisible({ timeout: 15_000 });
+        await addons.locator('[data-testid^="plugin-item-"]').filter({ hasText: "Hide Mouse Cursor" }).first().click();
+        await expect(addons.getByTestId("plugin-settings")).toBeEnabled({ timeout: 10_000 });
+        await addons.getByTestId("plugin-settings").click();
+        const settingsDialog = page.getByTestId("dialog-plugin-settings");
+        await expect(settingsDialog).toBeVisible({ timeout: 10_000 });
+        const fullscreenBox = page.getByTestId("hide-mouse-cursor-only-fullscreen");
+        await expect(fullscreenBox).toBeChecked();
         await fullscreenBox.uncheck();
         await expect(fullscreenBox).not.toBeChecked();
-        await hmcPanel.locator(".awp-hide-mouse-cursor-close").click();
-        await expect(hmcPanel).toBeHidden();
+        await page.getByTestId("plugin-settings-close").click();
+        await expect(settingsDialog).toHaveCount(0, { timeout: 10_000 });
 
         await expect
             .poll(async () => {
@@ -181,7 +188,8 @@ test.describe("media-synced plugin registry and settings", () => {
         });
         await reloadApp(page);
         await expect.poll(async () => page.evaluate(() => (window as unknown as { __remoteSyncPluginLoaded?: boolean }).__remoteSyncPluginLoaded === true), { timeout: 30_000 }).toBe(true);
-        await expect(page.locator('[data-awp="hide-mouse-cursor"] .awp-hide-mouse-cursor-btn')).toBeVisible({ timeout: 20_000 });
+        await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("ankiweb-ng.plugins") || "[]").some((p: { name?: string }) => p.name === "Hide Mouse Cursor")), { timeout: 20_000 }).toBe(true);
+        await expect(page.locator(".awp-hide-mouse-cursor-btn")).toHaveCount(0);
         await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("ankiweb-ng.plugin.hide-mouse-cursor") || "{}").only_fullscreen), { timeout: 15_000 }).toBe(false);
         await expect.poll(async () => page.evaluate(() => localStorage.getItem("ankiweb-ng.theme")), { timeout: 15_000 }).toBe("dark");
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark", { timeout: 15_000 });

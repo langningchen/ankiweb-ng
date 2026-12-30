@@ -4,6 +4,8 @@ import type { MenuBarMenu, MenuEntry } from "@/ui";
 import { useAppStore } from "./store";
 import * as actions from "./actions";
 import { getUndoStatus } from "@/features/study";
+import { getPluginToolsMenuGroups, subscribePlugins } from "@/features/plugins/runtime";
+import type { PluginMenuGroup } from "@/features/plugins/runtime";
 
 /**
  * Edit menu state, matching AnkiQt.update_undo_actions() (aqt/main.py +
@@ -50,7 +52,7 @@ function sameUndo(a: UndoMenuState, b: UndoMenuState): boolean {
  * zh-CN labels and shortcuts taken from core/ftl and core/qt/aqt/forms/main.ui.
  * Widths are measured from Anki 26.11 reference screenshots.
  */
-export function buildAppMenus(undo: UndoMenuState = INITIAL_UNDO): MenuBarMenu[] {
+export function buildAppMenus(undo: UndoMenuState = INITIAL_UNDO, pluginGroups: PluginMenuGroup[] = []): MenuBarMenu[] {
     const store = useAppStore.getState();
     const m = zhCN.menuItem;
     const sep: MenuEntry = { type: "separator" };
@@ -112,6 +114,24 @@ export function buildAppMenus(undo: UndoMenuState = INITIAL_UNDO): MenuBarMenu[]
         { id: "checkUpdates", label: m.checkUpdates.label, testId: "menu-check-updates", onSelect: () => store.openDialog("checkUpdates") },
         { id: "preferences", label: m.preferences.label, accel: m.preferences.accel, shortcut: "Ctrl+P", testId: "menu-preferences", onSelect: () => store.openDialog("preferences") },
     ];
+    if (pluginGroups.length > 0) {
+        toolsItems.push(sep);
+        for (const group of pluginGroups) {
+            toolsItems.push({
+                id: `plugin:${group.pluginId}`,
+                label: group.pluginName,
+                testId: `menu-plugin-${group.pluginId}`,
+                submenu: group.items.map((item) => ({
+                    id: item.id,
+                    label: item.label,
+                    checked: item.checked,
+                    disabled: item.disabled,
+                    testId: item.testId,
+                    onSelect: item.onSelect,
+                })),
+            });
+        }
+    }
 
     const helpItems: MenuEntry[] = [
         { id: "guide", label: m.guide.label, accel: m.guide.accel, shortcut: "F1", testId: "menu-guide", onSelect: actions.openHelp },
@@ -137,7 +157,11 @@ export function buildAppMenus(undo: UndoMenuState = INITIAL_UNDO): MenuBarMenu[]
  */
 export function useAppMenus(): MenuBarMenu[] {
     const [undo, setUndo] = useState<UndoMenuState>(INITIAL_UNDO);
+    const [pluginTick, setPluginTick] = useState(0);
     const view = useAppStore((s) => s.view);
+
+    useEffect(() => subscribePlugins(() => setPluginTick((n) => n + 1)), []);
+    const pluginGroups = useMemo(() => getPluginToolsMenuGroups(), [pluginTick]);
 
     useEffect(() => {
         let cancelled = false;
@@ -169,5 +193,5 @@ export function useAppMenus(): MenuBarMenu[] {
         };
     }, [view]);
 
-    return useMemo(() => buildAppMenus(undo), [undo]);
+    return useMemo(() => buildAppMenus(undo, pluginGroups), [undo, pluginGroups]);
 }

@@ -3,34 +3,17 @@
  *
  * Unofficial web port; not affiliated with Anki or the original desktop add-on authors.
  * Desktop original: Enhance main window (add-on 877182321, original author Arthur Milchior).
- * This is a single-file browser ES module plugin using only the public plugin API, RPC and DOM observation.
- * It makes no external network requests; settings live in localStorage key ankiweb-ng.plugin.enhance-main-window.
- * Every custom panel shows the visible "Unofficial web port - not affiliated with Anki" disclaimer.
- *
- * Round 2: full column catalog (all 34 desktop config columns plus derived columns), per-column header/color/overlay/
- * absolute/percent/subdeck settings, absolute/percent/both display modes, progress bars, flags, deck-name coloring,
- * deck option-group names, cap value, thousands separators, zero handling, deck modifier symbols and auto refresh.
- * Round 3: HTML5 drag reordering (settings panel + table headers, keeping up/down buttons), config JSON view/edit/
- * validate/copy/download/import (compatible with legacy web configs and the desktop config.json format), and exact
- * statistics ported from desktop tree.py/node.py via read-only AnkidroidService.RunDbCommand SELECT (including
- * learning-now countdown, learning-today split, subdeck=false, repeated, notes/marked/leech and more), with automatic
- * fallback to the RPC search/deck-tree path and a degradation notice when SQL is unavailable.
- * Round 4: deck-row drag reparenting is provided by the web host and does not conflict with this plugin (column drag
- * lives only in the settings panel and table headers); header/cell tooltips use a custom HTML multi-line overlay
- * (supporting <br> and common safe inline tags, viewport auto-positioning, hidden on mouse leave/scroll/click/blur/unload),
+ * Single-file browser ES module plugin using only the public plugin API, RPC and DOM observation.
+ * Settings live in localStorage key ankiweb-ng.plugin.enhance-main-window; no external network requests.
  */
 
 export const manifest = {
     name: "Enhance main window",
-    version: "4.0.0",
+    version: "4.1.0",
     author: "Unofficial web port by the Anki Web NG project",
     description:
         "Unofficial web port of the desktop add-on Enhance main window (877182321). Not affiliated with Anki or the original authors. " +
-        "Adds all original statistics columns to the deck browser (today, review/learning/new by state, due/due tomorrow, undue, mature/young, notes/cards, marked, leech, reviewed/repeated today, repeated, flags, progress bars and more), " +
-        "with per-column visibility and drag/button ordering, absolute/percent/both, subdeck scope, header/color/overlay, cap value, thousands separators, zero handling, deck-name coloring and modifier symbols, deck option-group name, auto refresh and JSON config edit/import/export; " +
-        "read-only exact SQL statistics are preferred (automatically falling back to the RPC search plan when unavailable), custom multi-line HTML tooltips are included, " +
-        "deck-row drag reparenting is provided by the web host while column order is adjusted here by drag or buttons, and settings stay local; " +
-        "original desktop add-on: Enhance main window (877182321).",
+        "Adds configurable statistics columns to the deck browser, with exact SQL counts, HTML tooltips, drag ordering, JSON config import/export and deck coloring.",
 };
 
 const SLUG = "enhance-main-window";
@@ -501,7 +484,7 @@ function makeInstance(def, opts) {
     const inst = {
         id: o.id || def.key,
         name: def.name,
-        visible: typeof o.visible === "boolean" ? o.visible : def.web === true,
+        visible: typeof o.visible === "boolean" ? o.visible : def.orig === true,
         header: typeof o.header === "string" && o.header !== "" ? o.header : null,
         color: typeof o.color === "string" && o.color !== "" ? o.color : o.color === null ? null : def.color,
         overlay: o.overlay === false ? "" : typeof o.overlay === "string" ? o.overlay : null,
@@ -536,7 +519,11 @@ function resetInstanceToDefaults(entry) {
 
 function makeDefaultConfig() {
     const columns = [];
-    for (let i = 0; i < COLUMN_CATALOG.length; i++) columns.push(makeInstance(COLUMN_CATALOG[i], {}));
+    for (let i = 0; i < ORIGINAL_CONFIG_ORDER.length; i++) {
+        const def = CATALOG_BY_KEY[ORIGINAL_CONFIG_ORDER[i][0]];
+        if (!def) continue;
+        columns.push(makeInstance(def, { visible: ORIGINAL_CONFIG_ORDER[i][1] }));
+    }
     return {
         version: CONFIG_VERSION,
         catalogVersion: CATALOG_VERSION,
@@ -623,6 +610,7 @@ function normalizeColumnsList(rawList, usedIds) {
         const base = CATALOG_BY_NAME[name][0];
         let id = typeof item.id === "string" && item.id ? item.id : base.key;
         id = uniqueId(id, usedIds);
+        const percent = typeof item.percent === "boolean" ? item.percent : false;
         const entry = {
             id: id,
             name: name,
@@ -630,8 +618,8 @@ function normalizeColumnsList(rawList, usedIds) {
             header: typeof item.header === "string" && item.header !== "" ? item.header : null,
             color: typeof item.color === "string" && item.color !== "" ? item.color : null,
             overlay: item.overlay === false ? "" : typeof item.overlay === "string" ? item.overlay : null,
-            absolute: typeof item.absolute === "boolean" ? item.absolute : true,
-            percent: typeof item.percent === "boolean" ? item.percent : false,
+            absolute: typeof item.absolute === "boolean" ? item.absolute : !percent,
+            percent: percent,
             subdeck: typeof item.subdeck === "boolean" ? item.subdeck : true,
         };
         if (name === "bar") {
@@ -835,14 +823,6 @@ function removeStaleArtifacts() {
     for (let i = tips.length - 1; i >= 0; i--) {
         if (tips[i].parentNode) tips[i].parentNode.removeChild(tips[i]);
     }
-    const panels = document.querySelectorAll('[data-awp-emw-panel="1"]');
-    for (let i = panels.length - 1; i >= 0; i--) {
-        if (panels[i].parentNode) panels[i].parentNode.removeChild(panels[i]);
-    }
-    const entries = document.querySelectorAll("[data-awp-emw-entry]");
-    for (let i = entries.length - 1; i >= 0; i--) {
-        if (entries[i].parentNode) entries[i].parentNode.removeChild(entries[i]);
-    }
     const ownNodes = document.querySelectorAll("[data-awp-emw-col]");
     for (let i = ownNodes.length - 1; i >= 0; i--) {
         if (ownNodes[i].parentNode) ownNodes[i].parentNode.removeChild(ownNodes[i]);
@@ -978,62 +958,25 @@ const CSS_LINES = [
     "    height: 100%;",
     "    flex: 0 0 auto;",
     "}",
-    "button.pill-btn.awp-enhance-main-window-entry {",
-    "    border-color: var(--accent-soft, rgba(47, 115, 229, 0.45));",
-    "}",
-    ".awp-enhance-main-window-backdrop {",
-    "    position: fixed;",
-    "    inset: 0;",
-    "    z-index: 6400;",
-    "    display: flex;",
-    "    align-items: center;",
-    "    justify-content: center;",
-    "    padding: 16px;",
-    "    background: rgba(0, 0, 0, 0.32);",
-    "    font-family: var(--font-ui, sans-serif);",
-    "}",
-    ".awp-enhance-main-window-panel {",
+    ".awp-enhance-main-window-panel-content {",
     "    display: flex;",
     "    flex-direction: column;",
-    "    width: min(760px, 100%);",
-    "    max-height: min(90vh, 820px);",
-    "    overflow: hidden;",
-    "    background: var(--dialog-bg, var(--canvas-elevated, #f0f0f0));",
-    "    color: var(--fg, #222);",
-    "    border: 1px solid var(--dialog-border, #9d9d9d);",
-    "    border-radius: var(--radius-lg, 12px);",
-    "    box-shadow: var(--dialog-shadow, 0 12px 34px rgba(0, 0, 0, 0.3));",
-    "    font-size: 13px;",
-    "    line-height: 1.45;",
-    "}",
-    ".awp-enhance-main-window-head {",
-    "    display: flex;",
-    "    align-items: center;",
-    "    justify-content: space-between;",
     "    gap: 8px;",
-    "    padding: 12px 16px;",
-    "    border-bottom: 1px solid var(--border-subtle, #ddd);",
-    "}",
-    ".awp-enhance-main-window-title {",
-    "    font-size: 15px;",
-    "    font-weight: 700;",
-    "}",
-    ".awp-enhance-main-window-body {",
-    "    display: flex;",
-    "    flex-direction: column;",
-    "    gap: 14px;",
-    "    padding: 12px 16px;",
-    "    overflow-y: auto;",
-    "}",
-    ".awp-enhance-main-window-note {",
-    "    margin: 0;",
-    "    padding: 8px 10px;",
+    "    font-family: var(--font-ui, sans-serif);",
     "    font-size: 12px;",
-    "    color: var(--fg-subtle, #777);",
-    "    background: var(--canvas-dim, rgba(0, 0, 0, 0.05));",
-    "    border-radius: var(--radius-md, 8px);",
+    "    line-height: 1.45;",
+    "    color: var(--fg, #222);",
     "}",
     ".awp-enhance-main-window-section {",
+    "    display: flex;",
+    "    flex-direction: column;",
+    "    gap: 6px;",
+    "}",
+    ".awp-enhance-main-window-section + .awp-enhance-main-window-section {",
+    "    padding-top: 8px;",
+    "    border-top: 1px solid var(--border-subtle, #ddd);",
+    "}",
+
     "    display: flex;",
     "    flex-direction: column;",
     "    gap: 8px;",
@@ -1059,7 +1002,7 @@ const CSS_LINES = [
     "    gap: 4px;",
     "}",
     ".awp-enhance-main-window-col-item {",
-    "    padding: 5px 8px;",
+    "    padding: 4px 6px;",
     "    background: var(--canvas-elevated, var(--dialog-content-bg, #fff));",
     "    border: 1px solid var(--border-subtle, #ddd);",
     "    border-radius: var(--radius-md, 8px);",
@@ -1076,7 +1019,7 @@ const CSS_LINES = [
     "    gap: 6px;",
     "    font-weight: 600;",
     "    cursor: pointer;",
-    "    min-width: 150px;",
+    "    min-width: 130px;",
     "}",
     ".awp-enhance-main-window-col-label input {",
     "    accent-color: var(--accent, #2f73e5);",
@@ -1102,40 +1045,40 @@ const CSS_LINES = [
     ".awp-enhance-main-window-col-config {",
     "    display: flex;",
     "    flex-direction: column;",
-    "    gap: 6px;",
-    "    margin: 6px 0 0 22px;",
-    "    padding: 8px;",
+    "    gap: 4px;",
+    "    margin: 4px 0 0 20px;",
+    "    padding: 6px;",
     "    background: var(--canvas-dim, rgba(0, 0, 0, 0.04));",
-    "    border-radius: var(--radius, 5px);",
+    "    border-radius: 4px;",
     "}",
     ".awp-enhance-main-window-col-config .awp-enhance-main-window-field {",
-    "    gap: 6px;",
+    "    gap: 4px;",
     "}",
     ".awp-enhance-main-window-col-actions {",
     "    display: flex;",
     "    align-items: center;",
-    "    gap: 6px;",
+    "    gap: 4px;",
     "    flex-wrap: wrap;",
     "}",
     ".awp-enhance-main-window-field {",
     "    display: flex;",
     "    align-items: center;",
-    "    gap: 8px;",
+    "    gap: 6px;",
     "    flex-wrap: wrap;",
     "}",
     ".awp-enhance-main-window-field > span:first-child {",
-    "    min-width: 96px;",
+    "    min-width: 84px;",
     "}",
     '.awp-enhance-main-window-field input[type="number"],',
     '.awp-enhance-main-window-field input[type="text"] {',
-    "    height: 28px;",
-    "    padding: 2px 6px;",
+    "    height: 24px;",
+    "    padding: 1px 5px;",
     "    font: inherit;",
     "    color: var(--fg, #222);",
     "    background: var(--canvas-inset, #fff);",
     "    border: 1px solid var(--border, #c4c4c4);",
-    "    border-radius: var(--radius, 5px);",
-    "    min-width: 90px;",
+    "    border-radius: 4px;",
+    "    min-width: 80px;",
     "}",
     '.awp-enhance-main-window-field input[type="number"] {',
     "    width: 110px;",
@@ -1148,13 +1091,13 @@ const CSS_LINES = [
     "    accent-color: var(--accent, #2f73e5);",
     "}",
     ".awp-enhance-main-window-field select {",
-    "    height: 28px;",
-    "    padding: 2px 6px;",
+    "    height: 24px;",
+    "    padding: 1px 5px;",
     "    font: inherit;",
     "    color: var(--fg, #222);",
     "    background: var(--canvas-inset, #fff);",
     "    border: 1px solid var(--border, #c4c4c4);",
-    "    border-radius: var(--radius, 5px);",
+    "    border-radius: 4px;",
     "}",
     ".awp-enhance-main-window-hint {",
     "    font-size: 11px;",
@@ -1165,14 +1108,14 @@ const CSS_LINES = [
     "    display: inline-flex;",
     "    align-items: center;",
     "    justify-content: center;",
-    "    min-height: 28px;",
-    "    padding: 3px 10px;",
+    "    min-height: 24px;",
+    "    padding: 2px 8px;",
     "    font: inherit;",
     "    font-size: 12px;",
     "    color: var(--fg, #222);",
     "    background: var(--button-bg, #fcfcfc);",
     "    border: 1px solid var(--border, #c4c4c4);",
-    "    border-radius: var(--radius, 5px);",
+    "    border-radius: 4px;",
     "    cursor: pointer;",
     "}",
     ".awp-enhance-main-window-btn:hover {",
@@ -1202,7 +1145,7 @@ const CSS_LINES = [
     ".awp-enhance-main-window-actions {",
     "    display: flex;",
     "    align-items: center;",
-    "    gap: 8px;",
+    "    gap: 6px;",
     "    flex-wrap: wrap;",
     "}",
     ".awp-enhance-main-window-status {",
@@ -1221,17 +1164,7 @@ const CSS_LINES = [
     ".awp-enhance-main-window-notice[hidden] {",
     "    display: none;",
     "}",
-    ".awp-enhance-main-window-foot {",
-    "    padding: 7px 16px;",
-    "    font-size: 11px;",
-    "    color: var(--fg-subtle, #777);",
-    "    text-align: right;",
-    "    border-top: 1px solid var(--border-subtle, #ddd);",
-    "}",
     "@media (max-width: 560px) {",
-    "    .awp-enhance-main-window-panel {",
-    "        max-height: 94vh;",
-    "    }",
     "    .awp-enhance-main-window-col-label {",
     "        min-width: 0;",
     "    }",
@@ -1280,8 +1213,8 @@ const CSS_LINES = [
     "}",
     ".awp-enhance-main-window-json-area {",
     "    width: 100%;",
-    "    min-height: 170px;",
-    "    max-height: 320px;",
+    "    min-height: 120px;",
+    "    max-height: 200px;",
     "    resize: vertical;",
     "    box-sizing: border-box;",
     "    padding: 8px;",
@@ -1605,11 +1538,12 @@ function importDesktopConfig(raw) {
     }
     if (raw["color zero"] !== undefined) {
         const cz = raw["color zero"];
-        if (typeof cz === "boolean") cfg.zeroMode = cz ? "show" : "hide";
+        if (cz === null) cfg.zeroMode = "show";
+        else if (typeof cz === "boolean") cfg.zeroMode = cz ? "show" : "hide";
         else if (typeof cz === "string") {
             cfg.zeroMode = "color";
             cfg.zeroColor = cz;
-        } else errors.push("color zero must be a boolean or color string");
+        } else errors.push("color zero must be a boolean, color string or null");
     }
     if (raw["refresh rate"] !== undefined) {
         if (typeof raw["refresh rate"] !== "number" || !Number.isFinite(raw["refresh rate"])) errors.push("refresh rate must be a number");
@@ -1671,7 +1605,7 @@ function importDesktopConfig(raw) {
                 overlay: item.overlay === false ? "" : typeof item.overlay === "string" ? item.overlay : null,
                 absolute: typeof item.absolute === "boolean" ? item.absolute : !percent,
                 percent: percent,
-                subdeck: item.subdeck !== false,
+                subdeck: item.subdeck === true,
             };
             if (name === "bar") entry.names = names && names.length ? names : (base.names || []).slice();
             list.push(entry);
@@ -1783,6 +1717,7 @@ export default function setup(api) {
     let jsonStatus = "";
     let jsonStatusError = false;
     let panelDrag = null;
+    let pendingPanelColumn = null;
     let headerDrag = null;
     let suppressHeaderClickUntil = 0;
     let tooltipEl = null;
@@ -3580,10 +3515,26 @@ export default function setup(api) {
     function collectDecor(memo, info) {
         if (!info) return null;
         if (memo.has(info.id)) return memo.get(info.id);
-        const ended = symbolIn(info.name, config.endSymbol);
-        const givenUp = symbolIn(info.name, config.givenUpSymbol);
-        const pause = symbolIn(info.name, config.pauseSymbol);
-        const isEmpty = info.subtree.newUncapped === 0;
+        let ended = false;
+        let givenUp = false;
+        let pause = false;
+        const seenNames = {};
+        let cur = info;
+        while (cur && !seenNames[cur.id]) {
+            seenNames[cur.id] = true;
+            if (symbolIn(cur.name, config.endSymbol)) ended = true;
+            if (symbolIn(cur.name, config.givenUpSymbol)) givenUp = true;
+            if (symbolIn(cur.name, config.pauseSymbol)) pause = true;
+            cur = cur.parentId !== null && cur.parentId !== undefined ? state.tree.map.get(cur.parentId) : null;
+        }
+        const sqlData = sqlCanUse() ? state.sql.data : null;
+        let isEmpty;
+        if (sqlData) {
+            const agg = sqlAggFor({ deckId: info.id, info: info }, "sub");
+            isEmpty = !!(agg && agg.unseen === 0);
+        } else {
+            isEmpty = info.subtree.newUncapped === 0;
+        }
         let hasEmptyDesc = isEmpty;
         const childDecor = [];
         for (let i = 0; i < info.childIds.length; i++) {
@@ -4009,31 +3960,10 @@ export default function setup(api) {
         }
     }
 
-    function ensureEntry() {
-        let actions = document.querySelector('[data-testid="deck-browser-bottom"] .deck-browser__actions');
-        if (!actions) actions = document.querySelector(".deck-browser__actions");
-        let btn = document.querySelector("[data-awp-emw-entry]");
-        if (!actions) {
-            if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
-            return;
-        }
-        if (!btn) {
-            btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "pill-btn awp-enhance-main-window-entry";
-            btn.setAttribute("data-awp-emw-entry", "1");
-            btn.setAttribute("data-testid", "awp-enhance-main-window-entry");
-            btn.textContent = "Enhance columns";
-            btn.title = "Enhance main window column settings (unofficial web port, not affiliated with Anki)";
-        }
-        if (btn.parentNode !== actions || actions.lastElementChild !== btn) actions.appendChild(btn);
-    }
-
     function syncTable() {
         if (disposed) return;
         const table = document.querySelector(TABLE_SELECTOR);
         if (!table) return;
-        ensureEntry();
         const rawRows = table.querySelectorAll("tbody tr.deck-row");
         const rows = [];
         for (let i = 0; i < rawRows.length; i++) {
@@ -4321,12 +4251,12 @@ export default function setup(api) {
     function buildNoticeText() {
         const out = [];
         if (!coreReady()) {
-            out.push("Anki core not detected (demo/mock mode or core not ready): only columns derivable directly from the deck tree or row counts are shown; search, exact SQL statistics and option group columns are unavailable");
+            out.push("Anki core not detected: search, SQL and option group columns are unavailable");
         } else if (config.useSql) {
             if (state.sql.status === "error") {
-                out.push("Exact SQL statistics unavailable (" + (state.sql.error || "query failed") + "); fell back to the RPC search/deck tree approach (some statistics are approximate)");
+                out.push("Exact SQL unavailable (" + (state.sql.error || "query failed") + "); using RPC search fallback (approximate)");
             } else if (state.sql.status === "ok" && state.sql.data && state.sql.data.partial) {
-                out.push("Some SQL queries failed; affected columns fell back to the RPC search approach");
+                out.push("Some SQL queries failed; affected columns use RPC search");
             }
         }
         const reasons = {};
@@ -4344,9 +4274,9 @@ export default function setup(api) {
         if (config.option && !sourceUsable("option")) reasons[sourceReason("option")] = true;
         const list = [];
         for (const key in reasons) if (reasons[key]) list.push(key);
-        if (list.length) out.push("Some columns are temporarily hidden: " + list.join("; "));
+        if (list.length) out.push("Temporarily hidden: " + list.join("; "));
         if (!out.length) return "";
-        return out.join(". ") + ". Retrying automatically; you can also click \"Refresh data\".";
+        return out.join(". ") + ". Retrying automatically.";
     }
 
     function updatePanelStatus() {
@@ -4450,7 +4380,7 @@ export default function setup(api) {
 
         const headerInput = makeColInput(entry, "header", "text", entry.header === null ? "" : entry.header, "Default: " + stripBrText(def.header || ""));
         headerInput.className = "is-wide";
-        box.appendChild(makeField("Header", headerInput, "Supports <br> line breaks; leave empty for the default header"));
+        box.appendChild(makeField("Header", headerInput, "Empty = default header; supports <br>"));
 
         const colorInput = makeColInput(
             entry,
@@ -4460,16 +4390,16 @@ export default function setup(api) {
             def.color ? "Default: " + def.color : "Default: automatic by column name"
         );
         colorInput.className = "is-wide";
-        box.appendChild(makeField("Color", colorInput, "Color name or #rrggbb; leave empty to pick automatically with the desktop rules"));
+        box.appendChild(makeField("Color", colorInput, "Color name or #rrggbb; empty = automatic"));
 
-        const ovDefault = makeColCheck(entry, "overlayDefault", "Use the default hover text (uncheck to customize or leave empty to disable)", entry.overlay === null);
+        const ovDefault = makeColCheck(entry, "overlayDefault", "Use default hover text (uncheck to customize)", entry.overlay === null);
         box.appendChild(ovDefault.label);
         const ovInput = makeColInput(
             entry,
             "overlay",
             "text",
             entry.overlay === null ? stripBrText(def.overlay || "") : entry.overlay,
-            "Leave empty to disable the hover text"
+            "Empty = no hover text"
         );
         ovInput.className = "is-wide";
         ovInput.disabled = entry.overlay === null;
@@ -4477,13 +4407,13 @@ export default function setup(api) {
 
         const modeRow = el("div", "awp-enhance-main-window-actions");
         modeRow.appendChild(makeColCheck(entry, "absolute", "Absolute count", entry.absolute).label);
-        modeRow.appendChild(makeColCheck(entry, "percent", "Percent (denominator = total cards; with both checked shows count|percent)", entry.percent).label);
+        modeRow.appendChild(makeColCheck(entry, "percent", "Percent (with Absolute: count|percent)", entry.percent).label);
         box.appendChild(modeRow);
 
-        box.appendChild(makeColCheck(entry, "subdeck", "Include subdecks (uncheck to count this deck only)", entry.subdeck).label);
+        box.appendChild(makeColCheck(entry, "subdeck", "Include subdecks", entry.subdeck).label);
 
         if (entry.name === "bar") {
-            const namesInput = makeColInput(entry, "names", "text", (entry.names || []).join(", "), "Comma-separated column names");
+            const namesInput = makeColInput(entry, "names", "text", (entry.names || []).join(", "), "Comma-separated names");
             namesInput.className = "is-wide";
             box.appendChild(makeField("Bar segments", namesInput, "Available: " + BAR_METRIC_NAMES.join(", ")));
             const presetRow = el("div", "awp-enhance-main-window-actions");
@@ -4503,9 +4433,9 @@ export default function setup(api) {
         }
 
         const actions = el("div", "awp-enhance-main-window-col-actions");
-        actions.appendChild(makeColButton(entry, "dup", "Duplicate this column", "data-awp-col-dup"));
-        actions.appendChild(makeColButton(entry, "reset", "Restore this column's defaults", "data-awp-col-reset"));
-        actions.appendChild(makeColButton(entry, "remove", "Remove this column", "data-awp-col-remove"));
+        actions.appendChild(makeColButton(entry, "dup", "Duplicate", "data-awp-col-dup"));
+        actions.appendChild(makeColButton(entry, "reset", "Restore defaults", "data-awp-col-reset"));
+        actions.appendChild(makeColButton(entry, "remove", "Remove", "data-awp-col-remove"));
         box.appendChild(actions);
         return box;
     }
@@ -4545,14 +4475,14 @@ export default function setup(api) {
         toggle.setAttribute("data-awp-col-toggle", entry.id);
         toggle.setAttribute("data-awp-focus", "col:" + entry.id + ":toggle");
         toggle.setAttribute("aria-label", "Expand column settings " + def.label);
-        toggle.title = "Expand/collapse this column's settings";
+        toggle.title = "Expand settings";
         const handle = el("span", "awp-enhance-main-window-drag-handle", "≡");
         handle.setAttribute("data-awp-col-drag", entry.id);
         handle.setAttribute("data-awp-focus", "col:" + entry.id + ":drag");
         handle.setAttribute("draggable", "true");
         handle.setAttribute("role", "img");
         handle.setAttribute("aria-label", "Drag to reorder " + def.label);
-        handle.title = "Drag to reorder (use the up/down buttons with the keyboard)";
+        handle.title = "Drag to reorder (keyboard: up/down buttons)";
         order.appendChild(handle);
         order.appendChild(up);
         order.appendChild(down);
@@ -4561,36 +4491,6 @@ export default function setup(api) {
         li.appendChild(main);
         if (panel.expandedId === entry.id) li.appendChild(buildColumnConfig(entry, def));
         return li;
-    }
-
-    function buildPanelShell() {
-        const root = el("div", "awp-enhance-main-window-backdrop");
-        root.setAttribute("data-awp", "enhance-main-window");
-        root.setAttribute("data-awp-emw-panel", "1");
-
-        const card = el("div", "awp-enhance-main-window-panel");
-        card.setAttribute("role", "dialog");
-        card.setAttribute("aria-modal", "true");
-        card.setAttribute("aria-label", "Enhance main window column settings (unofficial web port)");
-
-        const head = el("div", "awp-enhance-main-window-head");
-        head.appendChild(el("div", "awp-enhance-main-window-title", "Enhance main window - deck enhancement columns"));
-        const closeBtn = el("button", "awp-enhance-main-window-btn is-icon awp-enhance-main-window-close", "×");
-        closeBtn.type = "button";
-        closeBtn.setAttribute("data-awp-act", "close");
-        closeBtn.setAttribute("data-awp-focus", "act:close");
-        closeBtn.setAttribute("aria-label", "Close the settings panel");
-        closeBtn.title = "Close (Esc)";
-        head.appendChild(closeBtn);
-
-        const body = el("div", "awp-enhance-main-window-body");
-        const foot = el("div", "awp-enhance-main-window-foot", DISCLAIMER);
-
-        card.appendChild(head);
-        card.appendChild(body);
-        card.appendChild(foot);
-        root.appendChild(card);
-        return { root: root, body: body, closeBtn: closeBtn };
     }
 
     function findFocusTarget(root, key) {
@@ -4614,17 +4514,9 @@ export default function setup(api) {
         }
         while (body.firstChild) body.removeChild(body.firstChild);
 
-        body.appendChild(
-            el(
-                "p",
-                "awp-enhance-main-window-note",
-                "Unofficial web port; not affiliated with Anki or the original desktop add-on authors. Changes only how the deck browser page is displayed, never decks or cards; settings are stored in this browser (mirrored by the host settings sync)."
-            )
-        );
-
         const colsSection = el("section", "awp-enhance-main-window-section");
         const colsHead = el("div", "awp-enhance-main-window-section-head");
-        colsHead.appendChild(el("h3", "awp-enhance-main-window-section-title", "Columns and order (" + config.columns.length + " columns)"));
+        colsHead.appendChild(el("h3", "awp-enhance-main-window-section-title", "Columns (" + config.columns.length + ")"));
         const onlyLabel = el("label", "awp-enhance-main-window-field");
         const onlyCb = document.createElement("input");
         onlyCb.type = "checkbox";
@@ -4646,7 +4538,7 @@ export default function setup(api) {
         }
         colsSection.appendChild(colsList);
         if (!colsList.children.length) {
-            colsSection.appendChild(el("div", "awp-enhance-main-window-hint", "No matching columns; turn off \"Show enabled columns only\" to see all columns."));
+            colsSection.appendChild(el("div", "awp-enhance-main-window-hint", "No matching columns."));
         }
         const notice = el("div", "awp-enhance-main-window-notice", "");
         notice.hidden = true;
@@ -4675,13 +4567,13 @@ export default function setup(api) {
         origBtn.type = "button";
         origBtn.setAttribute("data-awp-act", "apply-original");
         origBtn.setAttribute("data-awp-focus", "act:original");
-        origBtn.title = "Reset the column list to the desktop config.json default columns and visibility switches";
+        origBtn.title = "Reset to the desktop config.json defaults";
         addRow.appendChild(origBtn);
         colsSection.appendChild(addRow);
         body.appendChild(colsSection);
 
         const valueSection = el("section", "awp-enhance-main-window-section");
-        valueSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Number display (cap value / dot in numbers / color zero)"));
+        valueSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Number display"));
         const capInput = makeOptNumber(
             "capValue",
             config.capValue === null || config.capValue === undefined ? "" : config.capValue,
@@ -4691,89 +4583,89 @@ export default function setup(api) {
             100
         );
         valueSection.appendChild(
-            makeField("Cap value", capInput, "Leave empty or negative = no cap; 0 = show + for non-zero; positive = show N+ at the cap (default no cap, same as the desktop add-on)")
+            makeField("Cap value", capInput, "Empty/negative = no cap; 0 = +; cap = N+")
         );
-        valueSection.appendChild(makeOptCheck("dotInNumbers", "Thousands separators (commas in numbers, e.g. 1,234; on by default in the desktop add-on)"));
+        valueSection.appendChild(makeOptCheck("dotInNumbers", "Thousands separators (1,234)"));
         const zeroSel = makeOptSelect(
             "zeroMode",
             [
-                ["hide", "Hide (desktop default)"],
-                ["show", "Show 0 normally"],
+                ["hide", "Hide 0 (desktop default)"],
+                ["show", "Show 0"],
                 ["dim", "Dim"],
                 ["color", "Custom color"],
             ],
             config.zeroMode
         );
-        valueSection.appendChild(makeField("Zero display", zeroSel, "How to display 0 (or 0%) values (corresponds to desktop color zero)"));
+        valueSection.appendChild(makeField("Zero display", zeroSel, "Desktop color zero"));
         if (config.zeroMode === "color") {
             const zc = makeOptText("zeroColor", config.zeroColor, "e.g. red or #f59e0b");
             valueSection.appendChild(makeField("Zero color", zc, ""));
         }
-        valueSection.appendChild(makeOptCheck("useColors", "Enable colors (red/green/blue adapt to light/dark themes; when off, theme text colors are not overridden)"));
+        valueSection.appendChild(makeOptCheck("useColors", "Enable colors (theme-aware)"));
         const dcc = makeOptText("defaultColumnColor", config.defaultColumnColor, "grey");
-        valueSection.appendChild(makeField("Default column color", dcc, "Used when a column color is empty and the column name matches no rule (desktop default column color)"));
+        valueSection.appendChild(makeField("Default column color", dcc, "Fallback color (desktop default column color)"));
         body.appendChild(valueSection);
 
         const displaySection = el("section", "awp-enhance-main-window-section");
-        displaySection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Parent deck, option group and refresh"));
-        displaySection.appendChild(makeOptCheck("hideParent", "Hide parent deck values (when it has subdecks)"));
-        displaySection.appendChild(makeOptCheck("hideParentWhenShown", "Only hide parent deck values when subdecks are expanded"));
-        displaySection.appendChild(makeOptCheck("option", "Show deck option group name (desktop option setting)"));
-        displaySection.appendChild(makeOptCheck("allowExtended", "Allow search/notes/stats columns (SearchCards / SearchNotes / Graphs)"));
-        displaySection.appendChild(makeOptCheck("useSql", "Use exact SQL statistics (read-only RunDbCommand, ported desktop tree.py queries; falls back to the search approach when unavailable)"));
+        displaySection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Display and refresh"));
+        displaySection.appendChild(makeOptCheck("hideParent", "Hide parent values (with subdecks)"));
+        displaySection.appendChild(makeOptCheck("hideParentWhenShown", "Hide parent values only when subdecks are shown"));
+        displaySection.appendChild(makeOptCheck("option", "Show option group name (desktop option)"));
+        displaySection.appendChild(makeOptCheck("allowExtended", "Allow search/notes/stats columns"));
+        displaySection.appendChild(makeOptCheck("useSql", "Use exact SQL statistics (falls back to search)"));
         const refreshInput = makeOptNumber("refreshSec", config.refreshSec, "30", 0, 3600, 5);
-        displaySection.appendChild(makeField("Auto refresh interval (seconds)", refreshInput, "0 disables it; no refresh while the tab is hidden (desktop default 30 seconds)"));
+        displaySection.appendChild(makeField("Auto refresh interval (seconds)", refreshInput, "0 = off; paused when tab hidden (desktop default 30)"));
         body.appendChild(displaySection);
 
         const decorSection = el("section", "awp-enhance-main-window-section");
-        decorSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Deck name colors and modifier symbols"));
-        decorSection.appendChild(makeOptCheck("doColorEmpty", "Color empty deck names (no new cards; desktop do color empty)"));
+        decorSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Deck colors and symbols"));
+        decorSection.appendChild(makeOptCheck("doColorEmpty", "Color empty decks (desktop do color empty)"));
         decorSection.appendChild(
             makeField(
                 "Empty deck color",
                 makeOptText("colorEmpty", config.colorEmpty, "red"),
-                "Deck name color when there are no new cards (desktop color empty)"
+                "Desktop color empty"
             )
         );
         decorSection.appendChild(
             makeField(
                 "Color with empty descendant",
                 makeOptText("colorEmptyDescendant", config.colorEmptyDescendant, "green"),
-                "Deck name color when a descendant is empty (desktop color empty descendant)"
+                "Desktop color empty descendant"
             )
         );
-        decorSection.appendChild(makeOptCheck("doColorMarked", "Color deck background when it has marked notes (desktop do color marked)"));
+        decorSection.appendChild(makeOptCheck("doColorMarked", "Color marked decks (desktop do color marked)"));
         decorSection.appendChild(
-            makeField("Marked background", makeOptText("markedBg", config.markedBg, "powderblue"), "Marked but not ended (desktop marked background color)")
+            makeField("Marked background", makeOptText("markedBg", config.markedBg, "powderblue"), "Desktop marked background color")
         );
         decorSection.appendChild(
             makeField(
                 "Ended + marked background",
                 makeOptText("endedMarkedBg", config.endedMarkedBg, "yellow"),
-                "Ended (with end symbol) and marked (desktop ended marked background color)"
+                "Desktop ended marked background color"
             )
         );
         decorSection.appendChild(
-            makeField("End symbol", makeOptText("endSymbol", config.endSymbol, ";"), "Decks whose name contains this symbol count as finished and are excluded from empty coloring")
+            makeField("End symbol", makeOptText("endSymbol", config.endSymbol, ";"), "Finished deck; disables empty coloring")
         );
         decorSection.appendChild(
-            makeField("Given-up symbol", makeOptText("givenUpSymbol", config.givenUpSymbol, "/"), "Decks whose name contains this symbol are excluded from empty coloring")
+            makeField("Given-up symbol", makeOptText("givenUpSymbol", config.givenUpSymbol, "/"), "Disables empty coloring")
         );
         decorSection.appendChild(
-            makeField("Paused symbol", makeOptText("pauseSymbol", config.pauseSymbol, "="), "Decks whose name contains this symbol are excluded from empty coloring")
+            makeField("Paused symbol", makeOptText("pauseSymbol", config.pauseSymbol, "="), "Disables empty coloring")
         );
         decorSection.appendChild(
-            makeField("Book symbol", makeOptText("bookSymbol", config.bookSymbol, "{"), "Reserved desktop symbol (currently has no visible effect)")
+            makeField("Book symbol", makeOptText("bookSymbol", config.bookSymbol, "{"), "Not used (same as desktop)")
         );
         body.appendChild(decorSection);
 
         const jsonSection = el("section", "awp-enhance-main-window-section");
-        jsonSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Configuration JSON (equivalent to desktop config.json)"));
+        jsonSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Configuration JSON"));
         jsonSection.appendChild(
             el(
                 "div",
                 "awp-enhance-main-window-hint",
-                "All settings above are shown live in this JSON; edit it and click \"Apply JSON\", or paste a legacy web config or a desktop config.json and import it. Changes apply immediately and are saved to local localStorage."
+                "Live config; edit and Apply JSON, or import a desktop config.json."
             )
         );
         const jsonArea = document.createElement("textarea");
@@ -4790,13 +4682,13 @@ export default function setup(api) {
         jsonSection.appendChild(jsonStatusEl);
         const jsonActions = el("div", "awp-enhance-main-window-actions");
         const jsonButtons = [
-            ["json-apply", "json-apply", "Apply JSON", "Parse and apply the editor content (supports this plugin's v2, legacy web v1 and desktop config.json)"],
-            ["json-format", "json-format", "Format", "Format the editor JSON with 2-space indentation"],
-            ["json-copy", "json-copy", "Copy", "Copy the editor content to the clipboard"],
-            ["json-download", "json-download", "Download config JSON", "Download this plugin's v2 config (enhance-main-window-config.json)"],
-            ["download-desktop", "json-download-desktop", "Download desktop config.json", "Convert to the desktop add-on's config.json format and download"],
-            ["json-import", "json-import", "Import file...", "Read and apply from a local .json file"],
-            ["json-reload", "json-reload", "Reset editor", "Discard unapplied edits and reload the current config"],
+            ["json-apply", "json-apply", "Apply JSON", "Apply the editor content (v2, v1 or desktop config.json)"],
+            ["json-format", "json-format", "Format", "Format with 2-space indent"],
+            ["json-copy", "json-copy", "Copy", "Copy to clipboard"],
+            ["json-download", "json-download", "Download config JSON", "Download v2 config"],
+            ["download-desktop", "json-download-desktop", "Download desktop config.json", "Download in desktop config.json format"],
+            ["json-import", "json-import", "Import file...", "Import a local .json file"],
+            ["json-reload", "json-reload", "Reset editor", "Reload the current config"],
         ];
         for (let i = 0; i < jsonButtons.length; i++) {
             const b = el("button", "awp-enhance-main-window-btn", jsonButtons[i][2]);
@@ -4816,12 +4708,10 @@ export default function setup(api) {
         body.appendChild(jsonSection);
 
         const limitsSection = el("section", "awp-enhance-main-window-section");
-        limitsSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Notes and limitations"));
+        limitsSection.appendChild(el("h3", "awp-enhance-main-window-section-title", "Notes"));
         const limitLines = [
-            "Deck row drag-to-reparent is supported by the web host (drag a deck row onto another deck row or the \"move to top level\" row at the top of the table); this plugin does not modify row draggable attributes or intercept row drag events. Column reordering is provided by this plugin (panel handles and header drag).",
-            "Hover text on headers, cells and bar segments uses a custom HTML overlay: supports <br> line breaks and common inline tags (b/strong/i/em/u/code/span, etc.; other tags and all attributes are ignored) and positions itself inside the viewport; it hides on mouse leave, scroll, click, blur, Esc or unload. The native title is removed; aria-label is used as the accessibility fallback.",
-            "By default, exact statistics use read-only SQL (AnkidroidService.RunDbCommand, SELECT only) with the desktop tree.py/node.py semantics; when the core is missing/demo mode or SQL is unavailable, it falls back to the RPC search/deck tree approach and the panel notice states the degradation and approximate items.",
-            "The \"Custom CSS\" mentioned in the desktop README but absent from its config schema is not implemented; book symbol is kept but has no effect, same as the desktop add-on; deck option groups are shown as a separate column with a header (the desktop version uses a trailing header-less cell).",
+            "Deck row dragging is handled by the web host; column dragging by this plugin.",
+            "Tooltips support basic inline HTML; SQL stats fall back to search when unavailable.",
         ];
         for (let i = 0; i < limitLines.length; i++) {
             limitsSection.appendChild(el("div", "awp-enhance-main-window-hint", limitLines[i]));
@@ -4838,26 +4728,14 @@ export default function setup(api) {
         refreshBtn.type = "button";
         refreshBtn.setAttribute("data-awp-act", "refresh");
         refreshBtn.setAttribute("data-awp-focus", "act:refresh");
-        refreshBtn.title = "Re-read the deck tree and clear search/statistics/option-group caches";
+        refreshBtn.title = "Reload deck tree and clear caches";
         const resetBtn = el("button", "awp-enhance-main-window-btn", "Restore web defaults");
         resetBtn.type = "button";
         resetBtn.setAttribute("data-awp-act", "reset");
         resetBtn.setAttribute("data-awp-focus", "act:reset");
-        const closeBtn = el("button", "awp-enhance-main-window-btn is-primary", "Close");
-        closeBtn.type = "button";
-        closeBtn.setAttribute("data-awp-act", "close");
-        closeBtn.setAttribute("data-awp-focus", "act:close-footer");
         actionsEl.appendChild(refreshBtn);
         actionsEl.appendChild(resetBtn);
-        actionsEl.appendChild(closeBtn);
         statusSection.appendChild(actionsEl);
-        statusSection.appendChild(
-            el(
-                "div",
-                "awp-enhance-main-window-hint",
-                "Shortcut: Ctrl+Shift+E opens or closes this panel (on the deck browser page); Esc closes it. Hover the bar segments to see what each one means."
-            )
-        );
         body.appendChild(statusSection);
 
         body.scrollTop = prevScroll;
@@ -4886,60 +4764,86 @@ export default function setup(api) {
         updatePanelStatus();
     }
 
-    function openPanel() {
-        if (disposed || panel) return;
+    function openSettingsWindow(columnId) {
+        if (disposed) return;
         hideTooltipAndClear();
-        const stale = document.querySelector('[data-awp-emw-panel="1"]');
-        if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
-        const shell = buildPanelShell();
-        shell.root.addEventListener("click", onPanelClick);
-        shell.root.addEventListener("change", onPanelChange);
-        shell.root.addEventListener("input", onPanelInput);
-        shell.root.addEventListener("dragstart", onPanelDragStart);
-        shell.root.addEventListener("dragover", onPanelDragOver);
-        shell.root.addEventListener("drop", onPanelDrop);
-        shell.root.addEventListener("dragend", onPanelDragEnd);
-        document.body.appendChild(shell.root);
-        panelDrag = null;
-        panel = {
-            root: shell.root,
-            body: shell.body,
-            closeBtn: shell.closeBtn,
-            statusEl: null,
-            noticeEl: null,
-            expandedId: null,
-            onlyVisible: false,
-        };
-        document.addEventListener("keydown", onPanelKeydown, true);
-        rebuildPanelBody("");
+        pendingPanelColumn = columnId || null;
         try {
-            shell.closeBtn.focus({ preventScroll: true });
+            if (api && typeof api.openSettings === "function") api.openSettings();
         } catch (err) {
             // Ignore.
         }
     }
 
-    function closePanel(skipFocus) {
-        if (!panel) return;
-        document.removeEventListener("keydown", onPanelKeydown, true);
-        const root = panel.root;
-        panelDrag = null;
-        panel = null;
-        try {
-            if (root && root.parentNode) root.parentNode.removeChild(root);
-        } catch (err) {
-            // Ignore.
-        }
-        if (!skipFocus) {
-            const entry = document.querySelector("[data-awp-emw-entry]");
-            if (entry && typeof entry.focus === "function") {
-                try {
-                    entry.focus({ preventScroll: true });
-                } catch (err) {
-                    // Ignore.
-                }
+    function renderSettingsPanel(container, ctx) {
+        if (!container || disposed) return function () {};
+        hideTooltipAndClear();
+        if (panel) {
+            try {
+                panel.cleanup();
+            } catch (err) {
+                // Ignore.
             }
         }
+        addClass(container, "awp-enhance-main-window-panel-content");
+        container.setAttribute("data-awp-emw-panel", "1");
+        container.setAttribute("data-awp", "enhance-main-window");
+        while (container.firstChild) container.removeChild(container.firstChild);
+        container.addEventListener("click", onPanelClick);
+        container.addEventListener("change", onPanelChange);
+        container.addEventListener("input", onPanelInput);
+        container.addEventListener("dragstart", onPanelDragStart);
+        container.addEventListener("dragover", onPanelDragOver);
+        container.addEventListener("drop", onPanelDrop);
+        container.addEventListener("dragend", onPanelDragEnd);
+        panelDrag = null;
+        const requested = pendingPanelColumn;
+        pendingPanelColumn = null;
+        panel = {
+            root: container,
+            body: container,
+            statusEl: null,
+            noticeEl: null,
+            expandedId: requested && findColumnById(requested) ? requested : null,
+            onlyVisible: false,
+            ctx: ctx || null,
+            cleaned: false,
+        };
+        const mounted = panel;
+        mounted.cleanup = function () {
+            if (mounted.cleaned) return;
+            mounted.cleaned = true;
+            container.removeEventListener("click", onPanelClick);
+            container.removeEventListener("change", onPanelChange);
+            container.removeEventListener("input", onPanelInput);
+            container.removeEventListener("dragstart", onPanelDragStart);
+            container.removeEventListener("dragover", onPanelDragOver);
+            container.removeEventListener("drop", onPanelDrop);
+            container.removeEventListener("dragend", onPanelDragEnd);
+            if (panel === mounted) {
+                panel = null;
+                panelDrag = null;
+            }
+            removeClass(container, "awp-enhance-main-window-panel-content");
+            container.removeAttribute("data-awp-emw-panel");
+            container.removeAttribute("data-awp");
+        };
+        rebuildPanelBody("");
+        return mounted.cleanup;
+    }
+
+    function closePanel() {
+        if (!panel) return;
+        const mounted = panel;
+        const ctx = mounted.ctx;
+        if (ctx && typeof ctx.close === "function") {
+            try {
+                ctx.close();
+            } catch (err) {
+                // Ignore.
+            }
+        }
+        mounted.cleanup();
     }
 
     function setColumnVisible(id, visible) {
@@ -5586,10 +5490,6 @@ export default function setup(api) {
         if (!panel) return;
         const target = e.target && e.target.nodeType === 1 ? e.target : null;
         if (!target || typeof target.closest !== "function") return;
-        if (target === panel.root) {
-            closePanel();
-            return;
-        }
         const up = target.closest("[data-awp-col-up]");
         if (up) {
             moveColumn(up.getAttribute("data-awp-col-up"), -1);
@@ -5691,25 +5591,6 @@ export default function setup(api) {
         }
     }
 
-    function onPanelKeydown(e) {
-        if (!panel) return;
-        if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            closePanel();
-            return;
-        }
-        if (e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && String(e.key).toLowerCase() === "e") {
-            e.preventDefault();
-            e.stopPropagation();
-            closePanel();
-            return;
-        }
-        if (!isTypingTarget(e.target)) {
-            e.stopPropagation();
-        }
-    }
-
     function onDocumentClick(e) {
         if (disposed) return;
         const target = e.target && e.target.nodeType === 1 ? e.target : null;
@@ -5718,28 +5599,11 @@ export default function setup(api) {
             e.preventDefault();
             return;
         }
-        if (target.closest("[data-awp-emw-entry]")) {
-            e.preventDefault();
-            openPanel();
-            return;
-        }
         const th = target.closest("th[data-awp-emw-col]");
         if (th && th.closest(TABLE_SELECTOR)) {
             e.preventDefault();
-            openPanel();
+            openSettingsWindow(th.getAttribute("data-awp-emw-col"));
         }
-    }
-
-    function onGlobalKeydown(e) {
-        if (disposed || panel) return;
-        if (e.defaultPrevented || e.repeat) return;
-        if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
-        if (String(e.key).toLowerCase() !== "e") return;
-        if (isTypingTarget(e.target)) return;
-        if (document.querySelector(".screen-layer, .ui-dialog-layer, .ui-menu")) return;
-        if (!hasTable()) return;
-        e.preventDefault();
-        openPanel();
     }
 
     function onVisibilityChange() {
@@ -5808,7 +5672,6 @@ export default function setup(api) {
     }
 
     document.addEventListener("click", onDocumentClick, false);
-    window.addEventListener("keydown", onGlobalKeydown);
     document.addEventListener("visibilitychange", onVisibilityChange);
     document.addEventListener("dragstart", onHeaderDragStart, false);
     document.addEventListener("dragover", onHeaderDragOver, false);
@@ -5830,7 +5693,23 @@ export default function setup(api) {
     }
 
     try {
-        if (typeof api.registerSettingsOpener === "function") api.registerSettingsOpener(openPanel);
+        if (typeof api.registerSettingsPanel === "function") api.registerSettingsPanel(renderSettingsPanel);
+    } catch (err) {
+        // Ignore.
+    }
+    try {
+        if (typeof api.registerToolsMenu === "function") {
+            api.registerToolsMenu([
+                {
+                    id: "options",
+                    label: "Options...",
+                    testId: "menu-enhance-main-window-options",
+                    onSelect: function () {
+                        openSettingsWindow();
+                    },
+                },
+            ]);
+        }
     } catch (err) {
         // Ignore.
     }
@@ -5871,7 +5750,6 @@ export default function setup(api) {
         }
         observer = null;
         document.removeEventListener("click", onDocumentClick, false);
-        window.removeEventListener("keydown", onGlobalKeydown);
         document.removeEventListener("visibilitychange", onVisibilityChange);
         document.removeEventListener("dragstart", onHeaderDragStart, false);
         document.removeEventListener("dragover", onHeaderDragOver, false);
@@ -5893,7 +5771,7 @@ export default function setup(api) {
         tooltipEl = null;
         tooltipBody = null;
         tooltipMeta = null;
-        closePanel(true);
+        closePanel();
         try {
             for (let i = 0; i < offs.length; i++) {
                 try {

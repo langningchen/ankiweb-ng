@@ -129,5 +129,9 @@
   "原桌面插件：{original}": "Original desktop add-on: {original}",
   "非 Anki 官方 · 与 Anki 官方及原作者无关": "Not official Anki · Not affiliated with Anki or the original authors",
   "该插件没有可用的设置界面。": "This plugin has no settings UI.",
-  "桌面插件依赖 Python 与 Qt（PyQt/QtWebEngine）及桌面 API，浏览器不能执行 Python 代码，也无法加载 .ankiaddon 压缩包；此处仅支持浏览器 JS 插件。": "Desktop add-ons depend on Python and Qt (PyQt/QtWebEngine) and desktop APIs; browsers cannot execute Python code or load .ankiaddon archives. Only browser JS plugins are supported here."
+  "桌面插件依赖 Python 与 Qt（PyQt/QtWebEngine）及桌面 API，浏览器不能执行 Python 代码，也无法加载 .ankiaddon 压缩包；此处仅支持浏览器 JS 插件。": "Desktop add-ons depend on Python and Qt (PyQt/QtWebEngine) and desktop APIs; browsers cannot execute Python code or load .ankiaddon archives. Only browser JS plugins are supported here.",
+  "Anki Web NG 插件": "Anki Web NG Plugins",
+  "由 Anki Web NG 项目制作的非官方插件，与 Anki 官方及原作者无关。": "Unofficial plugins by the Anki Web NG project; not affiliated with Anki or the original authors.",
+  "非官方 · 与 Anki 无关": "Unofficial · not affiliated with Anki",
+  "仅支持浏览器 JS 插件；桌面插件（Python/Qt）无法运行。": "Browser JS plugins only; desktop add-ons (Python/Qt) cannot run here."
 }

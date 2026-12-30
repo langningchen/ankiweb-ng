@@ -25,6 +25,7 @@ const SCREEN_PATHS: Record<Exclude<WindowKind, "deckOptions">, string> = {
     add: "/add",
     browse: "/browse",
     stats: "/stats",
+    pluginCatalog: "/plugin-catalog",
 };
 
 /** localStorage key that forces in-page screens ("inapp"). */
@@ -137,6 +138,9 @@ export function parseScreenLocation(
         const deck = numberParam(query, "deck");
         return { kind: "deckOptions", params: deck != null ? { deckId: deck } : {} };
     }
+    if (pathname === "/plugin-catalog") {
+        return { kind: "pluginCatalog", params: {} };
+    }
     return null;
 }
 
@@ -155,6 +159,7 @@ const POPUP_SIZES: Record<WindowKind, { width: number; height: number }> = {
     browse: { width: 1300, height: 900 },
     stats: { width: 950, height: 900 },
     deckOptions: { width: 950, height: 900 },
+    pluginCatalog: { width: 760, height: 700 },
 };
 
 /** window.open features: sized, centred, resizable popup capped to the available screen. */

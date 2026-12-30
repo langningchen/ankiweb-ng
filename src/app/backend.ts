@@ -135,5 +135,5 @@ function createDefaultMockBackend(): CollectionBackend {
 }
 
 export function isWindowKind(value: string): value is import("./store").WindowKind {
-    return value === "add" || value === "browse" || value === "stats" || value === "deckOptions";
+    return value === "add" || value === "browse" || value === "stats" || value === "deckOptions" || value === "pluginCatalog";
 }

@@ -13,6 +13,7 @@
  * host wiring instructions.
  */
 import { __t } from "@/i18n";
+import { BUILTIN_PLUGINS, builtinPluginUrl, findBuiltinPluginEntry } from "./catalog";
 import {
     __resetMediaSyncForTests,
     configureMediaSync,
@@ -128,8 +129,38 @@ export interface PluginBrowserSortContext {
 /** Returns a comparable value for a plugin browser column sort key. */
 export type PluginBrowserSortValue = (context: PluginBrowserSortContext) => string | number;
 
-/** Opens the plugin's own settings UI (registered by the plugin). */
+/** Opens the plugin's own settings UI (legacy; prefer registerSettingsPanel). */
 export type PluginSettingsOpener = () => void | Promise<void>;
+
+/** One entry contributed by a plugin to the host Tools menu. */
+export interface PluginMenuItem {
+    id: string;
+    label: string;
+    checked?: boolean;
+    disabled?: boolean;
+    /** Optional data-testid for the rendered menu item. */
+    testId?: string;
+    onSelect: () => void;
+}
+
+export interface PluginMenuGroup {
+    pluginId: string;
+    pluginName: string;
+    items: PluginMenuItem[];
+}
+
+export interface PluginSettingsContext {
+    pluginId: string;
+    manifest: PluginManifest;
+    /** Close the host settings window. */
+    close: () => void;
+}
+
+/** Renders plugin-specific settings into the host-provided container. */
+export type PluginSettingsRenderer = (
+    container: HTMLElement,
+    context: PluginSettingsContext,
+) => void | (() => void) | Promise<void | (() => void)>;
 
 export interface AnkiCoreLike {
     rpc?: <T = unknown>(service: string, method: string, request?: unknown) => Promise<T>;
@@ -177,7 +208,13 @@ export interface AnkiPluginApi {
     registerFieldFilterPreparer(handler: PluginFieldFilterPreparer): () => void;
     /** Register a client-side sort value for an extra Browser column key (see browse columns). */
     registerBrowserSortValue(key: string, handler: PluginBrowserSortValue): () => void;
-    /** Register the opener for this plugin's settings UI (surfaced by the Add-ons dialog). */
+    /** Register a renderer for this plugin's settings (rendered inside the host settings window). */
+    registerSettingsPanel(renderer: PluginSettingsRenderer): () => void;
+    /** Register items shown under Tools → <plugin name> (grouped per plugin). */
+    registerToolsMenu(items: PluginMenuItem[]): () => void;
+    /** Open this plugin's unified host settings window. */
+    openSettings(): void;
+    /** Legacy: register an opener for the plugin's own settings UI. */
     registerSettingsOpener(opener: PluginSettingsOpener): () => void;
 }
 
@@ -372,6 +409,108 @@ function writePlugins(plugins: PluginRecord[]): void {
     }
 }
 
+let storageSyncListener: { handler: (event: { key?: string | null }) => void } | null = null;
+
+/** Keep this window's loaded plugins in sync when another window changes the plugin registry. */
+async function syncPluginsFromStorage(): Promise<void> {
+    const records = getPlugins();
+    const byId = new Map(records.map((record) => [record.id, record]));
+    for (const [id, state] of [...loaded]) {
+        const record = byId.get(id);
+        if (!record || !record.enabled || record.code !== state.record.code) {
+            await unloadPlugin(id, { clearError: false });
+        }
+    }
+    for (const id of [...pluginErrors.keys()]) {
+        if (!byId.has(id)) pluginErrors.delete(id);
+    }
+    for (const record of records) {
+        if (!record.enabled) continue;
+        if (loaded.has(record.id) || pendingLoads.has(record.id)) continue;
+        await loadPluginRecord(record);
+    }
+    notifyChange();
+}
+
+function ensurePluginStorageSync(): void {
+    if (storageSyncListener) return;
+    const w = getWindow();
+    const add = (w as unknown as { addEventListener?: (type: string, fn: (event: { key?: string | null }) => void) => void } | null)?.addEventListener;
+    if (!w || typeof add !== "function") return;
+    const handler = (event: { key?: string | null }) => {
+        if (!event || event.key !== PLUGINS_STORAGE_KEY || !initialized) return;
+        void syncPluginsFromStorage();
+    };
+    add.call(w, "storage", handler);
+    storageSyncListener = { handler };
+}
+
+/** Refresh installed built-in plugins (including legacy pre-English names) to the shipped version. */
+async function migrateBuiltinPluginRecords(records: PluginRecord[]): Promise<boolean> {
+    const w = getWindow();
+    const href = w?.location?.href;
+    if (!href) return false;
+    let origin: string;
+    try {
+        origin = new URL(href).origin;
+    } catch {
+        return false;
+    }
+    const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
+    const baseUrl = env?.BASE_URL || "/";
+    let changed = false;
+    for (const record of records) {
+        const entry = findBuiltinPluginEntry(record.name);
+        if (!entry) continue;
+        if (record.name === entry.name && record.version === entry.version) continue;
+        let code = "";
+        try {
+            const response = await fetch(builtinPluginUrl(entry, origin, baseUrl), { cache: "no-store" });
+            if (!response.ok) continue;
+            code = await response.text();
+        } catch {
+            continue;
+        }
+        if (!code.trim()) continue;
+        try {
+            assertNotDesktopPlugin(code, entry.file);
+            if (utf8ByteLength(code) > MAX_PLUGIN_BYTES) continue;
+            const mod = await moduleLoader(code, { pluginId: record.id });
+            if (!extractSetup(mod)) continue;
+            const rawManifest = extractRawManifest(mod);
+            if (rawManifest !== undefined && (rawManifest === null || typeof rawManifest !== "object" || Array.isArray(rawManifest))) {
+                continue;
+            }
+            const manifest = resolveManifest(rawManifest, { name: entry.name });
+            const next = {
+                name: manifest.name,
+                version: manifest.version,
+                author: manifest.author,
+                description: manifest.description,
+                code,
+            };
+            if (
+                record.name === next.name &&
+                record.version === next.version &&
+                record.author === next.author &&
+                record.description === next.description &&
+                record.code === next.code
+            ) {
+                continue;
+            }
+            record.name = next.name;
+            record.version = next.version;
+            record.author = next.author;
+            record.description = next.description;
+            record.code = next.code;
+            changed = true;
+        } catch (err) {
+            console.warn(`[plugins] failed to refresh built-in plugin "${entry.name}":`, err);
+        }
+    }
+    return changed;
+}
+
 /** Replace the local plugin registry with records pulled from media sync. */
 async function applySyncedPlugins(records: PluginRecord[]): Promise<void> {
     const clean: PluginRecord[] = [];
@@ -383,6 +522,7 @@ async function applySyncedPlugins(records: PluginRecord[]): Promise<void> {
             clean.push(record);
         }
     }
+    await migrateBuiltinPluginRecords(clean);
     suppressPluginsMediaPush = true;
     try {
         if (!initialized) {
@@ -555,6 +695,8 @@ const fieldFilterEntries: FieldFilterEntry[] = [];
 const fieldFilterPreparers: Array<{ pluginId: string; handler: PluginFieldFilterPreparer }> = [];
 const browserSortEntries: Array<{ pluginId: string; key: string; handler: PluginBrowserSortValue }> = [];
 const settingsOpeners = new Map<string, PluginSettingsOpener>();
+const settingsRenderers = new Map<string, PluginSettingsRenderer>();
+const pluginToolsMenus = new Map<string, PluginMenuGroup>();
 
 function registerPluginBrowserSortValue(pluginId: string, rawKey: string, handler: PluginBrowserSortValue): () => void {
     const key = rawKey.trim();
@@ -574,13 +716,41 @@ export function getPluginBrowserSortValue(key: string): PluginBrowserSortValue |
     return null;
 }
 
-/** Whether the loaded plugin registered a settings opener. */
+/** Whether the loaded plugin registered a settings panel (or legacy opener). */
 export function hasPluginSettings(id: string): boolean {
-    return settingsOpeners.has(id);
+    return settingsRenderers.has(id) || settingsOpeners.has(id);
+}
+
+/** Tools-menu groups contributed by loaded plugins, sorted by plugin name. */
+export function getPluginToolsMenuGroups(): PluginMenuGroup[] {
+    return [...pluginToolsMenus.values()]
+        .filter((group) => group.items.length > 0)
+        .sort((a, b) => a.pluginName.toLowerCase().localeCompare(b.pluginName.toLowerCase()));
+}
+
+/** Mount a plugin's settings renderer into the host-provided container. */
+export async function mountPluginSettings(
+    id: string,
+    container: HTMLElement,
+    context: PluginSettingsContext,
+): Promise<(() => void) | null> {
+    const renderer = settingsRenderers.get(id);
+    if (renderer) {
+        const result = await renderer(container, context);
+        return typeof result === "function" ? result : () => {};
+    }
+    const opener = settingsOpeners.get(id);
+    if (opener) {
+        await opener();
+        return () => {};
+    }
+    return null;
 }
 
 /** Invoke the plugin's registered settings opener; returns false when none is registered. */
 export async function openPluginSettings(id: string): Promise<boolean> {
+    const renderer = settingsRenderers.get(id);
+    if (renderer) return true;
     const opener = settingsOpeners.get(id);
     if (!opener) return false;
     await opener();
@@ -998,6 +1168,46 @@ function createPluginApi(record: PluginRecord, state: LoadedPlugin): AnkiPluginA
             }
             return registerDisposer(registerPluginBrowserSortValue(record.id, key, handler));
         },
+        registerSettingsPanel(renderer: PluginSettingsRenderer): () => void {
+            if (typeof renderer !== "function") {
+                throw new PluginError("invalid", __t("registerSettingsPanel 需要一个函数。"));
+            }
+            settingsRenderers.set(record.id, renderer);
+            notifyChange();
+            return registerDisposer(() => {
+                if (settingsRenderers.get(record.id) === renderer) settingsRenderers.delete(record.id);
+                notifyChange();
+            });
+        },
+        registerToolsMenu(items: PluginMenuItem[]): () => void {
+            if (!Array.isArray(items)) {
+                throw new PluginError("invalid", __t("registerToolsMenu 需要一个数组。"));
+            }
+            const clean = items
+                .filter((item) => item && typeof item === "object" && item.id && item.label && typeof item.onSelect === "function")
+                .map((item) => ({
+                    id: String(item.id),
+                    label: String(item.label),
+                    checked: item.checked,
+                    disabled: item.disabled,
+                    testId: item.testId,
+                    onSelect: item.onSelect,
+                }));
+            pluginToolsMenus.set(record.id, { pluginId: record.id, pluginName: record.name, items: clean });
+            notifyChange();
+            return registerDisposer(() => {
+                const current = pluginToolsMenus.get(record.id);
+                if (current && current.items === clean) pluginToolsMenus.delete(record.id);
+                notifyChange();
+            });
+        },
+        openSettings(): void {
+            const ui = getWindow()?.__ankiUi;
+            if (!ui || typeof ui.openDialog !== "function") {
+                throw new PluginError("unavailable", __t("当前环境不支持打开对话框。"));
+            }
+            ui.openDialog("pluginSettings", { pluginId: record.id });
+        },
         registerSettingsOpener(opener: PluginSettingsOpener): () => void {
             if (typeof opener !== "function") {
                 throw new PluginError("invalid", __t("registerSettingsOpener 需要一个函数。"));
@@ -1303,6 +1513,7 @@ export function initPlugins(): Promise<void> {
     installGlobalBridge();
     if (!initPromise) {
         initPromise = (async () => {
+            ensurePluginStorageSync();
             configureMediaSync({
                 getPlugins: () => getPlugins(),
                 applyRemotePlugins: (records) => applySyncedPlugins(records),
@@ -1313,8 +1524,12 @@ export function initPlugins(): Promise<void> {
             } catch (err) {
                 console.warn("[plugins] media sync init failed:", err);
             }
+            const records = getPlugins();
+            if (await migrateBuiltinPluginRecords(records)) {
+                writePlugins(records);
+            }
             initialized = true;
-            const plugins = getPlugins().filter((plugin) => plugin.enabled);
+            const plugins = records.filter((plugin) => plugin.enabled);
             await Promise.all(plugins.map((plugin) => loadPluginRecord(plugin)));
             notifyChange();
         })();
@@ -1341,6 +1556,8 @@ export async function __resetPluginRuntimeForTests(): Promise<void> {
     fieldFilterPreparers.length = 0;
     browserSortEntries.length = 0;
     settingsOpeners.clear();
+    settingsRenderers.clear();
+    pluginToolsMenus.clear();
     initPromise = null;
     initialized = false;
     suppressPluginsMediaPush = false;
@@ -1349,6 +1566,11 @@ export async function __resetPluginRuntimeForTests(): Promise<void> {
     apiConfig.rpcReadyTimeoutMs = DEFAULT_RPC_READY_TIMEOUT_MS;
     const w = getWindow();
     if (w && w.ankiWebPlugins) delete w.ankiWebPlugins;
+    if (storageSyncListener && w) {
+        const remove = (w as unknown as { removeEventListener?: (type: string, fn: (event: { key?: string | null }) => void) => void }).removeEventListener;
+        if (typeof remove === "function") remove.call(w, "storage", storageSyncListener.handler);
+        storageSyncListener = null;
+    }
     notifyChange();
 }
 

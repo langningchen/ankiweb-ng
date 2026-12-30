@@ -28,7 +28,7 @@ import {
 import { EditCurrentDialog as RealEditCurrentDialog, NoteTypesDialog as RealNoteTypesDialog } from "@/features/editor";
 import { DeckDescriptionDialog as RealDeckDescriptionDialog } from "@/features/study";
 import { SyncDialog as RealSyncDialog } from "@/features/sync";
-import { AddonsDialog as RealAddonsDialog } from "@/features/plugins";
+import { AddonsDialog as RealAddonsDialog, PluginSettingsDialog as RealPluginSettingsDialog } from "@/features/plugins";
 import "./dialogs.css";
 
 /* ==========================================================================
@@ -472,6 +472,14 @@ export function DialogLayer() {
             return <RealEmptyCardsDialog key="emptyCards" open onClose={closeDialog} />;
         case "addons":
             return <RealAddonsDialog key="addons" open onClose={closeDialog} />;
+        case "pluginSettings":
+            return (
+                <RealPluginSettingsDialog
+                    key={`pluginSettings-${String(params.pluginId ?? "")}`}
+                    pluginId={String(params.pluginId ?? "")}
+                    onClose={closeDialog}
+                />
+            );
         case "checkUpdates":
             return <CheckUpdatesDialog key="checkUpdates" open onClose={closeDialog} />;
         default:

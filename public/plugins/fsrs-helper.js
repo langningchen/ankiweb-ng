@@ -4,23 +4,16 @@
  * Unofficial web port; not affiliated with Anki or the original desktop add-on authors.
  * Original desktop add-on: FSRS Helper (addonId 759844606, open-spaced-repetition/fsrs4anki-helper).
  *
- * This file is a single-file browser ES module that works through the host plugin API and core RPCs:
- *   SearchService.SearchCards / NotesService.GetNotesAndCards / CardsService.GetCard+UpdateCards /
- *   SchedulerService.SetDueDate+ComputeMemoryState+FuzzDelta+SchedTimingToday / DecksService.* /
- *   DeckConfigService.GetDeckConfig / StatsService.Graphs /
- *   AnkidroidService.RunDbCommand (read-only SQL for stats extensions, transactional revlog writes for Remedy/reset).
- * Round 3 also includes: template field filters fsrs-D/S/R (host registerFieldFilter/Preparer), stats window injection
- * (True Retention / FSRS Stats / retention graph / Steps Stats), Browser Target R column injection,
- * Tools menu equivalent entries, external links (window.open on click), and ExportDataset download.
- * Every rescheduling operation previews counts and asks for confirmation; operations that edit revlog directly require an extra checkbox confirmation.
+ * Single-file browser ES module using the host plugin API and core RPCs.
+ * Rescheduling previews and confirms first; direct revlog edits need extra confirmation.
  */
 
 export const manifest = {
     name: "FSRS Helper",
-    version: "1.0.0",
+    version: "1.1.0",
     author: "Unofficial web port by the Anki Web NG project",
     description:
-        "Unofficial web port of the desktop add-on FSRS Helper (759844606 / open-spaced-repetition/fsrs4anki-helper). Not affiliated with Anki or the original authors. Web port of FSRS Helper: Reschedule, Postpone/Advance, Disperse Siblings, Easy Days and specific dates, Schedule Break, Flatten, future due distribution, stats page injection (True Retention / FSRS Stats / retention graph / Steps Stats), template filters fsrs-D/S/R, Browser Target R column, Remedy Hard Misuse, Reset, Tools menu / external links / dataset export; rescheduling previews and confirms first, operations that edit review history require an extra checkbox confirmation, and some features depend on AnkidroidService.RunDbCommand.",
+        "Unofficial web port of the desktop add-on FSRS Helper (759844606 / open-spaced-repetition/fsrs4anki-helper). Not affiliated with Anki or the original authors. Adds rescheduling, Easy Days, Schedule Break, Steps Stats, stats injection, template filters, Target R column and dataset export.",
 };
 
 const DISCLAIMER_TEXT = "Unofficial web port · Not affiliated with Anki";
@@ -150,7 +143,7 @@ function loadSettings() {
             weekdayWeights: normalizeWeekdayWeights(parsed.weekdayWeights),
             weightsFromPreset: parsed.weightsFromPreset !== false,
             daysToReschedule: clampInt(parsed.daysToReschedule, 1, 365, base.daysToReschedule),
-            rescheduleThreshold: Math.round(normalizeFloat(parsed.rescheduleThreshold, 0, 0.5, base.rescheduleThreshold) * 100) / 100,
+            rescheduleThreshold: Math.round(normalizeFloat(parsed.rescheduleThreshold, 0, 1, base.rescheduleThreshold) * 100) / 100,
             rescheduleSetDueDate: parsed.rescheduleSetDueDate === true,
             autoRescheduleAfterSync: parsed.autoRescheduleAfterSync === true,
             autoDisperseAfterSync: parsed.autoDisperseAfterSync === true,
@@ -1465,17 +1458,19 @@ export default async function setup(ankiApi) {
             deckName: "",
         },
         configCache: new Map(),
-        layer: null,
+        settingsContainer: null,
+        settingsCtx: null,
         coreUnavailable: false,
     };
     let disposed = false;
-    let fab = null;
     let bodyObserver = null;
     let rootObserver = null;
     let observedRoot = null;
     let rafId = 0;
     let scopePromise = null;
-    let openReturnFocus = null;
+    let pendingSettingsAction = null;
+    let toolsMenuDispose = null;
+    let toolsMenuSignature = "";
     const subscriptions = [];
     let dsrCache = new Map();
     let dsrTimingCache = { at: 0, today: 0, nextDayAt: 0 };
@@ -1491,7 +1486,6 @@ export default async function setup(ankiApi) {
     let browserBaseWidth = 0;
     let browserSortCache = new Map();
     let browserSortState = { key: "", dir: "", mode: "" };
-    let statsMenuObserver = null;
 
     /* ======================================================================
      * DOM helpers
@@ -1545,7 +1539,9 @@ export default async function setup(ankiApi) {
     }
 
     function persistSettings() {
-        return saveSettings(state.settings);
+        const saved = saveSettings(state.settings);
+        refreshToolsMenu();
+        return saved;
     }
 
     /* ======================================================================
@@ -2239,7 +2235,7 @@ export default async function setup(ankiApi) {
             });
         }
         if (!state.stats) {
-            return h("div", { class: "awp-fsrs-helper-hint", text: "Stats not loaded yet; click \"Load Stats\" to read the future due distribution." });
+            return h("div", { class: "awp-fsrs-helper-hint", text: "Click \"Load stats\" to load future due." });
         }
         const stats = state.stats;
         const map = stats.map || {};
@@ -2500,7 +2496,7 @@ export default async function setup(ankiApi) {
         if (!state.steps) {
             return h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Click \"Compute Steps Stats\" to derive short-term memory performance from review history and get learning step suggestions.",
+                text: "Click \"Compute Steps Stats\" for (re)learning step suggestions.",
             });
         }
         const res = state.steps;
@@ -2573,13 +2569,13 @@ export default async function setup(ankiApi) {
                 "div",
                 { class: "awp-fsrs-helper-row" },
                 h("label", { class: "awp-fsrs-helper-radio-label" }, "Desired retention: ", drInput),
-                h("span", { class: "awp-fsrs-helper-hint", text: "Changing desired retention immediately updates the recommended learning steps (original add-on algorithm)." })
+                h("span", { class: "awp-fsrs-helper-hint", text: "Changing desired retention updates the recommended steps immediately." })
             ),
             h("div", { class: "awp-fsrs-helper-steps-rec-row" }, h("strong", { text: "Recommended learning steps: " }), learningText),
             h("div", { class: "awp-fsrs-helper-steps-rec-row" }, h("strong", { text: "Recommended relearning steps: " }), relearnText),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Original thresholds: each scenario needs at least 100 samples to participate in recommendations; the second learning step candidate is the minimum of S(Hard)*2-S(Again), S(Good), S(Again→Good) (not less than S(Again)). Fitting uses the original decay -0.2; recommendation conversion uses -0.5.",
+                text: "Needs at least 100 samples per scenario.",
             })
         );
     }
@@ -2601,31 +2597,6 @@ export default async function setup(ankiApi) {
 
     function buildPanel() {
         const s = state.settings;
-        const header = h(
-            "div",
-            { class: "awp-fsrs-helper-header" },
-            h(
-                "div",
-                { class: "awp-fsrs-helper-title-row" },
-                h("h2", { class: "awp-fsrs-helper-title", text: "FSRS Helper" }),
-                h("span", { class: "awp-fsrs-helper-subtitle", text: "Unofficial web port · study scheduling helper" }),
-                h("span", { class: "awp-fsrs-helper-badge", text: DISCLAIMER_TEXT })
-            ),
-            h(
-                "button",
-                {
-                    class: "awp-fsrs-helper-btn awp-fsrs-helper-close",
-                    type: "button",
-                    "aria-label": "Close",
-                    disabled: state.busy,
-                    onClick: function () {
-                        if (!state.busy) closePanel();
-                    },
-                },
-                "×"
-            )
-        );
-
         const scopeSelect = h(
             "select",
             { class: "awp-fsrs-helper-select", "aria-label": "Scope", disabled: state.busy },
@@ -2726,7 +2697,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "By days: sets the new due date of due (including overdue) review cards to \"today + N days\", batch-applied via SchedulerService.SetDueDate. Original by card count: sorts by FSRS retention loss, postpones only the first N cards, increases intervals by about 5%–10% and adds overdue delay (requires FSRS memory state stability on the card).",
+                text: "By days: due date = today + N. By card count: original retention-loss order (needs FSRS state).",
             })
         );
 
@@ -2759,7 +2730,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "By days: moves each not-yet-due review card's due date earlier by N days, at earliest to today. Original by card count: sorts by FSRS retention loss and advances only the first N cards to today. Updates due date and equivalent interval via CardsService.UpdateCards.",
+                text: "By days: due N days earlier. By card count: original retention-loss order.",
             })
         );
 
@@ -2786,7 +2757,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "For multiple review cards (not suspended) under the same note, spreads them as far apart as possible within the FSRS fuzz range, preferring later dates; without FSRS memory state, approximates using the fuzz range of the current interval.",
+                text: "Spreads siblings within the FSRS fuzz range; prefers later dates.",
             })
         );
 
@@ -2960,7 +2931,7 @@ export default async function setup(ankiApi) {
                                     return;
                                 }
                                 if (val < todayIsoDate()) {
-                                    state.message = { tone: "info", text: "The original add-on does not allow adding past dates as specific easy days." };
+                                    state.message = { tone: "info", text: "Past dates are not allowed." };
                                     render();
                                     return;
                                 }
@@ -2981,7 +2952,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Weights 0–100, all 100 by default; unless edited manually, they follow the current deck preset's Easy Days weights (easyDaysPercentages), and panel settings take precedence after editing. \"Original Easy Days\" applies to review cards due within the next 35 days in all decks: it recomputes memory state from full review history and uses load balancing plus weekday weights within the fuzz range to avoid easy days (matching the original easy_days.py); \"Specific-date Easy Days\" reschedules all cards whose due date falls on those dates (align dates with today/future dates) and avoids them within the fuzz range; \"Move only (simplified)\" only moves due dates that fall on easy days without recomputing FSRS state.",
+                text: "Follows deck preset weights until edited. \"Original Easy Days\" reschedules cards due within 35 days.",
             })
         );
 
@@ -3011,7 +2982,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Fills overdue backlog review cards and cards over the daily limit into days with spare capacity starting today (never exceeding the limit per day); cards with lower stability are moved earlier first.",
+                text: "Fills spare daily capacity from today; lower stability first.",
             })
         );
 
@@ -3038,7 +3009,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Data comes from StatsService.Graphs futureDue (same as the stats page \"Future Due\"), shown as a table and bar chart of daily due counts.",
+                text: "Uses StatsService.Graphs futureDue.",
             }),
             buildStatsEl()
         );
@@ -3053,8 +3024,8 @@ export default async function setup(ankiApi) {
                 h("span", { class: "awp-fsrs-helper-unit", text: "Last" }),
                 numberInput("daysToReschedule", 1, 365, 1, "Reschedule recent days"),
                 h("span", { class: "awp-fsrs-helper-unit", text: "days (days_to_reschedule)" }),
-                h("span", { class: "awp-fsrs-helper-unit", text: "Retention threshold" }),
-                floatInput("rescheduleThreshold", 0, 0.5, 0.05, "reschedule_threshold"),
+                h("span", { class: "awp-fsrs-helper-unit", text: "Reschedule threshold" }),
+                floatInput("rescheduleThreshold", 0, 1, 0.05, "Reschedule threshold (reschedule_threshold)"),
                 checkboxInput("rescheduleSetDueDate", "Overwrite manually set due dates (reschedule-set-due-date)")
             ),
             h(
@@ -3089,7 +3060,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Uses SchedulerService.ComputeMemoryState to recompute memory state (S/D/decay) from full review history and current FSRS parameters, then computes new intervals from desired retention and applies fuzz with load balancing and Easy Days weights; review cards get updated intervals and due dates (custom marker v=reschedule), while non-review cards only get memory state updates. With threshold > 0, cards already near the optimal interval are skipped; by default cards whose last change was manual rescheduling are skipped. Threshold and load balancing follow the original formulas; load balancing and Easy Days (including specific easy dates) are applied automatically.",
+                text: "Recomputes S/D/decay; threshold skips intervals already near optimal.",
             })
         );
 
@@ -3121,7 +3092,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Break = break days starting today; the following spread days are reschedule days. Review cards due in the window (through the end of the spread days) are redistributed with the original algorithm: cards due during the break are spread as evenly as possible across the spread days, and existing cards on spread days are rebalanced by capacity; processing in ascending original interval order, pick the date minimizing |new date - original due| / original interval. Cards without memory state are skipped (computed first if the core can). This lowers future retention and can be undone with Ctrl+Z.",
+                text: "Break days are skipped; spread days rebalance due cards. Lowers future retention; Ctrl+Z undoes.",
             })
         );
 
@@ -3162,7 +3133,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Reads revlog through read-only database queries (AnkidroidService.RunDbCommand, SELECT), computes short-term performance and stability for first/review ratings with the original steps.py SQL semantics, and recommends learning steps; when scope is \"Current deck\" it aggregates decks sharing the same deck preset (same semantics as the stats page), and \"All decks\" uses the whole collection.",
+                text: "Read-only revlog statistics (original steps.py semantics).",
             }),
             buildStepsEl()
         );
@@ -3226,7 +3197,7 @@ export default async function setup(ankiApi) {
                 : h("div", { class: "awp-fsrs-helper-hint", text: "No Remedy undo record yet." }),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Original logic: changes Hard reviews (ease=2) within the given date range (and the deck scope selected at the top) to Again (ease=1) and sets usn to -1; scope is selected at the top. This directly modifies review history (requires core support for AnkidroidService.RunDbCommand) and affects FSRS parameters and sync; back up first and prepare for a one-way sync. The count is shown and an extra checkbox confirmation is required; failures attempt to roll back the transaction. Undo restores ease=2 using the last saved list of revlog ids in this plugin (stored in localStorage settings, which can sync with settings).",
+                text: "Changes Hard reviews (ease=2) to Again (ease=1) in revlog; not in undo stack; back up first.",
             })
         );
 
@@ -3266,7 +3237,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Clear custom data: removes custom data written by this plugin from all cards (custom_data/cd, e.g. v=reschedule/postpone markers), keeping FSRS memory state and other fields; executed via UpdateCards (undoable). Clear manual reschedule records: deletes consecutive manual/reschedule records in revlog (original SQL condition: type>=4, factor!=0, and the next revlog entry has type>=4); directly modifies review history, cannot be undone with Ctrl+Z, and requires an extra checkbox confirmation.",
+                text: "Clear custom data uses UpdateCards (undoable); clearing manual records edits revlog directly (no undo).",
             })
         );
 
@@ -3279,7 +3250,7 @@ export default async function setup(ankiApi) {
                 { class: "awp-fsrs-helper-checks" },
                 checkboxInput("autoRescheduleAfterSync", "Auto-reschedule cards reviewed on other devices after sync (auto_reschedule_after_sync)"),
                 checkboxInput("autoDisperseAfterSync", "Auto-disperse siblings of cards reviewed on other devices after sync (auto_disperse_after_sync)"),
-                checkboxInput("autoDisperseAfterReschedule", "Auto-disperse siblings after reschedule / Easy Days (auto_disperse_after_reschedule)"),
+                checkboxInput("autoDisperseAfterReschedule", "Auto-disperse siblings after reschedule / Easy Days (breaks Load Balance; auto_disperse_after_reschedule)"),
                 checkboxInput("autoDisperseWhenReview", "Auto-disperse siblings of the note after rating a review card (auto_disperse_when_review)"),
                 checkboxInput("displayMemoryState", "Show memory state D/S/R after answering (display_memory_state)"),
                 checkboxInput("showStepsStats", "Enable Steps Stats (show_steps_stats; original stats-page toggle; the panel can always compute manually)"),
@@ -3296,7 +3267,7 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Auto-sync hooks listen to the host sync:finished started/synced events; if the core supports RunDbCommand, newly synced review records are located via revlog diffs, otherwise skipped with a debug notification. auto_disperse_after_sync is ignored per the original rule when both auto_reschedule_after_sync and auto_disperse_after_reschedule are enabled.",
+                text: "Sync hooks use revlog diffs; auto_disperse_after_sync is ignored when auto_reschedule_after_sync and auto_disperse_after_reschedule are both on.",
             })
         );
 
@@ -3345,7 +3316,7 @@ export default async function setup(ankiApi) {
                     },
                     "Contact author (GitHub)"
                 ),
-                h(
+                state.settings.hasRated === true ? null : h(
                     "button",
                     {
                         class: "awp-fsrs-helper-btn",
@@ -3393,60 +3364,28 @@ export default async function setup(ankiApi) {
             ),
             h("div", {
                 class: "awp-fsrs-helper-hint",
-                text: "Export first calls SchedulerService.ExportDataset to write under /anki/exports, reads the virtual filesystem bytes and downloads via a browser Blob (same binary Dataset format as the original); if unavailable, falls back to read-only SQL exporting an equivalent revlog CSV and notes the difference. External links only open via window.open on click, with no silent network requests. The original donation/research campaign depends on desktop donation-campaign integration, which has no web equivalent here; it is not included and never silently reports data.",
+                text: "Export uses ExportDataset with a SQL CSV fallback; links open only on click.",
             })
         );
 
         const notesSection = h(
             "section",
             { class: "awp-fsrs-helper-section awp-fsrs-helper-notes" },
-            h("h3", { class: "awp-fsrs-helper-h3", text: "Notes and limitations" }),
+            h("h3", { class: "awp-fsrs-helper-h3", text: "Notes" }),
             h(
                 "ul",
                 { class: "awp-fsrs-helper-list" },
-                h("li", { text: "This plugin is an unofficial web port and is not affiliated with Anki or the original desktop add-on authors; features and behavior may differ from the original add-on." }),
-                h("li", {
-                    text: "Reschedule, Easy Days, Schedule Break and auto-sync reschedule use the core ComputeMemoryState to compute S/D/decay from full review history, then this plugin applies fuzz / load balancing / Easy Days per the original formulas and updates cards in batches via UpdateCards; load-balancing statistics under \"Current deck\" scope use only cards in the current scope (the original uses all decks sharing the preset), and the previous review interval is approximated by the current interval (no per-card revlog reads), so this is an approximation.",
-                }),
-                h("li", {
-                    text: "Remedy Hard Misuse and \"Clear manual reschedule records\" directly modify revlog via transactional SQL through AnkidroidService.RunDbCommand (matching the desktop original) and do not enter the undo stack; the Remedy undo record is stored in this plugin's localStorage settings; such changes may require choosing one-way/full upload during sync, so back up first. If the core does not expose this RPC, an error is shown and data is left unchanged.",
-                }),
-                h("li", {
-                    text: "Stats page injection: when the Stats window opens, injects True Retention, FSRS Stats, retention graph and Steps Stats cards, computed with read-only SQL and shown according to show_true_retention / fsrs_stats / show_steps_stats; requires AnkidroidService.RunDbCommand, and if unavailable shows a fallback notice without affecting host charts. Chart styling and grouping approximate the original, and the time range follows the web stats page's \"Last year / All\"; Steps Stats is off by default.",
-                }),
-                h("li", {
-                    text: "Template field filters fsrs-D / fsrs-S / fsrs-R are implemented via the host registerFieldFilter / registerFieldFilterPreparer APIs (automatically skipped on older hosts) and support {{text:Field|fsrs-D}} and {{fsrs-D}} forms; D=(difficulty-1)/9 as a percentage, S=stability (2 decimals, in days), R=retrievability from last review day and stability/decay (1-decimal percentage); outputs empty when there is no memory_state. The post-answer D/S/R overlay is still controlled by display_memory_state.",
-                }),
-                h("li", {
-                    text: "Browser Target R column is injected via DOM into the browse results table (cards mode uses the card; notes mode uses the predicted value of the note's first card with FSRS state, showing N/A if unavailable), with 86px extra column width and ~12s cache; clicking the header toggles ascending/descending (first click descending, matching the original SORTING_DESCENDING), implemented via host registerBrowserSortValue + ankiweb-ng:browse-sort event, with a ▲/▼ header indicator updated by the host sort-changed event; N/A sorts as -1 (last in descending); virtual scrolling, reordering or re-rendering automatically re-injects the column and restores the indicator.",
-                }),
-                h("li", {
-                    text: "Tools menu items are equivalent flat entries (they do not rebuild host nested submenus); external links use window.open only on click; ExportDataset reads/writes via the virtual filesystem and downloads, falling back to SQL CSV if unavailable; Schedule Break and Remedy do not write local log files; the original donation/research campaign depends on desktop facilities, is not included, and makes no silent network requests; back up before batch operations and mind the sync direction.",
-                })
+                h("li", { text: "Rescheduling and statistics are approximations where noted." }),
+                h("li", { text: "Back up before batch operations; direct revlog edits cannot be undone." })
             )
-        );
-
-        const footer = h(
-            "div",
-            { class: "awp-fsrs-helper-footer" },
-            h("span", { class: "awp-fsrs-helper-disclaimer", text: DISCLAIMER_TEXT }),
-            h("span", {
-                class: "awp-fsrs-helper-footer-hint",
-                text: "Preview and confirm before rescheduling; card rescheduling can be undone with Ctrl+Z, while Remedy/reset operations that directly modify revlog cannot be undone, so back up first.",
-            })
         );
 
         return h(
             "div",
             {
                 class: "awp-fsrs-helper-panel",
-                role: "dialog",
-                "aria-modal": "true",
-                "aria-label": "FSRS Helper panel (unofficial web port)",
-                tabindex: "-1",
                 "data-testid": "awp-fsrs-helper-panel",
             },
-            header,
             h(
                 "div",
                 { class: "awp-fsrs-helper-body" },
@@ -3469,9 +3408,9 @@ export default async function setup(ankiApi) {
                 resetSection,
                 configSection,
                 toolsSection,
-                notesSection
-            ),
-            footer
+                notesSection,
+                h("div", { class: "awp-fsrs-helper-hint awp-fsrs-helper-disclaimer", text: DISCLAIMER_TEXT })
+            )
         );
     }
 
@@ -3515,7 +3454,7 @@ export default async function setup(ankiApi) {
                 if (plan.candidateCnt === 0) {
                     state.message = {
                         tone: "info",
-                        text: "No due review cards with FSRS memory state (stability) in scope; use \"By days\" mode instead, or confirm the deck has FSRS enabled.",
+                        text: "No due review cards with FSRS state; use By days or check that FSRS is enabled.",
                     };
                     return;
                 }
@@ -3677,7 +3616,7 @@ export default async function setup(ankiApi) {
             if (plan.changes.length === 0) {
                 state.message = {
                     tone: "info",
-                    text: plan.siblingGroups === 0 ? "No sibling groups with multiple review cards under the same note in scope." : "Sibling due dates are already spread enough; no adjustment needed.",
+                    text: plan.siblingGroups === 0 ? "No multi-card sibling groups in scope." : "Sibling due dates are already spread enough.",
                 };
                 return;
             }
@@ -3722,7 +3661,7 @@ export default async function setup(ankiApi) {
             if (!hasEasy) {
                 state.message = {
                     tone: "info",
-                    text: "All weekday weights are equal (all " + maxW + "), so there are no easy days; lower the weight of some weekdays first (e.g. 0).",
+                    text: "All weights are equal, so there are no easy days; lower some weekdays first.",
                 };
                 return;
             }
@@ -3875,7 +3814,7 @@ export default async function setup(ankiApi) {
                 }
             }
             const easySpecific = isoDatesToOffsets(settings.easyDates, timing.baseDate, timing.today);
-            const threshold = normalizeFloat(settings.rescheduleThreshold, 0, 0.5, 0);
+            const threshold = normalizeFloat(settings.rescheduleThreshold, 0, 1, 0);
             const plan = planRescheduleWithStates(cards, states, {
                 timing: timing,
                 configForCard: configForCard,
@@ -4035,18 +3974,9 @@ export default async function setup(ankiApi) {
                 busyText: "Redistributing Schedule Break cards…",
                 execute: async function (onProgress) {
                     const r = await applyCardUpdates(plan.changes, "reschedule", onProgress);
-                    let extra = "";
-                    if (state.settings.autoDisperseAfterReschedule) {
-                        const nids = new Set();
-                        plan.changes.forEach(function (ch) {
-                            if (ch.card.noteId) nids.add(ch.card.noteId);
-                        });
-                        const d = await applyDisperseForNotes(nids, null);
-                        if (d.changed > 0) extra = "; auto-dispersed " + d.changed + " siblings";
-                    }
                     return {
                         summary:
-                            "Redistributed " + r.changed + " cards (" + breakDays + " break days, " + spreadDays + " spread days)" + extra,
+                            "Redistributed " + r.changed + " cards (" + breakDays + " break days, " + spreadDays + " spread days)",
                         batches: r.batches,
                     };
                 },
@@ -4380,7 +4310,7 @@ export default async function setup(ankiApi) {
                         (rec.scope || "All decks") +
                         ".",
                     warning:
-                        "This directly modifies review history (revlog) and does not enter the undo stack; confirm this is the most recent Remedy record. If sync misbehaves, you may need to choose one-way/full upload during sync.",
+                        "Directly modifies revlog; not undoable. Confirm this is the latest Remedy record.",
                     columns: [],
                     rows: [],
                     more: 0,
@@ -4470,7 +4400,7 @@ export default async function setup(ankiApi) {
                     ids.length +
                     " ease=2 review records will be changed to ease=1 (usn=-1).",
                 warning:
-                    "Important: this directly modifies review history (revlog) and affects FSRS parameter calculation and sync; it does not enter the undo stack. Export/back up the collection first and prepare for one-way/full upload during sync. Confirm with the checkbox before execution; database failures roll back the transaction.",
+                    "Directly modifies revlog; not undoable. Back up first and confirm below.",
                 columns: ["revlog id sample"],
                 rows: ids.slice(0, 10).map(function (id) {
                     return [String(id)];
@@ -4597,7 +4527,7 @@ export default async function setup(ankiApi) {
                     ids.length +
                     " consecutive manual/reschedule revlog records (original SQL condition); they will be deleted from revlog.",
                 warning:
-                    "Important: this directly deletes review history records, affecting stats and FSRS parameters, and does not enter the undo stack; the original warns that one-way sync is needed. Back up/export first and confirm with the checkbox before execution; failures attempt to roll back the transaction.",
+                    "Directly deletes revlog entries; not undoable. Back up first and confirm below.",
                 columns: ["revlog id sample"],
                 rows: ids.slice(0, 10).map(function (id) {
                     return [String(id)];
@@ -4917,7 +4847,7 @@ export default async function setup(ankiApi) {
             if (cids.length === 0) return;
             if (autoRes) {
                 const res = await autoRescheduleForIds(cids);
-                if (state.settings.debugNotify && res.total > 0) {
+                if (res.total > 0) {
                     try {
                         if (api && typeof api.notify === "function") {
                             api.notify("Auto-rescheduled after sync: " + res.total + " cards (adjusted " + res.changed + ")", "info");
@@ -5070,12 +5000,25 @@ export default async function setup(ankiApi) {
 
     function ensureDsrEl() {
         if (state.dsrEl && state.dsrEl.parentNode) return state.dsrEl;
-        const el = document.createElement("div");
-        el.className = "awp-fsrs-helper-dsr";
-        el.setAttribute("data-awp", "fsrs-helper");
-        el.setAttribute("data-testid", "awp-fsrs-helper-dsr");
-        el.hidden = true;
-        if (document.body) document.body.appendChild(el);
+        let host = null;
+        try {
+            host = document.querySelector('[data-testid="review-card-content"]');
+        } catch (err) {
+            host = null;
+        }
+        if (!host) return null;
+        let el = state.dsrEl;
+        if (!el) {
+            el = document.createElement("span");
+            el.className = "awp-fsrs-helper-dsr";
+            el.setAttribute("data-awp", "fsrs-helper");
+            el.setAttribute("data-testid", "awp-fsrs-helper-dsr");
+        }
+        try {
+            host.appendChild(el);
+        } catch (err) {
+            return null;
+        }
         state.dsrEl = el;
         return el;
     }
@@ -5092,6 +5035,7 @@ export default async function setup(ankiApi) {
             if (disposed || token !== state.dsrToken || state.settings.displayMemoryState !== true) return;
             const card = normalizeCard(cardRes);
             const el = ensureDsrEl();
+            if (!el) return;
             let text;
             if (card.memoryState && card.stability > 0) {
                 const difficulty = ((card.memoryState.difficulty - 1) / 9) * 100;
@@ -5111,7 +5055,6 @@ export default async function setup(ankiApi) {
                 text = "FSRS: no memory state\nD: —\nS: —\nR: —";
             }
             el.textContent = text;
-            el.hidden = false;
             state.dsrCardId = cardId;
         } catch (err) {
             /* ignore */
@@ -5132,139 +5075,15 @@ export default async function setup(ankiApi) {
         hideDsr();
     }
 
-    function getFocusable(root) {
-        const selector =
-            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-        const list = root.querySelectorAll(selector);
-        const out = [];
-        for (let i = 0; i < list.length; i++) {
-            if (list[i] !== root) out.push(list[i]);
-        }
-        return out;
-    }
-
-    function onLayerKeyDown(e) {
-        // Stop app-level shortcut handlers while the panel owns the keyboard.
-        e.stopPropagation();
-        if (e.isComposing) return;
-        if (e.key === "Escape") {
-            e.preventDefault();
-            if (!state.busy) closePanel();
-            return;
-        }
-        if (e.key === "Tab" && state.layer) {
-            const focusables = getFocusable(state.layer);
-            if (focusables.length === 0) {
-                e.preventDefault();
-                return;
-            }
-            const first = focusables[0];
-            const last = focusables[focusables.length - 1];
-            const active = document.activeElement;
-            const index = focusables.indexOf(active);
-            if (e.shiftKey) {
-                if (index <= 0) {
-                    e.preventDefault();
-                    last.focus();
-                }
-            } else if (index === -1 || index === focusables.length - 1) {
-                e.preventDefault();
-                first.focus();
-            }
-        }
-    }
-
-    function onWindowKeyDownCapture(e) {
-        if (!state.panelOpen) return;
-        if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!state.busy) closePanel();
-            return;
-        }
-        const layerEl = state.layer;
-        if (!layerEl) return;
-        let inside = false;
-        try {
-            const target = e.target;
-            inside = !!(target && typeof target === "object" && layerEl.contains(target));
-        } catch (err) {
-            inside = false;
-        }
-        if (inside) return;
-        // Focus escaped the panel: swallow app shortcuts and pull focus back.
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.key === "Tab") {
-            const focusables = getFocusable(layerEl);
-            if (focusables.length > 0) focusables[e.shiftKey ? focusables.length - 1 : 0].focus();
-            else layerEl.focus();
-        } else {
-            const panel = layerEl.querySelector(".awp-fsrs-helper-panel");
-            if (panel && typeof panel.focus === "function") panel.focus({ preventScroll: true });
-        }
-    }
-
-    function buildLayer() {
-        if (state.layer) return state.layer;
-        const layerEl = document.createElement("div");
-        layerEl.className = "awp-fsrs-helper-layer ui-dialog-layer";
-        layerEl.setAttribute("data-awp", "fsrs-helper");
-        layerEl.setAttribute("data-testid", "awp-fsrs-helper-layer");
-        layerEl.tabIndex = -1;
-        layerEl.addEventListener("keydown", onLayerKeyDown);
-        layerEl.addEventListener("mousedown", function (e) {
-            if (e.target === layerEl && !state.busy) closePanel();
-        });
-        document.body.appendChild(layerEl);
-        state.layer = layerEl;
-        return layerEl;
-    }
-
     function render() {
-        if (disposed) return;
-        if (!state.panelOpen) {
-            if (state.layer) {
-                try {
-                    state.layer.remove();
-                } catch (e) {
-                    /* ignore */
-                }
-                state.layer = null;
-            }
-            syncFab();
-            return;
-        }
-        const layerEl = buildLayer();
+        if (disposed || !state.panelOpen || !state.settingsContainer) return;
         const panel = buildPanel();
-        layerEl.replaceChildren(panel);
-        syncFab();
-        if (panel && typeof panel.focus === "function") {
-            try {
-                panel.focus({ preventScroll: true });
-            } catch (e) {
-                /* ignore */
-            }
+        if (!panel) return;
+        try {
+            state.settingsContainer.replaceChildren(panel);
+        } catch (err) {
+            /* ignore */
         }
-    }
-
-    function shouldShowFab() {
-        if (state.panelOpen) return false;
-        if (!document.querySelector('[data-testid="main-window"]')) return false;
-        if (document.querySelector(".screen-layer")) return false;
-        if (document.querySelector(".ui-dialog-layer:not(.awp-fsrs-helper-layer)")) return false;
-        if (document.querySelector(".sync-status-layer.is-blocking")) return false;
-        const root = document.querySelector(".app-root");
-        const view = (root && root.getAttribute("data-view")) || "";
-        if (view === "review") return false;
-        return true;
-    }
-
-    function syncFab() {
-        if (!fab) return;
-        const show = shouldShowFab();
-        if (fab.hidden === !show) return;
-        fab.hidden = !show;
     }
 
     function attachObservers() {
@@ -5286,7 +5105,6 @@ export default async function setup(ankiApi) {
         if (rafId || disposed) return;
         if (typeof requestAnimationFrame !== "function") {
             attachObservers();
-            syncFab();
             const root0 = document.querySelector(".app-root");
             if ((!root0 || root0.getAttribute("data-view") !== "review") && state.dsrEl) hideDsr();
             scheduleStatsInjection();
@@ -5297,7 +5115,6 @@ export default async function setup(ankiApi) {
             rafId = 0;
             if (disposed) return;
             attachObservers();
-            syncFab();
             const root = document.querySelector(".app-root");
             if ((!root || root.getAttribute("data-view") !== "review") && state.dsrEl) hideDsr();
             scheduleStatsInjection();
@@ -5305,40 +5122,109 @@ export default async function setup(ankiApi) {
         });
     }
 
-    async function openPanel() {
-        if (disposed || state.panelOpen) return;
-        state.panelOpen = true;
-        state.message = null;
-        state.preview = null;
-        state.stats = null;
-        state.statsError = null;
-        openReturnFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-        render();
-        await refreshScopeInfo();
-        if (disposed || !state.panelOpen) return;
-        if (!state.scope.error) await applyPresetWeightsIfNeeded();
-        if (disposed || !state.panelOpen) return;
-        render();
-        if (!state.scope.error && !state.busy) void loadStats();
-    }
-
-    function closePanel() {
-        if (state.busy) return;
-        if (!state.panelOpen) return;
-        state.panelOpen = false;
-        state.preview = null;
-        state.message = null;
-        render();
+    function pruneExpiredEasyDates() {
         try {
-            if (openReturnFocus && openReturnFocus.isConnected && typeof openReturnFocus.focus === "function") {
-                openReturnFocus.focus();
-            } else if (fab && !fab.hidden && typeof fab.focus === "function") {
-                fab.focus();
+            const today = todayIsoDate();
+            const list = Array.isArray(state.settings.easyDates) ? state.settings.easyDates : [];
+            const kept = list.filter(function (d) {
+                return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today;
+            });
+            if (kept.length !== list.length) {
+                state.settings.easyDates = kept;
+                persistSettings();
             }
         } catch (err) {
             /* ignore */
         }
-        openReturnFocus = null;
+    }
+
+    function renderSettingsPanel(container, ctx) {
+        if (disposed || !container) return function () {};
+        state.settingsContainer = container;
+        state.settingsCtx = ctx || null;
+        state.panelOpen = true;
+        pruneExpiredEasyDates();
+        state.message = null;
+        state.preview = null;
+        state.stats = null;
+        state.statsError = null;
+        render();
+        void (async function () {
+            try {
+                await refreshScopeInfo();
+                if (disposed || !state.panelOpen || state.settingsContainer !== container) return;
+                if (!state.scope.error) await applyPresetWeightsIfNeeded();
+                if (disposed || !state.panelOpen || state.settingsContainer !== container) return;
+                render();
+                if (!state.scope.error && !state.busy) void loadStats();
+            } catch (err) {
+                /* ignore */
+            }
+            await runPendingSettingsAction();
+        })();
+        return function cleanupSettingsPanel() {
+            if (state.settingsContainer === container) {
+                state.settingsContainer = null;
+                state.settingsCtx = null;
+                state.panelOpen = false;
+                state.preview = null;
+                state.message = null;
+                pendingSettingsAction = null;
+                try {
+                    container.replaceChildren();
+                } catch (err) {
+                    /* ignore */
+                }
+            }
+        };
+    }
+
+    function openSettingsHost() {
+        if (disposed) return;
+        try {
+            if (api && typeof api.openSettings === "function") {
+                api.openSettings();
+            }
+        } catch (err) {
+            /* ignore */
+        }
+    }
+
+    function openSettingsWithAction(section, action) {
+        pendingSettingsAction = { section: section || "", action: typeof action === "function" ? action : null };
+        openSettingsHost();
+    }
+
+    async function runPendingSettingsAction() {
+        const pending = pendingSettingsAction;
+        if (!pending || disposed || !state.settingsContainer) return;
+        pendingSettingsAction = null;
+        const started = Date.now();
+        while (state.busy && Date.now() - started < 4000) {
+            await new Promise(function (resolve) {
+                setTimeout(resolve, 30);
+            });
+        }
+        if (disposed || !state.settingsContainer) return;
+        scrollPanelToSection(pending.section);
+        if (typeof pending.action === "function") {
+            try {
+                await pending.action();
+            } catch (err) {
+                /* action handles its own messaging */
+            }
+        }
+        if (!disposed && state.settingsContainer) scrollPanelToSection(pending.section);
+    }
+
+    function scrollPanelToSection(section) {
+        if (!section || !state.settingsContainer) return;
+        try {
+            const target = state.settingsContainer.querySelector('[data-section="' + section + '"]');
+            if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
+        } catch (err) {
+            /* ignore */
+        }
     }
 
     /* ======================================================================
@@ -5974,7 +5860,7 @@ export default async function setup(ankiApi) {
 
     function buildFsrsStatsCard(stats, scopeLabel) {
         const rows = [
-            h("tr", null, h("td", { class: "awp-fsrs-helper-trl", text: "Learned cards" }), h("td", { class: "awp-fsrs-helper-trr", text: stats.cardCnt + " cards" })),
+            h("tr", null, h("td", { class: "awp-fsrs-helper-trl", text: "Studied cards" }), h("td", { class: "awp-fsrs-helper-trr", text: stats.cardCnt + " cards" })),
             h(
                 "tr",
                 null,
@@ -6009,7 +5895,7 @@ export default async function setup(ankiApi) {
         children.push(
             h("div", {
                 class: "awp-fsrs-helper-statscard-note",
-                text: "Learned cards: cards with FSRS memory state that are not suspended; total review time: total time recorded in revlog for these cards; knowledge acquisition rate: estimated total knowledge / total review hours.",
+                text: "Studied cards with FSRS state; time from revlog; rate = knowledge per hour.",
             })
         );
         return buildStatsCard("FSRS Stats", "Scope: " + scopeLabel, children);
@@ -6321,7 +6207,7 @@ export default async function setup(ankiApi) {
         children.push(
             h("div", {
                 class: "awp-fsrs-helper-statscard-note",
-                text: "Original thresholds: at least 100 samples per scenario to participate in recommendations; fitting uses decay -0.2, and recommendation conversion uses -0.5.",
+                text: "Needs at least 100 samples per scenario.",
             })
         );
         return buildStatsCard("Steps Stats", subtitle, children);
@@ -6359,6 +6245,17 @@ export default async function setup(ankiApi) {
                 } catch (err) {
                     errors.push("True Retention: " + errorText(err));
                 }
+            } else {
+                nodes.push(
+                    buildStatsCard(
+                        "True Retention",
+                        null,
+                        h("div", {
+                            class: "awp-fsrs-helper-statscard-note",
+                            text: "Disabled (show_true_retention is off).",
+                        })
+                    )
+                );
             }
             if (s.fsrsStats !== false) {
                 try {
@@ -6403,7 +6300,7 @@ export default async function setup(ankiApi) {
                         null,
                         h("div", {
                             class: "awp-fsrs-helper-statscard-note",
-                            text: "show_steps_stats is not enabled; enable it in Tools menu → FSRS Helper or the panel's \"Original settings and automation\" to show it on the stats page.",
+                            text: "Enable \"Show Steps Stats\" in the panel or Tools menu.",
                         })
                     )
                 );
@@ -6459,6 +6356,14 @@ export default async function setup(ankiApi) {
         if (disposed) return;
         const ctx = statsPanelContext();
         if (!ctx) {
+            if (statsInjectRoot) {
+                if (statsInjectRoot.parentNode) statsInjectRoot.parentNode.removeChild(statsInjectRoot);
+                statsInjectRoot = null;
+            }
+            statsInjectKey = "";
+            return;
+        }
+        if (state.settings.fsrsStats === false) {
             if (statsInjectRoot) {
                 if (statsInjectRoot.parentNode) statsInjectRoot.parentNode.removeChild(statsInjectRoot);
                 statsInjectRoot = null;
@@ -6956,9 +6861,6 @@ export default async function setup(ankiApi) {
      * Round 3: Tools menu, external links, visualizer, dataset export
      * ====================================================================== */
 
-    let menuBuilding = false;
-    let lastMenuSignature = "";
-
     function openExternalUrl(url, markRated) {
         try {
             if (markRated) {
@@ -7114,77 +7016,6 @@ export default async function setup(ankiApi) {
         });
     }
 
-    function removeInjectedFsrsMenuItems() {
-        try {
-            const rows = document.querySelectorAll(".awp-fsrs-helper-menu-row");
-            for (let i = 0; i < rows.length; i++) {
-                if (rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
-            }
-        } catch (err) {
-            /* ignore */
-        }
-    }
-
-    function closeToolsMenuHost() {
-        try {
-            const btn = document.querySelector('[data-testid="menubar-tools"]');
-            if (btn && typeof btn.click === "function") btn.click();
-        } catch (err) {
-            /* ignore */
-        }
-    }
-
-    function appendMenuRow(menu, label, opts) {
-        opts = opts || {};
-        const row = document.createElement("div");
-        row.className = "ui-menu__row awp-fsrs-helper-menu-row";
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "ui-menu__item awp-fsrs-helper-menu-item" + (opts.disabled ? " is-disabled" : "");
-        btn.setAttribute("role", opts.checked !== undefined ? "menuitemcheckbox" : "menuitem");
-        if (opts.checked !== undefined) btn.setAttribute("aria-checked", opts.checked ? "true" : "false");
-        if (opts.disabled) btn.disabled = true;
-        btn.setAttribute("tabindex", "-1");
-        if (opts.testId) btn.setAttribute("data-testid", opts.testId);
-        if (opts.title) btn.setAttribute("title", opts.title);
-        const check = document.createElement("span");
-        check.className = "ui-menu__check";
-        check.setAttribute("aria-hidden", "true");
-        check.textContent = opts.checked ? "✓" : "";
-        btn.appendChild(check);
-        const lbl = document.createElement("span");
-        lbl.className = "ui-menu__label";
-        lbl.textContent = label;
-        btn.appendChild(lbl);
-        if (!opts.disabled) {
-            btn.addEventListener("click", function (ev) {
-                if (ev) {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                }
-                closeToolsMenuHost();
-                setTimeout(function () {
-                    if (disposed) return;
-                    try {
-                        opts.onClick();
-                    } catch (err) {
-                        /* ignore */
-                    }
-                }, 0);
-            });
-        }
-        row.appendChild(btn);
-        menu.appendChild(row);
-        return row;
-    }
-
-    function appendMenuSeparator(menu) {
-        const sep = document.createElement("div");
-        sep.className = "ui-menu__separator awp-fsrs-helper-menu-row";
-        sep.setAttribute("role", "separator");
-        menu.appendChild(sep);
-    }
-
     function toggleMenuSetting(key) {
         state.settings[key] = state.settings[key] !== true;
         persistSettings();
@@ -7195,47 +7026,231 @@ export default async function setup(ankiApi) {
         }
     }
 
-    function scrollPanelToSection(section) {
-        if (!section) return;
-        try {
-            const root = state.layer;
-            if (!root) return;
-            const target = root.querySelector('[data-section="' + section + '"]');
-            if (target && typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
-        } catch (err) {
-            /* ignore */
+    function buildToolsMenuItems() {
+        const s = state.settings;
+        const items = [
+            {
+                id: "settings",
+                label: "Settings…",
+                testId: "menu-fsrs-panel",
+                onSelect: function () {
+                    openSettingsHost();
+                },
+            },
+            {
+                id: "reschedule-all",
+                label: "Reschedule all cards…",
+                testId: "menu-fsrs-reschedule-all",
+                onSelect: function () {
+                    openSettingsWithAction("reschedule", function () {
+                        return previewReschedule("all");
+                    });
+                },
+            },
+            {
+                id: "reschedule-recent",
+                label: "Reschedule cards reviewed in the last " + clampInt(s.daysToReschedule, 1, 365, 7) + " days…",
+                onSelect: function () {
+                    openSettingsWithAction("reschedule", function () {
+                        return previewReschedule("recent");
+                    });
+                },
+            },
+            {
+                id: "schedule-break",
+                label: "Schedule Break…",
+                onSelect: function () {
+                    openSettingsWithAction("schedule-break", function () {
+                        return previewScheduleBreak();
+                    });
+                },
+            },
+            {
+                id: "postpone",
+                label: "Postpone cards…",
+                onSelect: function () {
+                    openSettingsWithAction("postpone", function () {
+                        return previewPostpone();
+                    });
+                },
+            },
+            {
+                id: "advance",
+                label: "Advance cards…",
+                onSelect: function () {
+                    openSettingsWithAction("advance", function () {
+                        return previewAdvance();
+                    });
+                },
+            },
+            {
+                id: "flatten",
+                label: "Flatten future due cards…",
+                onSelect: function () {
+                    openSettingsWithAction("flatten", function () {
+                        return previewFlatten();
+                    });
+                },
+            },
+            {
+                id: "disperse",
+                label: "Disperse Siblings…",
+                onSelect: function () {
+                    openSettingsWithAction("disperse", function () {
+                        return previewDisperse();
+                    });
+                },
+            },
+            {
+                id: "easy-days",
+                label: "Apply Easy Days now…",
+                onSelect: function () {
+                    openSettingsWithAction("easy-days", function () {
+                        return previewEasyDaysOriginal();
+                    });
+                },
+            },
+            {
+                id: "easy-days-specific",
+                label: "Apply Easy Days for specific dates…",
+                onSelect: function () {
+                    openSettingsWithAction("easy-days", function () {
+                        return previewEasySpecificDates();
+                    });
+                },
+            },
+            {
+                id: "steps",
+                label: "Steps Stats…",
+                testId: "menu-fsrs-steps",
+                onSelect: function () {
+                    openSettingsWithAction("steps-stats", function () {
+                        return computeStepsStats();
+                    });
+                },
+            },
+            {
+                id: "clear-custom-data",
+                label: "Clear custom data in all cards…",
+                onSelect: function () {
+                    openSettingsWithAction("reset", function () {
+                        return previewResetCustomData();
+                    });
+                },
+            },
+            {
+                id: "clear-manual-revlog",
+                label: "Delete redundant manual revlog entries…",
+                onSelect: function () {
+                    openSettingsWithAction("reset", function () {
+                        return previewClearManual();
+                    });
+                },
+            },
+            {
+                id: "remedy",
+                label: "Remedy Hard Misuse…",
+                onSelect: function () {
+                    openSettingsWithAction("remedy", function () {
+                        return previewRemedy(false);
+                    });
+                },
+            },
+            {
+                id: "undo-remedy",
+                label: "Undo last Remedy…",
+                disabled: !(s.remedyRecord && s.remedyRecord.ids && s.remedyRecord.ids.length),
+                onSelect: function () {
+                    openSettingsWithAction("remedy", function () {
+                        return previewRemedy(true);
+                    });
+                },
+            },
+        ];
+        const toggles = [
+            ["autoRescheduleAfterSync", "Auto-reschedule after sync"],
+            ["autoDisperseAfterSync", "Auto-disperse siblings after sync"],
+            ["rescheduleSetDueDate", "Overwrite set due date when rescheduling"],
+            ["autoDisperseWhenReview", "Auto-disperse siblings when reviewing"],
+            ["displayMemoryState", "Display memory state after answer"],
+            ["showStepsStats", "Show Steps Stats"],
+            ["showTrueRetention", "Show True Retention"],
+            ["autoDisperseAfterReschedule", "Auto-disperse siblings after rescheduling (breaks Load Balance)"],
+            ["fsrsStats", "Show FSRS Stats and retention graph"],
+        ];
+        for (let ti = 0; ti < toggles.length; ti++) {
+            (function (item) {
+                items.push({
+                    id: "toggle-" + item[0],
+                    label: item[1],
+                    checked: state.settings[item[0]] === true,
+                    onSelect: function () {
+                        toggleMenuSetting(item[0]);
+                    },
+                });
+            })(toggles[ti]);
         }
-    }
-
-    async function openPanelWithAction(section, action) {
-        await openPanel();
-        const started = Date.now();
-        while (state.busy && Date.now() - started < 4000) {
-            await new Promise(function (resolve) {
-                setTimeout(resolve, 30);
+        items.push(
+            {
+                id: "contact",
+                label: "Contact author on GitHub",
+                onSelect: function () {
+                    openExternalUrl("https://github.com/open-spaced-repetition/fsrs4anki-helper", false);
+                },
+            }
+        );
+        if (s.hasRated !== true) {
+            items.push({
+                id: "rate",
+                label: "Rate on AnkiWeb",
+                onSelect: function () {
+                    openExternalUrl("https://ankiweb.net/shared/review/759844606", true);
+                },
             });
         }
-        if (disposed || !state.panelOpen) return;
-        scrollPanelToSection(section);
-        if (typeof action === "function") {
-            try {
-                await action();
-            } catch (err) {
-                /* action handles its own messaging */
+        items.push(
+            {
+                id: "visualize",
+                label: "Visualize FSRS schedule",
+                onSelect: function () {
+                    void openVisualizer();
+                },
+            },
+            {
+                id: "export",
+                label: "Export revlog to disk…",
+                testId: "menu-fsrs-export",
+                onSelect: function () {
+                    void exportDataset();
+                },
+            },
+            {
+                id: "pass-fail",
+                label: "Recommended: Pass/Fail",
+                onSelect: function () {
+                    openExternalUrl("https://ankiweb.net/shared/info/876946123", false);
+                },
+            },
+            {
+                id: "ajt",
+                label: "Recommended: AJT Card Management",
+                onSelect: function () {
+                    openExternalUrl("https://ankiweb.net/shared/info/1021636467", false);
+                },
+            },
+            {
+                id: "search-stats",
+                label: "Recommended: Search Stats Extended",
+                onSelect: function () {
+                    openExternalUrl("https://ankiweb.net/shared/info/1613056169", false);
+                },
             }
-            if (!disposed && state.panelOpen) scrollPanelToSection(section);
-        }
+        );
+        return items;
     }
 
-    function ensureFsrsToolsMenuItems() {
-        if (disposed || menuBuilding) return;
-        let menu = null;
-        try {
-            menu = document.querySelector('[data-testid="menubar-tools-menu"]');
-        } catch (err) {
-            return;
-        }
-        if (!menu) return;
+    function refreshToolsMenu() {
+        if (disposed || !api || typeof api.registerToolsMenu !== "function") return;
         const s = state.settings;
         const sig = [
             s.daysToReschedule,
@@ -7248,219 +7263,15 @@ export default async function setup(ankiApi) {
             s.showTrueRetention !== false ? 1 : 0,
             s.autoDisperseAfterReschedule === true ? 1 : 0,
             s.fsrsStats !== false ? 1 : 0,
+            s.hasRated === true ? 1 : 0,
             s.remedyRecord && s.remedyRecord.ids && s.remedyRecord.ids.length ? 1 : 0,
         ].join("|");
-        if (menu.querySelector(".awp-fsrs-helper-menu-item") && lastMenuSignature === sig) return;
-        menuBuilding = true;
+        if (sig === toolsMenuSignature) return;
+        toolsMenuSignature = sig;
         try {
-            removeInjectedFsrsMenuItems();
-            appendMenuSeparator(menu);
-            appendMenuRow(menu, "FSRS Helper panel…", {
-                testId: "menu-fsrs-panel",
-                onClick: function () {
-                    void openPanel();
-                },
-            });
-            appendMenuRow(menu, "Reschedule all cards…", {
-                testId: "menu-fsrs-reschedule-all",
-                onClick: function () {
-                    void openPanelWithAction("reschedule", function () {
-                        return previewReschedule("all");
-                    });
-                },
-            });
-            appendMenuRow(menu, "Reschedule cards reviewed in the last " + clampInt(s.daysToReschedule, 1, 365, 7) + " days…", {
-                onClick: function () {
-                    void openPanelWithAction("reschedule", function () {
-                        return previewReschedule("recent");
-                    });
-                },
-            });
-            appendMenuRow(menu, "Schedule Break…", {
-                onClick: function () {
-                    void openPanelWithAction("schedule-break", function () {
-                        return previewScheduleBreak();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Postpone cards…", {
-                onClick: function () {
-                    void openPanelWithAction("postpone", function () {
-                        return previewPostpone();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Advance cards…", {
-                onClick: function () {
-                    void openPanelWithAction("advance", function () {
-                        return previewAdvance();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Flatten future due cards…", {
-                onClick: function () {
-                    void openPanelWithAction("flatten", function () {
-                        return previewFlatten();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Disperse Siblings…", {
-                onClick: function () {
-                    void openPanelWithAction("disperse", function () {
-                        return previewDisperse();
-                    });
-                },
-            });
-            appendMenuSeparator(menu);
-            appendMenuRow(menu, "Apply Easy Days now (reschedule intervals)…", {
-                onClick: function () {
-                    void openPanelWithAction("easy-days", function () {
-                        return previewEasyDaysOriginal();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Apply Easy Days for specific dates…", {
-                onClick: function () {
-                    void openPanelWithAction("easy-days", function () {
-                        return previewEasySpecificDates();
-                    });
-                },
-            });
-            appendMenuSeparator(menu);
-            appendMenuRow(menu, "Steps Stats…", {
-                testId: "menu-fsrs-steps",
-                onClick: function () {
-                    void openPanelWithAction("steps-stats", function () {
-                        return computeStepsStats();
-                    });
-                },
-            });
-            appendMenuSeparator(menu);
-            appendMenuRow(menu, "Clear custom data from all cards…", {
-                onClick: function () {
-                    void openPanelWithAction("reset", function () {
-                        return previewClearCustomData();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Delete redundant manual review records…", {
-                onClick: function () {
-                    void openPanelWithAction("reset", function () {
-                        return previewClearManualRescheduling();
-                    });
-                },
-            });
-            appendMenuRow(menu, "Remedy Hard Misuse…", {
-                onClick: function () {
-                    void openPanelWithAction("remedy", function () {
-                        return previewRemedy(false);
-                    });
-                },
-            });
-            appendMenuRow(menu, "Undo last Remedy…", {
-                disabled: !(s.remedyRecord && s.remedyRecord.ids && s.remedyRecord.ids.length),
-                onClick: function () {
-                    void openPanelWithAction("remedy", function () {
-                        return previewRemedy(true);
-                    });
-                },
-            });
-            appendMenuSeparator(menu);
-            const toggles = [
-                ["autoRescheduleAfterSync", "Auto-reschedule cards reviewed on other devices after sync"],
-                ["autoDisperseAfterSync", "Auto-disperse siblings of cards reviewed on other devices after sync"],
-                ["rescheduleSetDueDate", "Overwrite manually set due dates when rescheduling"],
-                ["autoDisperseWhenReview", "Auto-disperse siblings when reviewing"],
-                ["displayMemoryState", "Show memory state D/S/R after answering"],
-                ["showStepsStats", "Show Steps Stats on the stats page"],
-                ["showTrueRetention", "Show True Retention on the stats page"],
-                ["autoDisperseAfterReschedule", "Auto-disperse siblings after rescheduling"],
-                ["fsrsStats", "Show FSRS Stats and retention graph on the stats page"],
-            ];
-            for (let ti = 0; ti < toggles.length; ti++) {
-                (function (item) {
-                    appendMenuRow(menu, item[1], {
-                        checked: state.settings[item[0]] === true,
-                        onClick: function () {
-                            toggleMenuSetting(item[0]);
-                        },
-                    });
-                })(toggles[ti]);
-            }
-            appendMenuSeparator(menu);
-            appendMenuRow(menu, "Contact author on GitHub (open link)", {
-                onClick: function () {
-                    openExternalUrl("https://github.com/open-spaced-repetition/fsrs4anki-helper", false);
-                },
-            });
-            appendMenuRow(menu, "Rate this plugin on AnkiWeb (open link)", {
-                onClick: function () {
-                    openExternalUrl("https://ankiweb.net/shared/review/759844606", true);
-                },
-            });
-            appendMenuRow(menu, "Visualize your FSRS schedule (open link)", {
-                onClick: function () {
-                    void openVisualizer();
-                },
-            });
-            appendMenuRow(menu, "Export review history to disk (download)…", {
-                testId: "menu-fsrs-export",
-                onClick: function () {
-                    void exportDataset();
-                },
-            });
-            appendMenuSeparator(menu);
-            appendMenuRow(menu, "Recommended plugin: Pass/Fail", {
-                onClick: function () {
-                    openExternalUrl("https://ankiweb.net/shared/info/876946123", false);
-                },
-            });
-            appendMenuRow(menu, "Recommended plugin: AJT Card Management", {
-                onClick: function () {
-                    openExternalUrl("https://ankiweb.net/shared/info/1021636467", false);
-                },
-            });
-            appendMenuRow(menu, "Recommended plugin: Search Stats Extended", {
-                onClick: function () {
-                    openExternalUrl("https://ankiweb.net/shared/info/1613056169", false);
-                },
-            });
-            lastMenuSignature = sig;
-        } finally {
-            menuBuilding = false;
-        }
-    }
-
-    function onFsrsMenuDocumentClickCapture(ev) {
-        try {
-            const target = ev && ev.target;
-            if (!target || typeof target.closest !== "function") return;
-            if (target.closest('[data-testid="menubar-tools"]')) {
-                setTimeout(ensureFsrsToolsMenuItems, 0);
-                setTimeout(ensureFsrsToolsMenuItems, 70);
-            }
+            toolsMenuDispose = api.registerToolsMenu(buildToolsMenuItems());
         } catch (err) {
-            /* ignore */
-        }
-    }
-
-    function installToolsMenuIntegration() {
-        try {
-            document.addEventListener("click", onFsrsMenuDocumentClickCapture, true);
-        } catch (err) {
-            /* ignore */
-        }
-        try {
-            if (typeof MutationObserver !== "undefined" && document.body) {
-                statsMenuObserver = new MutationObserver(function () {
-                    if (disposed || menuBuilding) return;
-                    const menu = document.querySelector('[data-testid="menubar-tools-menu"]');
-                    if (menu && !menu.querySelector(".awp-fsrs-helper-menu-item")) ensureFsrsToolsMenuItems();
-                });
-                statsMenuObserver.observe(document.body, { childList: true });
-            }
-        } catch (err) {
-            statsMenuObserver = null;
+            toolsMenuDispose = null;
         }
     }
 
@@ -7503,18 +7314,9 @@ export default async function setup(ankiApi) {
     }
 
     const CSS_TEXT = [
-        ".awp-fsrs-helper-fab { position: fixed; right: 16px; bottom: 38px; z-index: 900; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; font: 600 11px/1.2 var(--font-ui, sans-serif); color: var(--fg, #222); background: var(--canvas-elevated, #fff); border: 1px solid var(--border, #c4c4c4); border-radius: 999px; box-shadow: var(--elevation-1, 0 1px 3px rgba(0,0,0,0.15)); opacity: 0.72; cursor: pointer; transition: opacity 150ms ease; }",
-        ".awp-fsrs-helper-fab:hover { opacity: 1; }",
-        ".awp-fsrs-helper-fab[hidden] { display: none !important; }",
-        ".awp-fsrs-helper-layer.ui-dialog-layer { position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--overlay-bg, rgba(20,20,20,0.25)); overflow: auto; outline: none; }",
-        ".awp-fsrs-helper-panel { display: flex; flex-direction: column; width: min(820px, 100%); max-height: calc(100vh - 24px); background: var(--dialog-bg, #f0f0f0); color: var(--fg, #111); border: 1px solid var(--dialog-border, #9d9d9d); border-radius: 10px; box-shadow: var(--dialog-shadow, 0 10px 32px rgba(0,0,0,0.3)); font: 12px/1.55 var(--font-ui, sans-serif); overflow: hidden; text-align: left; outline: none; }",
+        ".awp-fsrs-helper-panel { display: flex; flex-direction: column; gap: 8px; width: 100%; color: var(--fg); font: 12px/1.45 var(--font-ui, sans-serif); text-align: left; }",
         ".awp-fsrs-helper-panel *, .awp-fsrs-helper-panel *::before, .awp-fsrs-helper-panel *::after { box-sizing: border-box; }",
-        ".awp-fsrs-helper-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 16px 8px; border-bottom: 1px solid var(--border-subtle, #e4e4e4); }",
-        ".awp-fsrs-helper-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }",
-        ".awp-fsrs-helper-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--fg, #111); }",
-        ".awp-fsrs-helper-subtitle { font-size: 11px; color: var(--fg-subtle, #737373); }",
-        ".awp-fsrs-helper-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10px; line-height: 1.5; color: var(--fg-subtle, #555); background: var(--canvas-dim, rgba(0,0,0,0.05)); border: 1px solid var(--border-subtle, #ddd); white-space: nowrap; }",
-        ".awp-fsrs-helper-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px 16px 12px; background: var(--canvas-overlay, #fcfcfc); }",
+        ".awp-fsrs-helper-body { display: flex; flex-direction: column; gap: 2px; }",
         ".awp-fsrs-helper-scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }",
         ".awp-fsrs-helper-scope-label { font-weight: 600; }",
         ".awp-fsrs-helper-scope-summary { font-size: 11px; color: var(--fg-subtle, #737373); margin-bottom: 6px; }",
@@ -7546,7 +7348,6 @@ export default async function setup(ankiApi) {
         ".awp-fsrs-helper-btn[disabled] { opacity: 0.5; cursor: default; }",
         ".awp-fsrs-helper-btn.is-primary { border-color: var(--accent, #2f73e5); background: var(--accent, #2f73e5); color: var(--fg-on-accent, #fff); }",
         ".awp-fsrs-helper-btn.is-primary:hover:not([disabled]) { background: var(--accent-hover, #2563eb); }",
-        ".awp-fsrs-helper-close { min-width: 28px; padding: 1px 8px; font-size: 16px; line-height: 1.2; }",
         ".awp-fsrs-helper-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }",
         ".awp-fsrs-helper-table-wrap { margin-top: 8px; max-height: 230px; overflow: auto; border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 5px; background: var(--canvas-inset, #fff); }",
         ".awp-fsrs-helper-table { width: 100%; border-collapse: collapse; font-size: 11px; }",
@@ -7564,9 +7365,7 @@ export default async function setup(ankiApi) {
         ".awp-fsrs-helper-notes { font-size: 11px; color: var(--fg-subtle, #555); }",
         ".awp-fsrs-helper-list { margin: 4px 0 0; padding-left: 18px; }",
         ".awp-fsrs-helper-list li { margin: 2px 0; }",
-        ".awp-fsrs-helper-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 16px; border-top: 1px solid var(--border-subtle, #e4e4e4); background: var(--dialog-content-bg, #f0f0f0); font-size: 11px; color: var(--fg-subtle, #737373); }",
-        ".awp-fsrs-helper-disclaimer { font-weight: 600; color: var(--fg-subtle, #555); }",
-        ".awp-fsrs-helper-footer-hint { font-size: 10px; }",
+        ".awp-fsrs-helper-disclaimer { font-size: 11px; color: var(--fg-subtle, #555); }",
         ".awp-fsrs-helper-check-label { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0; cursor: pointer; }",
         ".awp-fsrs-helper-checks { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }",
         ".awp-fsrs-helper-ack { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 4px; padding: 6px 8px; border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 5px; background: rgba(239, 68, 68, 0.08); font-size: 11px; cursor: pointer; }",
@@ -7579,9 +7378,8 @@ export default async function setup(ankiApi) {
         ".awp-fsrs-helper-steps-summary { font-size: 11px; color: var(--fg-subtle, #555); margin-bottom: 4px; }",
         ".awp-fsrs-helper-steps-rec-row { margin: 4px 0; font-size: 12px; }",
         ".awp-fsrs-helper-steps-rec { font-family: var(--font-mono, monospace); font-weight: 600; }",
-        ".awp-fsrs-helper-dsr { position: fixed; right: 16px; bottom: 92px; z-index: 850; padding: 6px 9px; border-radius: 6px; background: var(--canvas-elevated, #fff); color: var(--fg, #222); border: 1px solid var(--border-subtle, #e4e4e4); box-shadow: var(--elevation-1, 0 1px 3px rgba(0,0,0,0.15)); font: 11px/1.4 var(--font-mono, monospace); white-space: pre; opacity: 0.85; pointer-events: none; max-width: 240px; }",
+        ".awp-fsrs-helper-dsr { display: block; margin-top: 10px; font: 12px/1.4 var(--font-mono, monospace); opacity: 0.5; color: inherit; white-space: pre-line; text-align: left; }",
         ".awp-fsrs-helper-dsr[hidden] { display: none !important; }",
-        "@media (max-width: 640px) { .awp-fsrs-helper-panel { max-height: calc(100vh - 16px); } .awp-fsrs-helper-body { padding: 8px 10px 10px; } .awp-fsrs-helper-header, .awp-fsrs-helper-footer { padding-left: 10px; padding-right: 10px; } }",
         ".awp-fsrs-helper-stats-root { display: flex; flex-direction: column; gap: 1em; width: calc(100% - 3em); margin: 0 1em 1em; }",
         "@container stats (max-width: 600px) { .awp-fsrs-helper-stats-root { width: calc(100% - 1rem); margin: 0 0.5rem 1em; } }",
         ".awp-fsrs-helper-statscard { background: var(--canvas-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 20px 10px; color: var(--fg); box-shadow: 0 3px 3px -2px rgba(20,20,20,0.2), 0 3px 4px 0 rgba(20,20,20,0.14), 0 1px 8px 0 rgba(20,20,20,0.12); page-break-inside: avoid; break-inside: avoid; }",
@@ -7609,7 +7407,6 @@ export default async function setup(ankiApi) {
         ".awp-fsrs-helper-targetr-th { cursor: pointer; user-select: none; }",
         ".awp-fsrs-helper-targetr-th:focus-visible { outline: 2px solid var(--accent, #2f6fd0); outline-offset: -2px; }",
         ".awp-fsrs-helper-targetr-ind { font-size: 10px; opacity: 0.9; }",
-        ".awp-fsrs-helper-dsr { white-space: pre; }",
     ].join("\n");
 
     function dispose() {
@@ -7622,11 +7419,6 @@ export default async function setup(ankiApi) {
                 /* ignore */
             }
             rafId = 0;
-        }
-        try {
-            window.removeEventListener("keydown", onWindowKeyDownCapture, true);
-        } catch (e) {
-            /* ignore */
         }
         try {
             window.removeEventListener("ankiweb-ng:browse-sort-changed", onBrowseSortChanged);
@@ -7643,11 +7435,6 @@ export default async function setup(ankiApi) {
         } catch (e) {
             /* ignore */
         }
-        try {
-            document.removeEventListener("click", onFsrsMenuDocumentClickCapture, true);
-        } catch (e) {
-            /* ignore */
-        }
         if (state.autoTimer) {
             try {
                 clearTimeout(state.autoTimer);
@@ -7660,7 +7447,6 @@ export default async function setup(ankiApi) {
         clearDsrCache();
         browserCellCache.clear();
         browserSortCache.clear();
-        browserSortState = { key: "", dir: "", mode: "" };
         if (statsInjectTimer) {
             try {
                 clearTimeout(statsInjectTimer);
@@ -7688,16 +7474,16 @@ export default async function setup(ankiApi) {
             browserInjectTimer = null;
         }
         removeBrowserColumnDom();
-        if (statsMenuObserver) {
+        if (toolsMenuDispose) {
             try {
-                statsMenuObserver.disconnect();
+                toolsMenuDispose();
             } catch (e) {
                 /* ignore */
             }
-            statsMenuObserver = null;
+            toolsMenuDispose = null;
         }
-        removeInjectedFsrsMenuItems();
-        lastMenuSignature = "";
+        toolsMenuSignature = "";
+        pendingSettingsAction = null;
         if (bodyObserver) {
             try {
                 bodyObserver.disconnect();
@@ -7723,22 +7509,15 @@ export default async function setup(ankiApi) {
             }
         }
         subscriptions.length = 0;
-        if (state.layer) {
+        if (state.settingsContainer) {
             try {
-                state.layer.remove();
+                state.settingsContainer.replaceChildren();
             } catch (e) {
                 /* ignore */
             }
-            state.layer = null;
         }
-        if (fab) {
-            try {
-                fab.remove();
-            } catch (e) {
-                /* ignore */
-            }
-            fab = null;
-        }
+        state.settingsContainer = null;
+        state.settingsCtx = null;
         state.panelOpen = false;
         state.preview = null;
         state.busy = false;
@@ -7754,27 +7533,6 @@ export default async function setup(ankiApi) {
         /* styles unavailable: panel remains usable with fallback layout */
     }
 
-    fab = document.createElement("button");
-    fab.type = "button";
-    fab.className = "awp-fsrs-helper-fab";
-    fab.setAttribute("data-awp", "fsrs-helper");
-    fab.setAttribute("data-testid", "awp-fsrs-helper-fab");
-    fab.title = "FSRS Helper (unofficial web port · not affiliated with Anki)";
-    fab.setAttribute("aria-label", "Open FSRS Helper panel (unofficial web port)");
-    fab.textContent = "FSRS Helper";
-    fab.addEventListener("click", function () {
-        void openPanel();
-    });
-    if (document.body) {
-        document.body.appendChild(fab);
-    } else {
-        document.addEventListener("DOMContentLoaded", function () {
-            if (!disposed && fab && fab.parentNode == null && document.body) document.body.appendChild(fab);
-            scheduleChrome();
-        });
-    }
-
-    window.addEventListener("keydown", onWindowKeyDownCapture, true);
     try {
         window.addEventListener("ankiweb-ng:browse-sort-changed", onBrowseSortChanged);
     } catch (err) {
@@ -7784,12 +7542,12 @@ export default async function setup(ankiApi) {
     document.addEventListener("change", onStatsPanelInteraction, true);
     registerDsrFieldFilters();
     registerBrowserSortIntegrations();
-    installToolsMenuIntegration();
-    if (api && typeof api.registerSettingsOpener === "function") {
+    refreshToolsMenu();
+    if (api && typeof api.registerSettingsPanel === "function") {
         try {
-            api.registerSettingsOpener(() => { void openPanel(); });
+            subscriptions.push(api.registerSettingsPanel(renderSettingsPanel));
         } catch (err) {
-            /* older host without settings opener API */
+            /* host without settings panel API */
         }
     }
 
@@ -7861,7 +7619,7 @@ export default async function setup(ankiApi) {
     }
 
     attachObservers();
-    syncFab();
+    scheduleChrome();
 
     return dispose;
 }

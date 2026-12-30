@@ -35,7 +35,8 @@ test.describe("deck drag-and-drop reparent (desktop Anki parity)", () => {
         await expect(page.locator('[data-testid^="plugin-error-"]')).toHaveCount(0);
         await page.getByTestId("plugin-close").click();
         await expect(page.getByTestId("dialog-addons")).toHaveCount(0);
-        await expect(page.getByTestId("awp-enhance-main-window-entry")).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator('table.deck-table[data-awp-emw="1"]')).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator('thead th[data-awp-emw-col]').first()).toBeVisible({ timeout: 15_000 });
 
         await createDeck(page, "拖拽父牌组");
         await createDeck(page, "拖拽子牌组");

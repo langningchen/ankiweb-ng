@@ -11,6 +11,9 @@
  */
 export { AddonsDialog } from "./AddonsDialog";
 export type { AddonsDialogProps } from "./AddonsDialog";
+export { PluginCatalogPanel } from "./PluginCatalogPanel";
+export type { PluginCatalogPanelProps } from "./PluginCatalogPanel";
+export { PluginSettingsDialog } from "./PluginSettingsDialog";
 export { BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled } from "./catalog";
 export type { BuiltinPluginEntry } from "./catalog";
 export {
@@ -30,12 +33,14 @@ export {
     getPluginError,
     getPluginErrors,
     getPlugins,
+    getPluginToolsMenuGroups,
     hasPluginSettings,
     initPlugins,
     installPluginFromFile,
     installPluginFromUrl,
     installPluginSource,
     isPluginLoaded,
+    mountPluginSettings,
     isPluginsInitialized,
     onPluginEvent,
     openPluginSettings,
@@ -52,11 +57,15 @@ export type {
     PluginErrorInfo,
     PluginEventHandler,
     PluginFileLike,
+    PluginMenuGroup,
+    PluginMenuItem,
     PluginManifest,
     PluginModuleLoader,
     PluginModuleShape,
     PluginRecord,
+    PluginSettingsContext,
     PluginSettingsOpener,
+    PluginSettingsRenderer,
     PluginSetupFn,
     PluginTone,
 } from "./runtime";

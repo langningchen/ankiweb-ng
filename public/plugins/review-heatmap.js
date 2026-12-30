@@ -1,28 +1,15 @@
 /**
- * Review Heatmap — unofficial web port (unofficial web port - not affiliated with Anki)
- *
- * Disclaimer: this file is a user-made plugin for the ankiweb-ng browser port of Anki.
- * It is not an official Anki product, and is not affiliated with, authorized by, or
- * endorsed by the author of the desktop Review Heatmap add-on. It approximates the
- * original with Yearly Overview / Continuous Timeline (9 months) modes, previous/next
- * navigation and back-to-today, Shift shortcuts, future due forecast, streaks and stats
- * bar, hover tooltips, click-a-day to open Browse, the five original color themes with
- * light/dark support, main/deck/stats screen injection, history/forecast limits,
- * ignore-before date and excluded decks. History filters (exclude deleted cards / manual
- * reschedules) use read-only RunDbCommand SQL with the original revlog semantics
- *
- * (falling back to StatsService.Graphs when unavailable). It also provides the original
- * support/contribution links and the Snanki mini-game opened by Shift+clicking the heart.
- * Single-file ES module: no external dependencies or network requests; only the public plugin
- * API and localStorage are used. All UI nodes use the awp-rh- prefix and are cleaned up on unload.
+ * Review Heatmap — unofficial web port of the desktop add-on Review Heatmap.
+ * Not affiliated with Anki or the original authors.
+ * Single-file ES module: no external dependencies; uses only the public plugin API and localStorage.
  */
 
 export const manifest = {
     name: "Review Heatmap",
-    version: "3.0.0",
+    version: "3.1.0",
     author: "Unofficial web port by the Anki Web NG project",
     description:
-        "Unofficial web port of the desktop add-on Review Heatmap (1771074083). Not affiliated with Anki or the original authors. Shows a GitHub-style review heatmap and future due forecast on the deck browser, deck overview and stats window, with Yearly Overview / Continuous Timeline modes, navigation, current/longest streaks, daily average and days learned stats, hover tooltips, click-a-day Browse queries, light/dark themes, five original color themes, first day of week, history/forecast limits, ignore-before date, excluded decks, read-only SQL filters for deleted cards and manual reschedules, contribution links and the Snanki mini-game (Shift+click the heart).",
+        "Unofficial web port of the desktop add-on Review Heatmap (1771074083). Not affiliated with Anki or the original authors. GitHub-style heatmap with streaks, due forecast and the original options.",
 };
 
 const STORAGE_KEY = "ankiweb-ng.plugin.review-heatmap";
@@ -33,10 +20,10 @@ const TOOLTIP_ATTR = "data-awp-rh-tooltip";
 const MODAL_ATTR = "data-awp-rh-modal";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CACHE_TTL = 10000;
-const FORECAST_LIMIT_MAX = 73000;
+const FORECAST_LIMIT_MAX = 1000000;
 const THEME_ORDER = ["lime", "olive", "ice", "magenta", "flame"];
 const THEMES = {
-    lime: { label: "Lime (default)", light: ["#d6e685", "#bddb7a", "#a4d06f", "#8cc665", "#74ba58", "#5cae4c", "#44a340", "#378f36", "#2a7b2c", "#1e6823"] },
+    lime: { label: "Lime", light: ["#d6e685", "#bddb7a", "#a4d06f", "#8cc665", "#74ba58", "#5cae4c", "#44a340", "#378f36", "#2a7b2c", "#1e6823"] },
     olive: { label: "Olive", light: ["#dae289", "#bbd179", "#9cc069", "#8ab45d", "#78a851", "#669d45", "#648b3f", "#637939", "#4f6e30", "#3b6427"] },
     ice: { label: "Ice", light: ["#a8d5f6", "#95c8f3", "#82bbf0", "#70afee", "#5da2eb", "#4a95e8", "#3889e6", "#257ce3", "#126fe0", "#0063de"] },
     magenta: { label: "Magenta", light: ["#fde0dd", "#fcc5c0", "#fa9fb5", "#f768a1", "#ea4e9c", "#dd3497", "#ae017e", "#7a0177", "#610070", "#49006a"] },
@@ -47,7 +34,7 @@ const FORECAST_GREYS_DARK = ["#5d5f5f", "#585a5a", "#535555", "#4e5050", "#494b4
 const EMPTY_LIGHT = "#eaeaea";
 const EMPTY_DARK = "#222222";
 const LEGEND_FACTORS = [0.125, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 4];
-const RANGE_LABELS = { year: "Yearly Overview (by year)", months: "Continuous Timeline (9 months)" };
+const RANGE_LABELS = { year: "Yearly Overview", months: "Continuous Timeline" };
 const DEFAULT_CONFIG = {
     palette: "lime",
     mode: "year",
@@ -88,20 +75,36 @@ const PLUGIN_CSS = [
     ".awp-rh-root { box-sizing: border-box; width: 100%; margin: 0 auto 14px; color: var(--fg, #020202); font-size: 12px; line-height: 1.4; }",
     ".awp-rh-root *, .awp-rh-tooltip *, .awp-rh-backdrop * { box-sizing: border-box; }",
     ".stats-scroll > .awp-rh-root { margin: 0 auto 1em; padding: 0 1em; }",
-    ".awp-rh-panel { background: var(--canvas-glass, rgba(255, 255, 255, 0.4)); border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 12px; box-shadow: var(--elevation-1, 0 2px 6px rgba(20, 20, 20, 0.12)); padding: 8px 12px 6px; transition: box-shadow var(--transition, 180ms) ease-in-out; -webkit-user-select: none; user-select: none; }",
-    ".awp-rh-panel:hover { box-shadow: var(--elevation-2, 0 4px 12px rgba(20, 20, 20, 0.16)); }",
+    ".awp-rh-panel { background: transparent; border: none; box-shadow: none; padding: 0; -webkit-user-select: none; user-select: none; }",
     ".awp-rh-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }",
     ".awp-rh-title { font-size: 13px; font-weight: 700; color: var(--fg, #020202); white-space: nowrap; }",
     ".awp-rh-badge { font-size: 10px; line-height: 16px; padding: 0 5px; border-radius: 999px; border: 1px solid var(--border-subtle, #e4e4e4); color: var(--fg-subtle, #737373); white-space: nowrap; }",
     ".awp-rh-caption { font-size: 10.5px; color: var(--fg-subtle, #737373); white-space: nowrap; font-variant-numeric: tabular-nums; }",
-    ".awp-rh-controls { display: inline-flex; align-items: center; gap: 2px; }",
+    ".awp-rh-controls-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }",
+    ".awp-rh-controls { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }",
+    ".awp-rh-controls-right { display: inline-flex; align-items: center; gap: 2px; justify-self: end; }",
     ".awp-rh-icon-btn { appearance: none; -webkit-appearance: none; border: 1px solid transparent; background: transparent; color: var(--fg-subtle, #737373); width: 24px; height: 24px; padding: 0; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }",
     ".awp-rh-icon-btn:hover:not(:disabled) { color: var(--fg, #020202); background: var(--button-bg, #f0f0f0); border-color: var(--border-subtle, #e4e4e4); }",
     ".awp-rh-icon-btn:disabled, .awp-rh-icon-btn[aria-disabled=\"true\"] { opacity: 0.35; cursor: default; }",
     ".awp-rh-icon-btn:focus-visible { outline: 2px solid var(--focus-border, var(--accent, #2f73e5)); outline-offset: 1px; }",
     ".awp-rh-gear { margin-left: 0; font-size: 15px; }",
+    ".awp-rh-settings { display: flex; flex-direction: column; gap: 8px; color: var(--fg, #020202); font-size: 12.5px; }",
+    ".awp-rh-settings *, .awp-rh-settings *::before, .awp-rh-settings *::after { box-sizing: border-box; }",
+    ".awp-rh-settings-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border-subtle, #e4e4e4); }",
+    ".awp-rh-settings-banner-label { font-size: 13px; font-weight: 700; }",
+    ".awp-rh-settings-links { display: inline-flex; flex-wrap: wrap; gap: 5px; }",
+    ".awp-rh-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border-subtle, #e4e4e4); }",
+    ".awp-rh-tab { appearance: none; -webkit-appearance: none; border: 1px solid transparent; border-bottom: none; background: transparent; color: var(--fg-subtle, #737373); font: inherit; font-size: 12px; padding: 4px 12px; border-radius: 4px 4px 0 0; cursor: pointer; }",
+    ".awp-rh-tab:hover { color: var(--fg, #020202); }",
+    ".awp-rh-tab.is-active { color: var(--fg, #020202); background: var(--canvas-elevated, #ffffff); border-color: var(--border-subtle, #e4e4e4); font-weight: 700; margin-bottom: -1px; }",
+    ".awp-rh-tab:focus-visible { outline: 2px solid var(--focus-border, #2f73e5); outline-offset: 1px; }",
+    ".awp-rh-tab-panel { display: flex; flex-direction: column; gap: 2px; }",
+    ".awp-rh-tab-panel[hidden] { display: none; }",
+    ".awp-rh-about { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; }",
+    ".awp-rh-about-line { margin: 0; font-size: 12px; color: var(--fg-subtle, #737373); }",
+    ".awp-rh-settings-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--border-subtle, #e4e4e4); }",
     ".awp-rh-modal-close { margin-left: 0; }",
-    ".awp-rh-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 3px 0 4px; font-size: 11.5px; color: var(--fg-subtle, #737373); }",
+    ".awp-rh-stats { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 12px; margin: 6px 0 4px; font-size: 12px; color: var(--fg-subtle, #737373); }",
     ".awp-rh-stat { white-space: nowrap; }",
     ".awp-rh-stat-label { margin-right: 2px; }",
     ".awp-rh-stat b { color: var(--fg, #020202); font-weight: 700; font-variant-numeric: tabular-nums; }",
@@ -118,13 +121,13 @@ const PLUGIN_CSS = [
     ".awp-rh-cell--selected { stroke: var(--accent, #2f73e5); stroke-width: 1.6; }",
     ".awp-rh-cell--future { cursor: default; }",
     ".awp-rh-cell--forecast { stroke: var(--fg-subtle, #737373); stroke-width: 0.7; stroke-opacity: 0.55; }",
-    ".awp-rh-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; margin-top: 5px; min-height: 14px; font-size: 10px; color: var(--fg-subtle, #737373); }",
+    ".awp-rh-foot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; min-height: 14px; font-size: 10px; color: var(--fg-subtle, #737373); }",
     ".awp-rh-legend { display: inline-flex; align-items: center; gap: 3px; }",
     ".awp-rh-legend-label { font-size: 9.5px; }",
     ".awp-rh-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }",
     ".awp-rh-swatch--forecast { stroke: var(--fg-subtle, #737373); stroke-width: 0.6; }",
     ".awp-rh-status { font-size: 10px; color: var(--fg-subtle, #737373); }",
-    ".awp-rh-disclaimer { margin-left: auto; color: var(--fg-faint, #afafaf); font-size: 10px; white-space: nowrap; }",
+    ".awp-rh-disclaimer { margin-left: 0; color: var(--fg-faint, #afafaf); font-size: 10px; white-space: nowrap; }",
     ".awp-rh-collapsed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; background: var(--canvas-glass, rgba(255, 255, 255, 0.4)); border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 12px; box-shadow: var(--elevation-1, 0 2px 6px rgba(20, 20, 20, 0.12)); font-size: 11px; color: var(--fg-subtle, #737373); }",
     ".awp-rh-text-btn { appearance: none; -webkit-appearance: none; border: 1px solid var(--border, #c4c4c4); background: var(--button-bg, #fcfcfc); color: var(--fg, #020202); font: inherit; font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 5px; cursor: pointer; }",
     ".awp-rh-text-btn:hover:not(:disabled) { border-color: var(--button-hover-border, #999999); }",
@@ -184,7 +187,7 @@ const PLUGIN_CSS = [
     ".awp-rh-snanki-hint { margin-top: 6px; font-size: 10.5px; color: var(--fg-subtle, #737373); text-align: center; }",
     ".awp-rh-snanki-goal { margin-top: 4px; font-size: 10.5px; color: var(--fg-subtle, #737373); text-align: center; }",
     ".awp-rh-snanki-foot { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--border-subtle, #e4e4e4); font-size: 10px; color: var(--fg-faint, #afafaf); text-align: center; }",
-    "@media (max-width: 460px) { .awp-rh-disclaimer { margin-left: 0; } .awp-rh-controls { margin-left: 0; } .awp-rh-field { flex-wrap: wrap; } }",
+    "@media (max-width: 460px) { .awp-rh-controls-row { grid-template-columns: auto 1fr auto; } .awp-rh-controls-left { display: none; } .awp-rh-field { flex-wrap: wrap; } }",
 ].join(String.fromCharCode(10));
 
 /* ------------------------------------------------------------ pure helpers */
@@ -240,6 +243,7 @@ function formatDateLabel(date) {
     return WEEKDAYS_EN[date.getDay()] + ", " + MONTHS_EN[date.getMonth()] + " " + date.getDate() + ", " + date.getFullYear();
 }
 function monthLabel(date) { return MONTHS_EN[date.getMonth()]; }
+function monthBlockLabel(date) { return MONTHS_EN[date.getMonth()] + " '" + String(date.getFullYear()).slice(-2); }
 function monthRangeLabel(start, count) {
     const end = addMonths(start.y, start.m, count - 1);
     return MONTHS_EN[start.m] + " " + start.y + " – " + MONTHS_EN[end.m] + " " + end.y;
@@ -327,7 +331,7 @@ function normalizeConfig(raw) {
     const firstDay = c.firstDay === 0 || c.firstDay === 1 ? c.firstDay : DEFAULT_CONFIG.firstDay;
     let limhist = Number(c.limhist);
     if (!Number.isFinite(limhist) || limhist < 0) limhist = 0;
-    limhist = Math.min(Math.floor(limhist), 100000);
+    limhist = Math.min(Math.floor(limhist), 1000000);
     let limfcst = Number(c.limfcst);
     if (!Number.isFinite(limfcst) || limfcst < 0) limfcst = 0;
     limfcst = Math.min(Math.floor(limfcst), FORECAST_LIMIT_MAX);
@@ -488,6 +492,7 @@ export default function setup(api) {
     let modalKeyHandler = null;
     let modalTrigger = null;
     let modalSync = null;
+    let settingsCleanup = null;
     let reconcileTimer = null;
     let refreshTimer = null;
     let themeObserver = null;
@@ -1007,7 +1012,7 @@ export default function setup(api) {
         let maxDueOffset = 0;
         data.due.forEach(function (count, offset) {
             if (count <= 0 || offset <= 0) return;
-            if (limfcst > 0 && offset > limfcst) return;
+            if (limfcst > 0 && offset >= limfcst) return;
             if (offset > maxDueOffset) maxDueOffset = offset;
         });
         const minDate = addDays(today, minOffset);
@@ -1045,7 +1050,7 @@ export default function setup(api) {
         const offset = dayDiff(today, date);
         if (offset > 0) {
             const due = data.due.get(offset) || 0;
-            const ok = ctx.limfcst <= 0 || offset <= ctx.limfcst;
+            const ok = ctx.limfcst <= 0 || offset < ctx.limfcst;
             if (due > 0 && ok) return { kind: "forecast", count: due, offset: offset };
             return { kind: "future", count: 0, offset: offset };
         }
@@ -1099,18 +1104,18 @@ export default function setup(api) {
     function buildStatsLine(summary, colors, thresholds) {
         const row = doc.createElement("div");
         row.className = "awp-rh-stats";
-        row.appendChild(makeStat("Daily average", String(summary.avg), "cards", avgShade(summary.avg, thresholds), colors, "Average reviews per active day"));
-        row.appendChild(makeStat("Days learned", summary.pct + "%", "", percentShade(summary.pct), colors, "Percentage of days with review activity across the review history"));
-        row.appendChild(makeStat("Longest streak", String(summary.longest), "days", streakShade(summary.longest), colors, "Longest consecutive streak of review activity (all review types included)"));
-        row.appendChild(makeStat("Current streak", String(summary.current), "days", streakShade(summary.current), colors, "Current review streak (counts if there is activity today or yesterday)"));
-        row.appendChild(makeStat("Total reviews", String(summary.total), "reviews", null, colors, "Total reviews in the current stats scope"));
+        function plural(value, one, many) { return Math.abs(value) === 1 ? one : many; }
+        row.appendChild(makeStat("Daily average:", String(summary.avg), plural(summary.avg, "card", "cards"), avgShade(summary.avg, thresholds), colors, "Average reviews per active day"));
+        row.appendChild(makeStat("Days learned:", summary.pct + "%", "", percentShade(summary.pct), colors, "Percentage of days with review activity across the review history"));
+        row.appendChild(makeStat("Longest streak:", String(summary.longest), plural(summary.longest, "day", "days"), streakShade(summary.longest), colors, "Longest consecutive streak of review activity (all review types included)"));
+        row.appendChild(makeStat("Current streak:", String(summary.current), plural(summary.current, "day", "days"), streakShade(summary.current), colors, "Current review streak (counts if there is activity today or yesterday)"));
         return row;
     }
 
     function buildLegend(colors, emptyColor, forecastColors) {
         const legend = doc.createElement("span");
         legend.className = "awp-rh-legend";
-        legend.title = "Darker colors mean more reviews that day; grey cells show future due cards. Levels are scaled to the active-day average.";
+        legend.title = "Darker = more reviews; grey = due cards.";
         const less = doc.createElement("span");
         less.className = "awp-rh-legend-label";
         less.textContent = "Less";
@@ -1218,7 +1223,7 @@ export default function setup(api) {
         const weeks = Math.round(dayDiff(gridStart, gridEnd) / 7) + 1;
         const top = GRID.yearTop;
         const viewW = GRID.left + (weeks - 1) * GRID.step + GRID.cell + GRID.right;
-        const viewH = top + 6 * GRID.step + GRID.cell + GRID.bottom;
+        const viewH = top + 6 * GRID.step + GRID.cell + GRID.monthLabelH + GRID.bottom;
         const svg = svgNode("svg", {
             "class": "awp-rh-svg",
             "viewBox": "0 0 " + viewW + " " + viewH,
@@ -1259,6 +1264,9 @@ export default function setup(api) {
                 svg.appendChild(createCell(mount, GRID.left + w * GRID.step, top + r * GRID.step, cell, colors, thresholds, emptyColor, forecastColors));
             }
         }
+        const yearText = svgNode("text", { "class": "awp-rh-month awp-rh-year-label", "x": viewW / 2, "y": top + 6 * GRID.step + GRID.cell + 11, "text-anchor": "middle" });
+        yearText.textContent = String(year);
+        svg.appendChild(yearText);
         attachSvgEvents(svg, mount);
         return { svg: svg, viewW: viewW };
     }
@@ -1294,7 +1302,7 @@ export default function setup(api) {
                 "y": top + 6 * GRID.step + GRID.cell + 8,
                 "text-anchor": "middle",
             });
-            label.textContent = monthLabel(first);
+            label.textContent = monthBlockLabel(first);
             svg.appendChild(label);
             lastEnd = blockX + blockW;
             x = blockX + blockW + GRID.blockGap;
@@ -1342,36 +1350,13 @@ export default function setup(api) {
         return controls;
     }
 
-    function buildCollapsedBar() {
-        const bar = doc.createElement("div");
-        bar.className = "awp-rh-collapsed";
-        const text = doc.createElement("span");
-        text.textContent = "Review heatmap hidden";
-        const showBtn = makeTextButton("Show", function () { updateConfig({ display: { deckbrowser: true } }); });
-        showBtn.setAttribute("data-awp-rh", "show");
-        const settingsBtn = makeTextButton("Settings", function (ev) { openSettings(ev.currentTarget); });
-        settingsBtn.setAttribute("data-awp-rh", "open-settings");
-        const disclaimer = doc.createElement("span");
-        disclaimer.className = "awp-rh-disclaimer";
-        disclaimer.textContent = "Unofficial web port - not affiliated with Anki";
-        bar.appendChild(text);
-        bar.appendChild(showBtn);
-        bar.appendChild(settingsBtn);
-        bar.appendChild(disclaimer);
-        return bar;
-    }
-
     function renderMount(mount) {
         if (!alive || !mount || !mount.root || !mount.root.isConnected) return;
         hideTooltip();
         const view = mount.view;
         const showHeatmap = !!config.display[view];
         const showStats = showHeatmap || !!config.statsvis;
-        if (view === "deckbrowser" && !showHeatmap && !showStats) {
-            mount.root.style.maxWidth = "620px";
-            mount.root.replaceChildren(buildCollapsedBar());
-            return;
-        }
+        if (!showHeatmap && !showStats) return;
         const today = todayFor(rolloverHour);
         const ctx = mount.ctx || buildContext(view, today);
         let entry = getEntry(ctx);
@@ -1397,18 +1382,15 @@ export default function setup(api) {
 
         let svg = null;
         let viewW = 0;
-        let caption = "";
         if (showHeatmap) {
             if (config.mode === "months") {
                 const built = buildMonthsSvg(mount, today, data, ctx, colors, thresholds, emptyColor, forecastColors, nav.startMonth, config.firstDay);
                 svg = built.svg;
                 viewW = built.viewW;
-                caption = monthRangeLabel(nav.startMonth, 9);
             } else {
                 const built = buildYearSvg(mount, today, data, ctx, colors, thresholds, emptyColor, forecastColors, nav.year, config.firstDay);
                 svg = built.svg;
                 viewW = built.viewW;
-                caption = yearLabel(nav.year);
             }
         }
 
@@ -1417,79 +1399,54 @@ export default function setup(api) {
         panel.setAttribute("aria-label", "Review heatmap (" + VIEW_LABELS[view] + ", unofficial web port)");
         panel.setAttribute("data-awp-rh-view", view);
 
-        const head = doc.createElement("div");
-        head.className = "awp-rh-head";
-        const titleRow = doc.createElement("div");
-        titleRow.className = "awp-rh-title-row";
-        const title = doc.createElement("span");
-        title.className = "awp-rh-title";
-        title.textContent = "Review heatmap";
-        const badge = doc.createElement("span");
-        badge.className = "awp-rh-badge";
-        badge.textContent = "Unofficial web port";
-        badge.title = "Unofficial web port - not affiliated with Anki or the original author";
-        titleRow.appendChild(title);
-        titleRow.appendChild(badge);
-        if (caption) {
-            const cap = doc.createElement("span");
-            cap.className = "awp-rh-caption";
-            cap.textContent = caption;
-            titleRow.appendChild(cap);
-        }
-        const spacer = doc.createElement("span");
-        spacer.className = "awp-rh-spacer";
-        spacer.style.flex = "1 1 auto";
-        titleRow.appendChild(spacer);
-        if (showHeatmap) titleRow.appendChild(buildControls(mount, availability));
-        if (!showHeatmap && showStats) {
-            const showBtn = makeTextButton("Show heatmap", function () {
-                const patch = { display: {} };
-                patch.display[view] = true;
-                updateConfig(patch);
+        if (showHeatmap) {
+            const row = doc.createElement("div");
+            row.className = "awp-rh-controls-row";
+            const left = doc.createElement("span");
+            left.className = "awp-rh-controls-left";
+            row.appendChild(left);
+            row.appendChild(buildControls(mount, availability));
+            const right = doc.createElement("span");
+            right.className = "awp-rh-controls-right";
+            const gear = doc.createElement("button");
+            gear.type = "button";
+            gear.className = "awp-rh-icon-btn";
+            gear.setAttribute("data-awp-rh", "open-settings");
+            gear.setAttribute("aria-label", "Heatmap settings");
+            gear.title = "Options (Shift+click to cycle color themes)";
+            gear.textContent = "⚙";
+            gear.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                try {
+                    if (ev.shiftKey) {
+                        const idx = THEME_ORDER.indexOf(config.palette);
+                        updateConfig({ palette: THEME_ORDER[(idx + 1) % THEME_ORDER.length] });
+                    } else if (typeof api.openSettings === "function") {
+                        api.openSettings();
+                    }
+                } catch (err) {}
             });
-            showBtn.setAttribute("data-awp-rh", "show");
-            titleRow.appendChild(showBtn);
+            right.appendChild(gear);
+            const heart = doc.createElement("button");
+            heart.type = "button";
+            heart.className = "awp-rh-icon-btn awp-rh-heart";
+            heart.setAttribute("data-awp-rh", "contrib");
+            heart.setAttribute("aria-label", "Support & contributions");
+            heart.title = "Support & contributions (Shift+click to open the Snanki mini-game)";
+            heart.textContent = "♥";
+            heart.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                try {
+                    if (ev.shiftKey) openSnanki(heart);
+                    else openContribDialog(heart);
+                } catch (err) {}
+            });
+            right.appendChild(heart);
+            row.appendChild(right);
+            panel.appendChild(row);
         }
-        const gear = doc.createElement("button");
-        gear.type = "button";
-        gear.className = "awp-rh-icon-btn awp-rh-gear";
-        gear.setAttribute("data-awp-rh", "open-settings");
-        gear.setAttribute("aria-label", "Heatmap settings");
-        gear.title = "Options (Shift+click to cycle color themes)";
-        gear.textContent = "⚙";
-        gear.addEventListener("click", function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            try {
-                if (ev.shiftKey) {
-                    const idx = THEME_ORDER.indexOf(config.palette);
-                    updateConfig({ palette: THEME_ORDER[(idx + 1) % THEME_ORDER.length] });
-                } else {
-                    openSettings(gear);
-                }
-            } catch (err) {}
-        });
-        titleRow.appendChild(gear);
-        const heart = doc.createElement("button");
-        heart.type = "button";
-        heart.className = "awp-rh-icon-btn awp-rh-heart";
-        heart.setAttribute("data-awp-rh", "contrib");
-        heart.setAttribute("aria-label", "Support & contributions");
-        heart.title = "Support & contributions (Shift+click to open the Snanki mini-game)";
-        heart.textContent = "♥";
-        heart.addEventListener("click", function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            try {
-                if (ev.shiftKey) openSnanki(heart);
-                else openContribDialog(heart);
-            } catch (err) {}
-        });
-        titleRow.appendChild(heart);
-        head.appendChild(titleRow);
-        panel.appendChild(head);
-
-        if (showStats) panel.appendChild(buildStatsLine(summary, colors, thresholds));
 
         if (svg) {
             const svgWrap = doc.createElement("div");
@@ -1498,9 +1455,10 @@ export default function setup(api) {
             panel.appendChild(svgWrap);
         }
 
+        if (showStats) panel.appendChild(buildStatsLine(summary, colors, thresholds));
+
         const footer = doc.createElement("div");
         footer.className = "awp-rh-foot";
-        if (showHeatmap && config.legend) footer.appendChild(buildLegend(colors, emptyColor, forecastColors));
         let statusText = "";
         if ((entry.loading && !entry.loaded) || (!entry.loaded && !entry.loading && !entry.error)) statusText = "Loading review history…";
         else if (entry.error && !entry.loaded) statusText = "Could not read review history; showing an empty grid";
@@ -1508,7 +1466,6 @@ export default function setup(api) {
         if (!statusText && entry.loaded && entry.graphsFailed) statusText = "Due forecast data is temporarily unavailable";
         if (!statusText && entry.loaded && entry.fallbackReason === "custom-search") statusText = "Custom search: history comes from the stats API (SQL filters not applicable)";
         else if (!statusText && entry.loaded && (entry.fallbackReason === "sql-error" || entry.fallbackReason === "sql-unavailable" || entry.fallbackReason === "no-deck")) statusText = "Read-only SQL unavailable: history fell back to the stats API (filter switches have no effect)";
-        if (!showHeatmap && showStats) statusText = statusText ? statusText + " · Review heatmap hidden, showing stats only" : "Review heatmap hidden, showing stats only";
         if (statusText) {
             const status = doc.createElement("span");
             status.className = "awp-rh-status";
@@ -1521,7 +1478,7 @@ export default function setup(api) {
         footer.appendChild(disclaimer);
         panel.appendChild(footer);
 
-        const maxWidth = viewW > 0 ? viewW + 28 : 440;
+        const maxWidth = viewW > 0 ? viewW + 28 : 420;
         mount.root.style.maxWidth = Math.max(340, maxWidth) + "px";
         mount.root.replaceChildren(panel);
     }
@@ -1611,7 +1568,6 @@ export default function setup(api) {
         mounts.delete(view);
     }
     function wantsMount(view) {
-        if (view === "deckbrowser") return true;
         return !!config.display[view] || !!config.statsvis;
     }
     function getAnchorForView(view) {
@@ -1831,7 +1787,7 @@ export default function setup(api) {
         return p;
     }
 
-    function closeSettings() {
+    function closeContrib() {
         if (modalKeyHandler) {
             try { doc.removeEventListener("keydown", modalKeyHandler, true); } catch (err) {}
             modalKeyHandler = null;
@@ -1840,7 +1796,6 @@ export default function setup(api) {
             try { modalBackdrop.remove(); } catch (err) {}
             modalBackdrop = null;
         }
-        modalSync = null;
         const trigger = modalTrigger;
         modalTrigger = null;
         if (trigger && trigger.isConnected && typeof trigger.focus === "function") {
@@ -1848,120 +1803,160 @@ export default function setup(api) {
         }
     }
 
-    function openSettings(trigger) {
-        if (!alive) return;
-        closeSettings();
-        hideTooltip();
-        modalTrigger = trigger || null;
-        const backdrop = doc.createElement("div");
-        backdrop.className = "awp-rh-backdrop";
-        backdrop.setAttribute(MODAL_ATTR, "1");
-        const dialog = doc.createElement("div");
-        dialog.className = "awp-rh-modal";
-        dialog.setAttribute("role", "dialog");
-        dialog.setAttribute("aria-modal", "true");
-        dialog.setAttribute("aria-label", "Review heatmap settings");
-        dialog.tabIndex = -1;
+    function renderSettingsPanel(container, context) {
+        if (!alive || !container) return function () {};
+        let panelActive = true;
+        try { container.replaceChildren(); } catch (err) { try { container.innerHTML = ""; } catch (e) {} }
 
-        const head = doc.createElement("div");
-        head.className = "awp-rh-modal-head";
-        const title = doc.createElement("div");
-        title.className = "awp-rh-modal-title";
-        title.textContent = "Review heatmap settings";
-        const closeBtn = doc.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.className = "awp-rh-icon-btn awp-rh-modal-close";
-        closeBtn.setAttribute("aria-label", "Close settings");
-        closeBtn.title = "Close";
-        closeBtn.textContent = "✕";
-        closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); try { closeSettings(); } catch (err) {} });
-        head.appendChild(title);
-        head.appendChild(closeBtn);
-        dialog.appendChild(head);
+        const root = doc.createElement("div");
+        root.className = "awp-rh-settings";
+        root.setAttribute("data-awp-rh-settings", "1");
+
+        const banner = doc.createElement("div");
+        banner.className = "awp-rh-settings-banner";
+        const bannerLabel = doc.createElement("span");
+        bannerLabel.className = "awp-rh-settings-banner-label";
+        bannerLabel.textContent = "Review Heatmap?";
+        banner.appendChild(bannerLabel);
+        const bannerLinks = doc.createElement("span");
+        bannerLinks.className = "awp-rh-settings-links";
+        bannerLinks.appendChild(makeLinkButton("Rate", LINKS.rate, "rate"));
+        bannerLinks.appendChild(makeLinkButton("Twitter", LINKS.twitter, "twitter"));
+        bannerLinks.appendChild(makeLinkButton("YouTube", LINKS.youtube, "youtube"));
+        bannerLinks.appendChild(makeLinkButton("Help", LINKS.help, "help"));
+        bannerLinks.appendChild(makeLinkButton("Support", LINKS.patreon, "patreon"));
+        const contribBtn = makeTextButton("Contributions…", function (ev) { openContribDialog(ev && ev.currentTarget ? ev.currentTarget : null); });
+        bannerLinks.appendChild(contribBtn);
+        banner.appendChild(bannerLinks);
+        root.appendChild(banner);
+
+        const tabDefs = [
+            { key: "general", label: "General" },
+            { key: "tuning", label: "Fine Tuning" },
+            { key: "about", label: "About" },
+        ];
+        const tabBar = doc.createElement("div");
+        tabBar.className = "awp-rh-tabs";
+        tabBar.setAttribute("role", "tablist");
+        const panels = {};
+        for (let t = 0; t < tabDefs.length; t++) {
+            (function (def) {
+                const btn = doc.createElement("button");
+                btn.type = "button";
+                btn.className = "awp-rh-tab";
+                btn.setAttribute("role", "tab");
+                btn.setAttribute("data-awp-rh-tab", def.key);
+                btn.textContent = def.label;
+                btn.addEventListener("click", function (ev) { ev.preventDefault(); switchTab(def.key); });
+                tabBar.appendChild(btn);
+                const section = doc.createElement("div");
+                section.className = "awp-rh-tab-panel";
+                section.setAttribute("role", "tabpanel");
+                section.setAttribute("data-awp-rh-panel", def.key);
+                panels[def.key] = { button: btn, section: section };
+            })(tabDefs[t]);
+        }
+        root.appendChild(tabBar);
+
+        function switchTab(key) {
+            for (let i = 0; i < tabDefs.length; i++) {
+                const k = tabDefs[i].key;
+                const active = k === key;
+                if (active) panels[k].button.classList.add("is-active"); else panels[k].button.classList.remove("is-active");
+                panels[k].button.setAttribute("aria-selected", active ? "true" : "false");
+                panels[k].section.hidden = !active;
+            }
+        }
 
         const controls = {};
+        const general = panels.general.section;
+        const tuning = panels.tuning.section;
+        const about = panels.about.section;
 
-        /* --- appearance --- */
+        /* General */
         const gAppearance = createGroup("Heatmap appearance");
         const paletteOptions = THEME_ORDER.map(function (key) { return { value: key, label: THEMES[key].label }; });
         controls.palette = makeSelect(paletteOptions, config.palette, function (value) { updateConfig({ palette: value }); });
-        gAppearance.appendChild(createField("Color scheme", controls.palette, "The original five theme palettes; light and dark themes switch shades automatically"));
+        controls.palette.setAttribute("data-awp-rh-setting", "palette");
+        gAppearance.appendChild(createField("Color scheme", controls.palette));
         const modeOptions = [{ value: "year", label: RANGE_LABELS.year }, { value: "months", label: RANGE_LABELS.months }];
         controls.mode = makeSelect(modeOptions, config.mode, function (value) { updateConfig({ mode: value }); });
-        gAppearance.appendChild(createField("Calendar mode", controls.mode, "Yearly Overview follows the calendar year; Continuous Timeline shows 9 months at once"));
-        const dayOptions = [{ value: 1, label: "Monday (default, as original)" }, { value: 0, label: "Sunday" }];
-        controls.firstDay = makeSelect(dayOptions, config.firstDay, function (value) { updateConfig({ firstDay: Number(value) }); });
-        gAppearance.appendChild(createField("First day of week", controls.firstDay, "Which weekday starts each week"));
-        controls.legend = makeCheckbox(config.legend, function (checked) { updateConfig({ legend: checked }); });
-        gAppearance.appendChild(createField("Show color legend", controls.legend, "Show the Less-to-More and Due scales at the bottom of the panel"));
-        dialog.appendChild(gAppearance);
+        controls.mode.setAttribute("data-awp-rh-setting", "mode");
+        gAppearance.appendChild(createField("Calendar mode", controls.mode));
+        general.appendChild(gAppearance);
 
-        /* --- visibility --- */
         const gVisibility = createGroup("Heatmap visibility");
         controls.deckbrowser = makeCheckbox(config.display.deckbrowser, function (checked) { updateConfig({ display: { deckbrowser: checked } }); });
-        gVisibility.appendChild(createField("Main screen", controls.deckbrowser, "The deck browser shown after startup"));
+        controls.deckbrowser.setAttribute("data-awp-rh-setting", "display-deckbrowser");
+        gVisibility.appendChild(createField("Main screen", controls.deckbrowser));
         controls.overview = makeCheckbox(config.display.overview, function (checked) { updateConfig({ display: { overview: checked } }); });
-        gVisibility.appendChild(createField("Deck screen", controls.overview, "The overview shown after clicking a deck (current deck only)"));
+        controls.overview.setAttribute("data-awp-rh-setting", "display-overview");
+        gVisibility.appendChild(createField("Deck screen", controls.overview));
         controls.stats = makeCheckbox(config.display.stats, function (checked) { updateConfig({ display: { stats: checked } }); });
-        gVisibility.appendChild(createField("Stats screen", controls.stats, "Top of the stats window (follows the stats scope and time range)"));
-        dialog.appendChild(gVisibility);
+        controls.stats.setAttribute("data-awp-rh-setting", "display-stats");
+        gVisibility.appendChild(createField("Stats screen", controls.stats));
+        general.appendChild(gVisibility);
 
-        /* --- streak visibility --- */
         const gStreak = createGroup("Streak visibility");
         controls.statsvis = makeCheckbox(config.statsvis, function (checked) { updateConfig({ statsvis: checked }); });
-        gStreak.appendChild(createField("Show streaks and stats even when the heatmap is disabled", controls.statsvis, "Overrides the visibility options above; shows only the daily average / days learned / streak stats bar"));
-        dialog.appendChild(gStreak);
+        controls.statsvis.setAttribute("data-awp-rh-setting", "statsvis");
+        gStreak.appendChild(createField("Show streak & stats even when heatmap disabled", controls.statsvis));
+        general.appendChild(gStreak);
 
-        /* --- history & forecast --- */
+        /* Fine Tuning */
         const gHistory = createGroup("History & forecast");
-        controls.limhist = makeNumber(config.limhist, 0, 100000, function (value) { updateConfig({ limhist: value }); });
-        gHistory.appendChild(createField("History limit (days)", controls.limhist, "Limit how many past days are included; 0 = unlimited"));
-        controls.limfcst = makeNumber(config.limfcst, 0, FORECAST_LIMIT_MAX, function (value) { updateConfig({ limfcst: value }); });
-        gHistory.appendChild(createField("Forecast limit (days)", controls.limfcst, "Limit how many future due days are shown; 0 = unlimited"));
         controls.ignoreBefore = makeDateInput(config.ignoreBefore, function (value) { updateConfig({ ignoreBefore: value }); });
+        controls.ignoreBefore.min = "2006-10-05";
+        controls.ignoreBefore.max = formatISODate(todayFor(rolloverHour));
+        controls.ignoreBefore.setAttribute("data-awp-rh-setting", "ignoreBefore");
         const dateWrap = doc.createElement("span");
         dateWrap.className = "awp-rh-field-control";
         dateWrap.appendChild(controls.ignoreBefore);
         const clearDateBtn = makeTextButton("Clear", function () { controls.ignoreBefore.value = ""; updateConfig({ ignoreBefore: "" }); });
         dateWrap.appendChild(clearDateBtn);
-        const dateRow = doc.createElement("label");
-        dateRow.className = "awp-rh-field";
-        const dateLabWrap = doc.createElement("span");
-        const dateLab = doc.createElement("span");
-        dateLab.className = "awp-rh-field-label";
-        dateLab.textContent = "Ignore data before this date";
-        const dateHint = doc.createElement("span");
-        dateHint.className = "awp-rh-field-hint";
-        dateHint.textContent = "Exclude early records from when you were still learning Anki; empty = do not ignore";
-        dateLabWrap.appendChild(dateLab);
-        dateLabWrap.appendChild(dateHint);
-        dateRow.appendChild(dateLabWrap);
-        dateRow.appendChild(dateWrap);
-        gHistory.appendChild(dateRow);
-        gHistory.appendChild(makeSubnote("History/forecast limits and ignore-before date apply only to the main and deck screens; the stats screen follows the stats window's own deck/time range."));
-        dialog.appendChild(gHistory);
-
-        /* --- history filters (read-only SQL) --- */
-        const gFilters = createGroup("History filters (read-only SQL)");
+        gHistory.appendChild(createField("Ignore data before", dateWrap));
+        controls.limhist = makeNumber(config.limhist, 0, 1000000, function (value) { updateConfig({ limhist: value }); });
+        controls.limhist.setAttribute("data-awp-rh-setting", "limhist");
+        const histWrap = doc.createElement("span");
+        histWrap.className = "awp-rh-field-control";
+        histWrap.appendChild(controls.limhist);
+        const histUnit = doc.createElement("span");
+        histUnit.className = "awp-rh-unit";
+        histUnit.textContent = "days";
+        histWrap.appendChild(histUnit);
+        gHistory.appendChild(createField("History limit", histWrap));
+        controls.limfcst = makeNumber(config.limfcst, 0, FORECAST_LIMIT_MAX, function (value) { updateConfig({ limfcst: value }); });
+        controls.limfcst.setAttribute("data-awp-rh-setting", "limfcst");
+        const fcstWrap = doc.createElement("span");
+        fcstWrap.className = "awp-rh-field-control";
+        fcstWrap.appendChild(controls.limfcst);
+        const fcstUnit = doc.createElement("span");
+        fcstUnit.className = "awp-rh-unit";
+        fcstUnit.textContent = "days";
+        fcstWrap.appendChild(fcstUnit);
+        gHistory.appendChild(createField("Forecast limit", fcstWrap));
+        gHistory.appendChild(makeSubnote("0 = no limit."));
         controls.limcdel = makeCheckbox(config.limcdel, function (checked) { updateConfig({ limcdel: checked }); });
-        gFilters.appendChild(createField("Exclude deleted cards from history", controls.limcdel, "Read-only SQL: cid IN (SELECT id FROM cards); falls back with no effect when SQL is unavailable"));
+        controls.limcdel.setAttribute("data-awp-rh-setting", "limcdel");
+        gHistory.appendChild(createField("Exclude deleted cards from history", controls.limcdel));
         controls.limresched = makeCheckbox(config.limresched, function (checked) { updateConfig({ limresched: checked }); });
-        gFilters.appendChild(createField("Exclude manual reschedules from history", controls.limresched, "Read-only SQL: ease >= 1 (enabled by default in the original)"));
-        gFilters.appendChild(makeSubnote("These two original filters use read-only AnkidroidService.RunDbCommand (SELECT only) with the original revlog SQL semantics; when the core lacks SQL support or the query fails, history falls back to StatsService.Graphs and the panel shows a downgrade notice, in which case the filter switches have no effect."));
-        dialog.appendChild(gFilters);
+        controls.limresched.setAttribute("data-awp-rh-setting", "limresched");
+        gHistory.appendChild(createField("Exclude manual reschedules from history", controls.limresched));
+        gHistory.appendChild(makeSubnote("Read-only SQL; falls back to Graphs when unavailable."));
+        tuning.appendChild(gHistory);
 
-        /* --- excluded decks --- */
-        const gDecks = createGroup("Exclude decks from the main heatmap");
+        const gDecks = createGroup("Exclude decks from main heatmap:");
         const deckListEl = doc.createElement("div");
         deckListEl.className = "awp-rh-deck-list";
         const deckRowEl = doc.createElement("div");
         deckRowEl.className = "awp-rh-deck-row";
         gDecks.appendChild(deckListEl);
         gDecks.appendChild(deckRowEl);
-        gDecks.appendChild(makeSubnote("Excluded decks (including child decks) are left out of the main-screen heatmap and stats; a deck's own heatmap still works when opened on the deck screen."));
-        dialog.appendChild(gDecks);
+        gDecks.appendChild(makeSubnote("Deck screen still works for excluded decks."));
+        tuning.appendChild(gDecks);
 
         function renderDeckExclusions() {
+            if (!panelActive) return;
             try { deckListEl.replaceChildren(); } catch (err) { return; }
             const excluded = config.excludedDecks;
             if (excluded.length === 0) {
@@ -1997,7 +1992,7 @@ export default function setup(api) {
                 const available = deckTreeCache.names.filter(function (n) { return excluded.indexOf(n) < 0; });
                 if (available.length > 0) {
                     const select = makeSelect(available.map(function (n) { return { value: n, label: n }; }), available[0], function () {}, "awp-rh-deck-select");
-                    const addBtn = makeTextButton("Add exclusion", function () {
+                    const addBtn = makeTextButton("Add deck", function () {
                         const name = select.value;
                         if (name) updateConfig({ excludedDecks: config.excludedDecks.concat([name]) });
                     });
@@ -2015,7 +2010,7 @@ export default function setup(api) {
                 manual.className = "awp-rh-select awp-rh-deck-select";
                 manual.placeholder = "Enter deck name";
                 manual.setAttribute("aria-label", "Deck name");
-                const addBtn = makeTextButton("Add exclusion", function () {
+                const addBtn = makeTextButton("Add deck", function () {
                     const name = manual.value.trim();
                     if (name) updateConfig({ excludedDecks: config.excludedDecks.concat([name]) });
                 });
@@ -2027,44 +2022,56 @@ export default function setup(api) {
                 }
                 const hint = doc.createElement("span");
                 hint.className = "awp-rh-deck-empty";
-                hint.textContent = deckTreeCache.loading ? "Loading deck list…" : "Could not load the deck list; enter a deck name manually (add child decks separately)";
+                hint.textContent = deckTreeCache.loading ? "Loading deck list…" : "Enter a deck name manually.";
                 deckRowEl.appendChild(hint);
             }
         }
         modalSync = renderDeckExclusions;
 
-        /* --- about & limitations --- */
-        const gAbout = createGroup("About & limitations");
-        const limits = doc.createElement("div");
-        limits.className = "awp-rh-limits";
-        const intro = doc.createElement("div");
-        intro.textContent = "Unofficial web port, not affiliated with Anki or the original desktop add-on author (Glutanimate), and not endorsed or authorized by them.";
-        const ul = doc.createElement("ul");
-        const notes = [
-            "Review history is read through read-only SQL (AnkidroidService.RunDbCommand, SELECT only) with the original revlog SQL semantics; when the core lacks SQL support or the query fails, history falls back to StatsService.Graphs and the panel shows a notice.",
-            "Forecast cells (grey scale) come from futureDue in StatsService.Graphs and show how many cards are due each future day; the visible future range depends on the futureDue data returned by the core.",
-            "History limit, forecast limit and ignore-before date apply to the main and deck screens as in the original; the stats screen follows the stats window's own deck/time range.",
-            "Excluding deleted cards (cid IN (SELECT id FROM cards)) and manual reschedules (ease >= 1) apply when SQL is available; excluded decks filter both the search query and the SQL deck filter (including child decks).",
-            "Clicking a review day opens Browse with prop:rated=0/-N; clicking a forecast day uses prop:due=N. The host merges params into an already-open Browse window and refreshes its search (including popup message forwarding).",
-            "The heart button opens Support & contributions links (external pages are opened with window.open only when you click, never automatically); Shift+click the heart or use the button in the contributions panel to open the Snanki mini-game (lives, score, best score and daily reset).",
-            "The heatmap can appear on the deck browser, deck overview and stats window; everything is read-only and never modifies decks or review logs (Snanki best score/lives are stored inside the same plugin settings object).",
+        /* About */
+        const aboutBox = doc.createElement("div");
+        aboutBox.className = "awp-rh-about";
+        const aboutLines = [
+            "Unofficial web port of the desktop add-on Review Heatmap.",
+            "Original desktop add-on by Aristotelis P. (Glutanimate); not affiliated with Anki or the original authors.",
+            "Version " + String((api.manifest && api.manifest.version) || "3.0.0"),
         ];
-        for (let i = 0; i < notes.length; i++) {
-            const li = doc.createElement("li");
-            li.textContent = notes[i];
-            ul.appendChild(li);
+        for (let i = 0; i < aboutLines.length; i++) {
+            const p = doc.createElement("p");
+            p.className = "awp-rh-about-line";
+            p.textContent = aboutLines[i];
+            aboutBox.appendChild(p);
         }
-        limits.appendChild(intro);
-        limits.appendChild(ul);
-        gAbout.appendChild(limits);
-        dialog.appendChild(gAbout);
+        about.appendChild(aboutBox);
+
+        const foot = doc.createElement("div");
+        foot.className = "awp-rh-settings-foot";
+        const resetBtn = makeTextButton("Restore defaults", function () {
+            const keepSnanki = config.snanki;
+            config = normalizeConfig(null);
+            config.snanki = { highscore: keepSnanki.highscore, lives: keepSnanki.lives, lastplayed: keepSnanki.lastplayed };
+            lastAppliedMode = config.mode;
+            mounts.forEach(function (m) { m.nav = null; m.navMode = null; });
+            saveConfig(config);
+            syncControls();
+            reconcileMounts();
+            renderAllMounts();
+        });
+        resetBtn.setAttribute("data-awp-rh", "reset-defaults");
+        const disc = doc.createElement("span");
+        disc.className = "awp-rh-disclaimer";
+        disc.textContent = "Unofficial web port - not affiliated with Anki";
+        foot.appendChild(resetBtn);
+        foot.appendChild(disc);
+        root.appendChild(foot);
+
+        for (let t = 0; t < tabDefs.length; t++) root.appendChild(panels[tabDefs[t].key].section);
+        switchTab("general");
 
         function syncControls() {
             try {
                 controls.palette.value = String(config.palette);
                 controls.mode.value = String(config.mode);
-                controls.firstDay.value = String(config.firstDay);
-                controls.legend.checked = !!config.legend;
                 controls.deckbrowser.checked = !!config.display.deckbrowser;
                 controls.overview.checked = !!config.display.overview;
                 controls.stats.checked = !!config.display.stats;
@@ -2078,58 +2085,20 @@ export default function setup(api) {
             renderDeckExclusions();
         }
 
-        const actions = doc.createElement("div");
-        actions.className = "awp-rh-modal-actions";
-        const resetBtn = makeTextButton("Restore defaults", function () {
-            const keepSnanki = config.snanki;
-            config = normalizeConfig(null);
-            config.snanki = { highscore: keepSnanki.highscore, lives: keepSnanki.lives, lastplayed: keepSnanki.lastplayed };
-            lastAppliedMode = config.mode;
-            mounts.forEach(function (m) { m.nav = null; m.navMode = null; });
-            saveConfig(config);
-            syncControls();
-            reconcileMounts();
-            renderAllMounts();
-        });
-        const contribBtn = makeTextButton("Support & contributions…", function (ev) { openContribDialog(ev && ev.currentTarget ? ev.currentTarget : null); });
-        const doneBtn = makeTextButton("Close", function () { closeSettings(); }, "awp-rh-primary");
-        const actionsLeft = doc.createElement("span");
-        actionsLeft.className = "awp-rh-actions-left";
-        actionsLeft.appendChild(resetBtn);
-        actionsLeft.appendChild(contribBtn);
-        actions.appendChild(actionsLeft);
-        actions.appendChild(doneBtn);
-        dialog.appendChild(actions);
-
-        const foot = doc.createElement("div");
-        foot.className = "awp-rh-modal-foot";
-        const f1 = doc.createElement("span");
-        f1.textContent = "Unofficial web port - not affiliated with Anki";
-        const f2 = doc.createElement("span");
-        f2.textContent = "Web port of the original Review Heatmap add-on (author: Glutanimate); this plugin is not affiliated with the original author";
-        foot.appendChild(f1);
-        foot.appendChild(f2);
-        dialog.appendChild(foot);
-
-        backdrop.appendChild(dialog);
-        modalBackdrop = backdrop;
-        doc.body.appendChild(backdrop);
-        modalKeyHandler = function (ev) {
-            if (ev.key === "Escape" || ev.key === "Esc") {
-                ev.preventDefault();
-                ev.stopPropagation();
-                closeSettings();
-            }
-        };
-        doc.addEventListener("keydown", modalKeyHandler, true);
-        backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) closeSettings(); });
-        win.setTimeout(function () {
-            if (modalBackdrop === backdrop) { try { controls.palette.focus(); } catch (err) {} }
-        }, 0);
+        container.appendChild(root);
         renderDeckExclusions();
-        loadDeckTree(false, function () { if (modalBackdrop === backdrop) renderDeckExclusions(); });
-    }
+        loadDeckTree(false, function () { if (panelActive) renderDeckExclusions(); });
+        win.setTimeout(function () { if (panelActive) { try { controls.palette.focus(); } catch (err) {} } }, 0);
 
+        function cleanup() {
+            panelActive = false;
+            if (modalSync === renderDeckExclusions) modalSync = null;
+            if (settingsCleanup === cleanup) settingsCleanup = null;
+            try { root.remove(); } catch (err) {}
+        }
+        settingsCleanup = cleanup;
+        return cleanup;
+    }
     /* --------------------------------------------- support / contributions */
 
     function safeOpenExternal(url) {
@@ -2149,7 +2118,7 @@ export default function setup(api) {
 
     function openContribDialog(trigger) {
         if (!alive) return;
-        closeSettings();
+        closeContrib();
         hideTooltip();
         modalTrigger = trigger || null;
         const backdrop = doc.createElement("div");
@@ -2174,7 +2143,7 @@ export default function setup(api) {
         closeBtn.setAttribute("aria-label", "Close contributions & support");
         closeBtn.title = "Close";
         closeBtn.textContent = "✕";
-        closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); try { closeSettings(); } catch (err) {} });
+        closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); try { closeContrib(); } catch (err) {} });
         head.appendChild(title);
         head.appendChild(closeBtn);
         dialog.appendChild(head);
@@ -2186,8 +2155,7 @@ export default function setup(api) {
             return p;
         }
 
-        dialog.appendChild(note("The original desktop add-on Review Heatmap was developed by Aristotelis P. (Glutanimate) from 2016 to 2022. This web version is a user-made unofficial port, not affiliated with, endorsed by, or authorized by the original author or Anki. If you enjoy the original add-on's ideas, you can support the original author through the links below."));
-        dialog.appendChild(note("The links below only open a new browser tab when you click them (window.open); this plugin never accesses the network automatically or requests external resources in the background."));
+        dialog.appendChild(note("Original add-on by Aristotelis P. (Glutanimate). Links open only when clicked."));
 
         const linkGrid = doc.createElement("div");
         linkGrid.className = "awp-rh-link-grid";
@@ -2210,27 +2178,20 @@ export default function setup(api) {
         const secret = doc.createElement("div");
         secret.className = "awp-rh-contrib-secret";
         const secretTitle = doc.createElement("div");
-        secretTitle.textContent = "Secret mini-game Snanki: in the original, Shift+click the heart button at the bottom right of the heatmap (requires some reviews done today).";
+        secretTitle.textContent = "Secret mini-game: Shift+click the heart button.";
         const secretGoal = doc.createElement("div");
-        secretGoal.textContent = info.doneToday < info.goal
-            ? "Reviews done today: " + info.doneToday + " (original goal: at least " + info.goal + " cards; you can still play here)."
-            : "Reviews done today: " + info.doneToday + " (original goal: " + info.goal + " cards); ready to play.";
-        const secretBtn = makeTextButton("Open the Snanki mini-game", function () { closeSettings(); openSnanki(trigger || null); });
+        secretGoal.textContent = "Reviews today: " + info.doneToday + " / goal " + info.goal;
+        const secretBtn = makeTextButton("Open Snanki", function () { closeContrib(); openSnanki(trigger || null); });
         secretBtn.setAttribute("data-awp-rh", "open-snanki");
         secret.appendChild(secretTitle);
         secret.appendChild(secretGoal);
         secret.appendChild(secretBtn);
         dialog.appendChild(secret);
 
-        const credits = doc.createElement("div");
-        credits.className = "awp-rh-limits";
-        credits.textContent = "Original author: Aristotelis P. (Glutanimate); the original used d3.js (Mike Bostock, BSD) and cal-heatmap (Wan Qi Chen, MIT). This web port is an independent rewrite and does not include those third-party libraries. Original additional terms/license belong to the original author.";
-        dialog.appendChild(credits);
-
         const actions = doc.createElement("div");
         actions.className = "awp-rh-modal-actions";
         const ghost = doc.createElement("span");
-        const doneBtn = makeTextButton("Close", function () { closeSettings(); }, "awp-rh-primary");
+        const doneBtn = makeTextButton("Close", function () { closeContrib(); }, "awp-rh-primary");
         actions.appendChild(ghost);
         actions.appendChild(doneBtn);
         dialog.appendChild(actions);
@@ -2239,20 +2200,17 @@ export default function setup(api) {
         foot.className = "awp-rh-modal-foot";
         const f1 = doc.createElement("span");
         f1.textContent = "Unofficial web port - not affiliated with Anki";
-        const f2 = doc.createElement("span");
-        f2.textContent = "Web port of the original Review Heatmap add-on (author: Glutanimate); this plugin is not affiliated with the original author";
         foot.appendChild(f1);
-        foot.appendChild(f2);
         dialog.appendChild(foot);
 
         backdrop.appendChild(dialog);
         modalBackdrop = backdrop;
         doc.body.appendChild(backdrop);
         modalKeyHandler = function (ev) {
-            if (ev.key === "Escape" || ev.key === "Esc") { ev.preventDefault(); ev.stopPropagation(); closeSettings(); }
+            if (ev.key === "Escape" || ev.key === "Esc") { ev.preventDefault(); ev.stopPropagation(); closeContrib(); }
         };
         doc.addEventListener("keydown", modalKeyHandler, true);
-        backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) closeSettings(); });
+        backdrop.addEventListener("click", function (ev) { if (ev.target === backdrop) closeContrib(); });
         win.setTimeout(function () { if (modalBackdrop === backdrop) { try { closeBtn.focus(); } catch (err) {} } }, 0);
     }
 
@@ -2480,7 +2438,7 @@ export default function setup(api) {
 
     function openSnanki(trigger) {
         if (!alive) return;
-        closeSettings();
+        closeContrib();
         closeSnanki();
         hideTooltip();
         const info = snankiInfo();
@@ -2505,7 +2463,7 @@ export default function setup(api) {
         head.className = "awp-rh-snanki-head";
         const title = doc.createElement("div");
         title.className = "awp-rh-snanki-title";
-        title.textContent = "Snanki v" + SNANKI.version + " (unofficial web port)";
+        title.textContent = "Snanki v" + SNANKI.version;
         const closeBtn = doc.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "awp-rh-icon-btn awp-rh-modal-close";
@@ -2534,19 +2492,15 @@ export default function setup(api) {
 
         const hint = doc.createElement("div");
         hint.className = "awp-rh-snanki-hint";
-        hint.textContent = "Arrow keys / WASD move · P pause · Space restart · Esc close (original: Qt mini-game by Glutanimate)";
+        hint.textContent = "Arrows/WASD move · P pause · Space restart · Esc close";
         box.appendChild(hint);
         const goalLine = doc.createElement("div");
         goalLine.className = "awp-rh-snanki-goal";
-        if (info.doneToday < info.goal) {
-            goalLine.textContent = "Psst! You found the hidden mini-game: reviews done today " + info.doneToday + " / original goal " + info.goal + " (the original asks you to review first; you can still play here).";
-        } else {
-            goalLine.textContent = "Reviews today " + info.doneToday + " / goal " + info.goal + ", lives reset based on your streaks.";
-        }
+        goalLine.textContent = "Reviews today: " + info.doneToday + " / goal " + info.goal + (info.doneToday < info.goal ? " (you can still play)" : "");
         box.appendChild(goalLine);
         const foot = doc.createElement("div");
         foot.className = "awp-rh-snanki-foot";
-        foot.textContent = "Unofficial web port - not affiliated with Anki · original author Glutanimate";
+        foot.textContent = "Unofficial web port - not affiliated with Anki";
         box.appendChild(foot);
         backdrop.appendChild(box);
 
@@ -2707,8 +2661,19 @@ export default function setup(api) {
     try { doc.addEventListener("keydown", onDocumentKeydown, true); } catch (err) {}
     try { win.addEventListener("scroll", onWindowScroll, true); } catch (err) {}
 
-    if (typeof api.registerSettingsOpener === "function") {
-        try { api.registerSettingsOpener(function () { openSettings(null); }); } catch (err) {}
+    if (typeof api.registerSettingsPanel === "function") {
+        try {
+            const disposePanel = api.registerSettingsPanel(function (container, context) { return renderSettingsPanel(container, context); });
+            if (typeof disposePanel === "function") unsubs.push(disposePanel);
+        } catch (err) {}
+    }
+    if (typeof api.registerToolsMenu === "function") {
+        try {
+            const disposeMenu = api.registerToolsMenu([
+                { id: "options", label: "Options…", testId: "menu-review-heatmap-options", onSelect: function () { if (typeof api.openSettings === "function") api.openSettings(); } },
+            ]);
+            if (typeof disposeMenu === "function") unsubs.push(disposeMenu);
+        } catch (err) {}
     }
 
     loadDeckTree(false);
@@ -2718,8 +2683,9 @@ export default function setup(api) {
         if (!alive) return;
         alive = false;
         dataCache.clear();
+        try { if (typeof settingsCleanup === "function") settingsCleanup(); } catch (err) {}
         try { closeSnanki(); } catch (err) {}
-        try { closeSettings(); } catch (err) {}
+        try { closeContrib(); } catch (err) {}
         try { hideTooltip(); } catch (err) {}
         if (tooltipEl) { try { tooltipEl.remove(); } catch (err) {} tooltipEl = null; }
         if (reconcileTimer != null) { try { win.clearTimeout(reconcileTimer); } catch (err) {} reconcileTimer = null; }

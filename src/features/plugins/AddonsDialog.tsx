@@ -9,13 +9,12 @@ import {
     initPlugins,
     installPluginFromFile,
     installPluginFromUrl,
-    openPluginSettings,
     reloadPlugin,
     setPluginEnabled,
     subscribePlugins,
 } from "./runtime";
 import type { PluginRecord } from "./runtime";
-import { PluginCatalogDialog } from "./PluginCatalogDialog";
+import { useAppStore } from "@/app/store";
 import "./plugins.css";
 
 export interface AddonsDialogProps {
@@ -52,8 +51,9 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
     const [, setTick] = useState(0);
     const [busy, setBusy] = useState<string | null>(null);
     const [status, setStatus] = useState<DialogStatus | null>(null);
+    const openWindow = useAppStore((s) => s.openWindow);
+    const openDialog = useAppStore((s) => s.openDialog);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [catalogOpen, setCatalogOpen] = useState(false);
     const [urlOpen, setUrlOpen] = useState(false);
     const [url, setUrl] = useState("");
     const [urlError, setUrlError] = useState<string | null>(null);
@@ -64,7 +64,6 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
 
     useEffect(() => {
         if (!open) {
-            setCatalogOpen(false);
             setUrlOpen(false);
             return;
         }
@@ -175,16 +174,14 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
             setStatus({ tone: "success", text: __t("已重新加载插件「{name}」。", { name: next.name }) });
         });
 
-    const handleOpenSettings = async () => {
+    const handleOpenSettings = () => {
         if (!selected || busyRef.current) return;
-        setStatus(null);
-        try {
-            const opened = await openPluginSettings(selected.id);
-            if (opened) onClose();
-            else setStatus({ tone: "info", text: __t("该插件没有可用的设置界面。") });
-        } catch (err) {
-            setStatus({ tone: "error", text: errorText(err) });
+        if (!hasPluginSettings(selected.id)) {
+            setStatus({ tone: "info", text: __t("该插件没有可用的设置界面。") });
+            return;
         }
+        // Unified host settings window; the plugin only renders the inner content.
+        openDialog("pluginSettings", { pluginId: selected.id });
     };
 
     const disabled = busy !== null;
@@ -269,9 +266,7 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                             ) : null}
                             <div className="plugins-notice" data-testid="plugin-desktop-notice">
                                 <span className="plugins-notice__text">
-                                    {__t(
-                                        "桌面插件依赖 Python 与 Qt（PyQt/QtWebEngine）及桌面 API，浏览器不能执行 Python 代码，也无法加载 .ankiaddon 压缩包；此处仅支持浏览器 JS 插件。",
-                                    )}{" "}
+                                    {__t("仅支持浏览器 JS 插件；桌面插件（Python/Qt）无法运行。")}{" "}
                                 </span>
                                 <a
                                     className="plugins-notice__link"
@@ -287,7 +282,7 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                         <div className="plugins-side">
                             <Button
                                 fullWidth
-                                onClick={() => setCatalogOpen(true)}
+                                onClick={() => openWindow("pluginCatalog")}
                                 disabled={disabled}
                                 data-testid="plugin-get-addons"
                             >
@@ -323,7 +318,7 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                             <div className="plugins-side__spacer" />
                             <Button
                                 fullWidth
-                                onClick={() => void handleOpenSettings()}
+                                onClick={handleOpenSettings}
                                 disabled={!canOpenSettings}
                                 data-testid="plugin-settings"
                             >
@@ -424,7 +419,6 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                 </Dialog>
             ) : null}
 
-            {catalogOpen ? <PluginCatalogDialog open onClose={() => setCatalogOpen(false)} /> : null}
         </>
     );
 }

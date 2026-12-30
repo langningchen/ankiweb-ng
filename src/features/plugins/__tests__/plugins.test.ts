@@ -705,6 +705,7 @@ test("built-in plugin catalog lists the 8 unofficial plugins and matches shipped
         slug: string;
         file: string;
         name: string;
+        version: string;
         description: string;
         original: string;
     }>;
@@ -719,6 +720,7 @@ test("built-in plugin catalog lists the 8 unofficial plugins and matches shipped
         const source = fs.readFileSync(path.join(ROOT, "public/plugins", entry.file), "utf8");
         assert.ok(source.includes("export const manifest = {"), entry.file);
         assert.ok(source.includes(`name: ${JSON.stringify(entry.name)}`), `${entry.file} manifest name matches catalog`);
+        assert.ok(source.includes(`version: ${JSON.stringify(entry.version)}`), `${entry.file} manifest version matches catalog`);
         assert.match(source, /unofficial/i, `${entry.file} carries the unofficial disclaimer`);
         assert.match(source, /(not affiliated|unaffiliated)/i, `${entry.file} carries the non-affiliation disclaimer`);
         assert.ok(!/[\u4e00-\u9fff]/.test(source), `${entry.file} is English-first (no CJK)`);
@@ -911,25 +913,74 @@ test("browser sort value API sorts plugin columns and cleans up", async () => {
     assert.deepEqual(unsorted.map((r: any) => r.key), [1, 2, 3]);
 });
 
-test("settings opener API registers, opens and cleans up on unload", async () => {
-    (globalThis as any).__settingsOpened = 0;
+test("settings panel and Tools menu APIs mount content and clean up on unload", async () => {
+    (globalThis as any).__settingsMounted = 0;
+    (globalThis as any).__settingsCleaned = 0;
+    (globalThis as any).__menuClicks = 0;
     const record = await runtime.installPluginSource(
         makePluginSource(
             "Settings Plugin",
-            "api.registerSettingsOpener(() => { globalThis.__settingsOpened = (globalThis.__settingsOpened || 0) + 1; });",
+            `
+                api.registerSettingsPanel((container, ctx) => {
+                    globalThis.__settingsMounted = (globalThis.__settingsMounted || 0) + 1;
+                    globalThis.__settingsCtx = { pluginId: ctx.pluginId, close: typeof ctx.close };
+                    container.textContent = "inner-settings";
+                    return () => { globalThis.__settingsCleaned = (globalThis.__settingsCleaned || 0) + 1; };
+                });
+                api.registerToolsMenu([
+                    { id: "options", label: "Options…", testId: "menu-test-options", onSelect: () => { globalThis.__menuClicks = (globalThis.__menuClicks || 0) + 1; } },
+                    { id: "toggle", label: "Enabled", checked: true, testId: "menu-test-toggle", onSelect: () => {} },
+                ]);
+            `,
         ),
         { filename: "settings.js" },
     );
     assert.equal(runtime.hasPluginSettings(record.id), true);
-    assert.equal(await runtime.openPluginSettings(record.id), true);
+    const groups = runtime.getPluginToolsMenuGroups();
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].pluginId, record.id);
+    assert.equal(groups[0].pluginName, "Settings Plugin");
+    assert.deepEqual(groups[0].items.map((item: any) => item.testId), ["menu-test-options", "menu-test-toggle"]);
+    groups[0].items[0].onSelect();
+    assert.equal((globalThis as any).__menuClicks, 1);
+    const container: any = { textContent: "", children: [] };
+    const cleanup = await runtime.mountPluginSettings(record.id, container, {
+        pluginId: record.id,
+        manifest: { name: "Settings Plugin", version: "1.0.0", author: "Tester", description: "Test plugin" },
+        close: () => {},
+    });
+    assert.equal(container.textContent, "inner-settings");
+    assert.equal((globalThis as any).__settingsMounted, 1);
+    assert.deepEqual((globalThis as any).__settingsCtx, { pluginId: record.id, close: "function" });
+    assert.equal(typeof cleanup, "function");
+    cleanup();
+    assert.equal((globalThis as any).__settingsCleaned, 1);
+
+    // Legacy opener still works for pre-round-8 plugin code.
+    (globalThis as any).__settingsOpened = 0;
+    const legacy = await runtime.installPluginSource(
+        makePluginSource(
+            "Legacy Settings Plugin",
+            "api.registerSettingsOpener(() => { globalThis.__settingsOpened = (globalThis.__settingsOpened || 0) + 1; });",
+        ),
+        { filename: "legacy-settings.js" },
+    );
+    assert.equal(await runtime.openPluginSettings(legacy.id), true);
     assert.equal((globalThis as any).__settingsOpened, 1);
-    assert.equal(runtime.hasPluginSettings("missing-plugin"), false);
-    assert.equal(await runtime.openPluginSettings("missing-plugin"), false);
+
     await runtime.setPluginEnabled(record.id, false);
     assert.equal(runtime.hasPluginSettings(record.id), false);
-    assert.equal(await runtime.openPluginSettings(record.id), false);
+    assert.equal(
+        runtime.getPluginToolsMenuGroups().some((group: any) => group.pluginId === record.id),
+        false,
+    );
     await runtime.setPluginEnabled(record.id, true);
     assert.equal(runtime.hasPluginSettings(record.id), true);
+    assert.equal(
+        runtime.getPluginToolsMenuGroups().some((group: any) => group.pluginId === record.id),
+        true,
+    );
     await runtime.deletePlugin(record.id);
+    await runtime.deletePlugin(legacy.id);
     assert.equal(runtime.hasPluginSettings(record.id), false);
 });

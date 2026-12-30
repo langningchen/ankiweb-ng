@@ -13,11 +13,11 @@
 1. 启动本项目（`pnpm dev`，或访问部署后的站点）。
 2. 打开主窗口菜单 **工具 → 插件**（快捷键 `Ctrl+Shift+A`）。
 3. 插件管理窗口按桌面原版布局：左侧为已安装插件列表，右侧为按钮列（获取插件… / 本地安装… / 从 URL 安装… / 插件设置 / 重新加载 / 启用/禁用 / 删除）。安装方式：
-   - **获取插件…**：打开**独立的**「Anki Web NG 自制插件（非 Anki 官方）」窗口（列表不再嵌在插件管理窗口内），由本项目维护的 `src/features/plugins/catalog.ts` 列出下列 8 个非官方自制网页版插件，点击「安装」即可；已安装的条目显示「已安装」。它们**不是** Anki 官方插件，与 Anki 官方及原作者无关。原「安装示例插件」及两个示例插件已被移除；
+   - **获取插件…**：打开一个**新的独立浏览器窗口**（`/plugin-catalog?popup=1`，不是应用内弹窗），即「Anki Web NG 插件」窗口；由本项目维护的 `src/features/plugins/catalog.ts` 列出下列 8 个非官方自制网页版插件，点击「安装」即可；已安装的条目显示「已安装」。其他同源窗口通过 `storage` 事件自动同步插件列表。它们**不是** Anki 官方插件，与 Anki 官方及原作者无关。原「安装示例插件」及两个示例插件已被移除；
    - **从 URL 安装…**：在弹出的小窗口中填入 `<站点地址>/plugins/<文件名>.js`（例如 `http://127.0.0.1:5173/plugins/review-heatmap.js`）；
    - **本地安装…**：直接选择仓库里的 `public/plugins/<文件名>.js`。
-4. 安装后插件立即生效；刷新页面会自动恢复。在左侧列表选中插件后，可在右侧启用/禁用、重新加载、删除，或点击**插件设置**（仅对有设置界面的插件可用）打开该插件自己的设置面板（打开设置时插件管理窗口会关闭）。
-5. 插件 manifest 名称/作者/描述、插件内全部文案与注释均为**英文优先**（英文原名，如 `Auto Sync`、`Enhance main window`、`FSRS Helper`、`Hide Mouse Cursor`、`Progress Bar`、`Review Heatmap`、`SwiftAnki`、`Toggle front and back card`）；插件管理/自制插件列表的界面文字仍随应用语言本地化。
+4. 安装后插件立即生效；刷新页面会自动恢复。在左侧列表选中插件后，可在右侧启用/禁用、重新加载、删除，或点击**插件设置**（仅对有设置界面的插件可用）打开**宿主统一的设置弹窗**（`dialog-plugin-settings`：标题=插件名、关闭/底部/外框由宿主控制；插件只能自定义弹窗内部内容）。有 Tools 菜单项的插件由宿主归类为 **工具 → <插件名> → 子项**；插件不再在主界面绘制自己的按钮/徽标/悬浮按钮（如 Auto Sync 徽标、FSRS/SwiftAnki FAB、Progress Bar 主窗口入口、Hide Mouse Cursor 左下按钮等均已移除，相关设置仍可从 Add-ons → 插件设置或 Tools 子菜单打开）。
+5. 插件 manifest 名称/作者/描述、插件内全部文案与注释均为**英文优先**（英文原名，如 `Auto Sync`、`Enhance main window`、`FSRS Helper`、`Hide Mouse Cursor`、`Progress Bar`、`Review Heatmap`、`SwiftAnki`、`Toggle front and back card`）；插件管理/自制插件列表的界面文字仍随应用语言本地化。已安装的旧版内置插件（旧中文名称/旧源码，或媒体同步带来的旧记录）会在启动/应用远端媒体后按 `public/plugins/*.js` 当前版本自动迁移更新（保留 id、启用状态与 `ankiweb-ng.plugin.*` 设置），不再残留旧中文界面。
 
 也可以运行静态校验：`node scripts/check-web-plugins.mjs`。
 
@@ -44,13 +44,13 @@
 
 | 原 addon ID | 原桌面插件 | 原作者/来源 | 网页版文件 | 网页版还原内容 |
 | --- | --- | --- | --- | --- |
-| 501542723 | Auto Sync | Robin Haupt（Auto-Sync-Anki-Addon） | `public/plugins/auto-sync.js` | 原版配置/状态机、syncNow 触发、独立可拖动日志窗口、Tools 菜单项、状态徽标、Worker/可见性补触发 |
+| 501542723 | Auto Sync | Robin Haupt（Auto-Sync-Anki-Addon） | `public/plugins/auto-sync.js` | 原版配置/状态机、syncNow 触发、设置内行内日志、Tools 子菜单项（无主界面徽标）、Worker/可见性补触发 |
 | 877182321 | Enhance main window | Arthur Milchior | `public/plugins/enhance-main-window.js` | 41 项目录列 + 选项组 + 进度条列、逐列配置（含拖拽重排）、配置 JSON 编辑/导入导出、只读 SQL 原版精确统计（倒计时/subdeck=false/repeated 等）、原默认 14 列可套用 |
 | 759844606 | FSRS Helper（Postpone & Advance & Easy Days & Disperse Siblings 等） | open-spaced-repetition/fsrs4anki-helper | `public/plugins/fsrs-helper.js` | Postpone/Advance/Disperse/Easy Days/Flatten/Future Due/Reschedule/Schedule Break/Steps Stats/Remedy/Reset + 统计页注入、Browser Target R 列、fsrs-D/S/R 模板过滤器、Tools 菜单、外链与数据集导出 |
 | 694959714 | Hide Mouse Cursor | AnkiWeb 原作者（见目录页） | `public/plugins/hide-mouse-cursor.js` | 按原版：状态变化立即隐藏指针（无定时器）、移动显示、隐藏时全局拦截鼠标事件 + 复习区 CSS 盾 + hover 清理、Tools 菜单入口；`only_review`、`only_fullscreen` |
 | 1708250053 | Progress Bar for Anki（Shige 修复版） | Shigeyuki（shigeyukey） | `public/plugins/progress-bar.js` | 复习/牌组浏览/概览停靠条、Waiting 状态、V1/V2/V3/V3-All（只读 SQL/Graphs 降级）、21 套渐变主题、反向进度、双文字色、style 近似、五标签设置/日志/链接 |
 | 1771074083 | Review Heatmap | Glutanimate | `public/plugins/review-heatmap.js` | 主/牌组/统计三屏注入、年历/连续时间线、全历史、未来到期预测、只读 SQL limcdel/limresched 过滤、贡献弹窗/外链、Snanki 小游戏、cal-heatmap 风格视觉与完整设置 |
-| 1467361433 | SwiftAnki: Quick Anki Navigation | DerDemystifier | `public/plugins/swiftanki.js` | 牌组列表键盘导航/展开折叠、打开牌组、O 齿轮菜单、选项/添加/浏览/统计/同步；主内容焦点/焦点重定向/Enter 接管/行变化重滚/说明面板 |
+| 1467361433 | SwiftAnki: Quick Anki Navigation | DerDemystifier | `public/plugins/swiftanki.js` | 牌组列表键盘导航/展开折叠、打开牌组、O 齿轮菜单、选项/添加/浏览/统计/同步；主内容焦点/焦点重定向/Enter 接管/行变化重滚（无主界面 FAB/面板） |
 | 1240106570 | Toggle front and back card in Anki 2.1 | AnkiWeb 原作者（见目录页） | `public/plugins/toggle-front-back.js` | 复习时 `c` / `Ctrl+;` 真实在问题/答案状态间切换（宿主 reviewerShowQuestion 钩子；旧宿主回退正面快照） |
 
 > 这里列出的作者/来源仅用于说明原桌面插件的出处，不代表他们参与、认可或支持本网页版复刻。
@@ -62,7 +62,7 @@
 - 对齐原插件配置与状态机：`Sync after`（默认 1 分钟）、空闲时同步间隔（默认 10 分钟）、`Strictly avoid interruptions`（默认开启）、配置版本号与旧字段迁移；0.2 分钟倒计时后进入同步定时器，活动/空闲计时与原版一致。
 - 严格模式会检查并跳过：同步进行中、主窗口处于聚焦状态、打开了对话/辅助窗口、主窗口不在牌组浏览/概览页（含复习）；会记录原因并按 12 秒重试。
 - 同步通过宿主新入口 `window.__ankiUi.syncNow()` 触发（走正常同步流程/登录提示/事件；主窗口被 `screen-layer` 覆盖、工具栏按钮不存在时也可用），旧宿主才回退点击工具栏同步按钮；监听 `sync:finished` 记录日志与上次结果（`Syncing`/`Sync completed` 等原版文本）；未登录时挂起等待登录而不是反复点击。
-- 入口：右上角状态徽标（倒计时/暂停原因/上次结果）打开 `Auto Sync Options` 面板；面板含原版标签、`Show log ...` 独立可拖动非模态日志窗口（只读、自动滚动、不阻塞主窗口、严格模式不会把自己判成打开窗口）、日志保留最近 100000 行（不在内存之外持久化）以及网页版附加高级选项（启用、空闲阈值秒、失败提示一次、立即同步）；Tools 菜单注入 `Auto Sync Options ...` 菜单项（`data-testid="menu-auto-sync-options"`）。
+- 入口：**无主界面徽标/按钮**；通过 工具 → Auto Sync → Options…（`data-testid="menu-auto-sync-options"`）或 Show log…，或 工具 → 插件 → 选中 Auto Sync → 插件设置 打开宿主统一设置弹窗。设置内容含原版标签、`Show log ...` 行内只读日志（保留最近 100000 行，仅内存）、网页版附加高级选项；底部单行 unofficial 声明。
 - 后台标签页：使用 Web Worker 唤醒定时器（不可用时退回主线程定时器），并在 `visibilitychange`/`focus`/`online`/`pageshow` 时立即补触发过期任务。
 - 真正剩余限制：无法做 8.8.8.8 裸 TCP 联网探测（改用 `navigator.onLine` 与同步结果兜底，用户已认可不可行）；浏览器整体冻结/极端节流下定时仍可能延迟；未登录挂起属网页版防刷屏适配。
 
@@ -99,8 +99,8 @@
 - 按原插件行为实现：**没有定时器**；在适用范围内（`only_review` 时仅复习界面、`only_fullscreen` 时仅全屏/网页版全屏标记）每次复习状态变化（显示答案、切卡、进入复习）立即隐藏鼠标指针，并在隐藏瞬间清理 hover/tooltip。
 - 隐藏状态下首次 `mousemove`/`pointermove` 在页面任意位置立即恢复显示并正常传递事件，之后保持可见，直到下一次复习状态变化；隐藏期间按原版 `QApplication` 事件过滤器语义**全局**拦截鼠标按下/释放/双击/滚轮/hover/触摸/右键菜单等事件（`click detail=0` 的键盘激活与插件自身 UI 放行，键盘快捷键完全不拦截），同时在复习区域保留 `pointer-events:none` CSS 盾并在隐藏瞬间清理 hover/tooltip；浏览器原生 UI（地址栏/标签栏）不可控。
 - 模态弹窗/窗口/菜单/同步阻塞层打开时显示指针，关闭后不会自动重新隐藏（同原插件 `_apply_scope_change` 语义）。
-- 设置：`仅复习时生效`（默认开）、`仅全屏时生效`（默认开），通过左下角「隐藏指针」小按钮或 Tools 菜单 `Hide Cursor Settings…`（`data-testid="menu-hide-cursor-settings"`）打开；配置保存在 `localStorage["ankiweb-ng.plugin.hide-mouse-cursor"]`；全屏判断使用浏览器 Fullscreen API 或网页版全屏标记 `.app-root.is-fullscreen`。
-- 其余说明：设置面板为即时保存 + 关闭（非原版 OK/Cancel 模态，保持现有选择器与即时生效）；Tools 菜单项为 DOM 注入行（鼠标与 Enter/Space 可用，未并入 React 菜单 roving focus）。
+- 设置：`Only on the Review screen`（默认开）、`Only when fullscreen`（默认开），通过 工具 → Hide Mouse Cursor → `Hide Cursor Settings…`（`data-testid="menu-hide-cursor-settings"`）或 插件设置 打开宿主统一设置弹窗（无左下角自绘按钮/面板）；配置保存在 `localStorage["ankiweb-ng.plugin.hide-mouse-cursor"]`；全屏判断使用浏览器 Fullscreen API 或网页版全屏标记 `.app-root.is-fullscreen`。
+- 其余说明：设置面板为即时保存 + 关闭（非原版 OK/Cancel 模态，保持现有选择器与即时生效）；Tools 菜单项由宿主 React 菜单渲染为 Hide Mouse Cursor 子菜单（支持鼠标与键盘导航）。
 
 ### Progress Bar for Anki（1708250053）
 
@@ -108,7 +108,7 @@
 - **Waiting...** 状态：数据加载/初始化/重置/手动刷新期间显示 `Waiting...`（`data-waiting="true"`），就绪或兜底超时后恢复。
 - 计数方式：`type_A` / `type_B` / `type_V3` / `type_V3_all_deck`。优先使用只读 `AnkidroidService.RunDbCommand` SQL 获取今日复习数（V2 `ease>=1`、V3 `ease>0 AND time>=1`、V3 单牌组 `JOIN cards` 范围、筛选牌组含 `revlog.type=3`）与近 N 天平均耗时；SQL 不可用/失败回退 `StatsService.Graphs`，再回退页面 DOM 计数/本次会话统计，并提示降级；`DecksService.DeckTree/GetCurrentDeck` 为牌组计数主来源。权重 `weight_new=2 / review=1 / learn=1`、`includeNew/include_review/include_learn/include_new_after_revs`、耗时参数 `sec_min_per_card=3`/`max=60`/`days_to_consider=4` 与原版一致。
 - 外观与选项：原版 21 套渐变主题与自定义三色渐变、前景/背景色与透明度、文字内外双色（`text_color_light/dark` 自动明暗）、反向进度、圆角 0–9、厚度 4–50、整体不透明度、显示项开关、重置会话/牌组累计、恢复默认等；`style_name` 提供原版风格名（Default/Fusion/Windows/WindowsVista/macOS）的 CSS 近似（非 Qt 原生控件，面板注明）。面板分为 `1 显示`/`2 外观/时间`/`3 计数方式`/`日志`/`链接` 五个标签页：日志页显示数据源（SQL/Graphs/DOM/会话）、最近错误、更新记录、致谢与许可；链接页提供 RateThis/Patreon/Report/Shige Add-ons 按钮（仅点击时 `window.open(..., "noopener,noreferrer")`，不自动联网/弹窗）。配置存 `localStorage["ankiweb-ng.plugin.progress-bar"]`（兼容旧字段）。
-- 入口：点击进度条/齿轮/右键或 `Shift+P` 打开设置；主窗口右上角「进度条」按钮（`data-testid="awp-progress-bar-entry"`）可在任意主窗口视图打开设置。
+- 入口：点击进度条或右键进度条、工具 → Progress Bar → Options…、或 插件设置 打开宿主统一设置弹窗；无主窗口入口按钮、无进度条齿轮、无 Shift+P（保持原版风格与宿主统一外框）。
 - 撤销/重做：监听宿主 `undo:done` / `redo:done` 事件（payload `{scope:"app"|"review", direction, operation}`），按原版 `on_undo_done` 思路弹出答题批次并回退 V1/V2 牌组累计与无核心会话计数（按权重增量，不低于 0）；V2/V3 今日计数由 revlog 刷新校正；redo 恢复无核心会话最近撤销的答题记录；非答题撤销/无历史只刷新。
 - 仍剩余：`style_name` 为 CSS 近似而非真实系统控件；原版 addons 远程网页未内嵌（以链接替代），自动评分/更新弹窗不自动弹出（改为日志与链接入口）；插件加载前/刷新前的答题历史没有本地内存记录可回退；同一刷新周期内连续多张答题合并为一个快照批次时单次撤销按批次总增量回退；极少数未覆盖语言的 app-scope 非标准 operation 可能只刷新不回退。
 
@@ -119,14 +119,14 @@
 - 数据：优先通过只读 `AnkidroidService.RunDbCommand` 按原版 `activity.py` 语义查询 `revlog`（**`limcdel` 排除已删除卡片**、**`limresched` 排除手动改期 `ease>=1`**、牌组/排除牌组/历史起点等真正生效；针对 wasm 核心 SQLite 的 `localtime` 恒为 UTC 问题，用 JS 计算用户时区（含 DST）偏移区间并以 `UNION ALL` SQL 分桶，已用真实核心验证 Asia/Shanghai 与 America/New_York）；SQL 不可用/无核心/失败时回退 `StatsService.Graphs { search, days: 0 }` 并提示过滤开关不生效。支持历史限制 `limhist`、忽略此前日期、排除牌组（`DecksService.DeckTree` 含子牌组展开）；**未来到期预测**仍来自 `futureDue`（灰阶 q1–q10，受 `limfcst` 限制，点击 `prop:due=N`）。
 - 配色/视觉贴近原版 cal-heatmap：格子 10px + padding 2px（步长 12）、方形、10px 标签、今天红描边、悬停描边 1px、深色 tooltip；保留原版 5 主题 10 色阶与暗色反转、动态阈值、空格色、预测灰阶；统计条按原版阈值着色（日均/学习天数/最长连续/当前连续/总复习）；点击复习日打开 Browse 查询（`prop:rated=0/-N`）。浏览器已打开时：in-app 窗口宿主合并 params 触发搜索，弹窗模式宿主通过 `postMessage` 转发新搜索并重新查询。
 - **支持/贡献与 Snanki**：恢复心形贡献按钮（`[data-awp-rh="contrib"]`）打开「支持与贡献」弹窗（原插件页/评价、Patreon、bePatron、Ko-fi、Twitter、YouTube、帮助 Wiki、更新日志、仓库、署名与 Snanki 入口；仅点击时 `window.open`）；**Shift+点击心形按钮**打开移植自原版 `gui/extra.py` 的 **Snanki 小游戏**（canvas 300×300、原版配色/网格、分数/生命/最高分、按连续天数计算每日生命、目标提示、方向键/WASD、P 暂停、空格重开、Esc/关闭退出、游戏期间隔离宿主快捷键，状态存于设置对象的 `snanki` 字段并在 dispose 时清理）。
-- 设置面板：配色风格、日历模式、起始星期、显示图例、三屏可见性、statsvis、历史/预测限制、忽略日期、排除已删除卡片、排除手动改期、排除牌组、说明与限制、恢复默认；配置存 `localStorage["ankiweb-ng.plugin.review-heatmap"]`。
+- 设置面板：宿主统一设置弹窗内按原版 General / Fine Tuning / About 三页组织：配色风格、日历模式、三屏可见性、连续统计显示、历史/预测限制、忽略日期、排除已删除/手动改期、排除牌组、恢复默认；配置存 `localStorage["ankiweb-ng.plugin.review-heatmap"]`（兼容旧字段）。
 - 仍剩余：SQL 过滤依赖核心 `RunDbCommand`（不可用时回退 Graphs、过滤失效并提示）；统计窗口任意自定义搜索（非全库/`deck:current`/`deck:"名称"`）走 Graphs 回退；SQL 日界按浏览器本地时区（核心时区配置不一致时以浏览器为准，`rolloverHour` 来自 Graphs，失败时默认 4）；Snanki 与桌面原版在「生命耗尽/目标不足」时打开时机略有放宽并额外支持 WASD；SVG 重写未打包 d3/cal-heatmap，不保证逐像素一致；预测显示范围取决于核心 `futureDue`。
 
 ### SwiftAnki（1467361433）
 
 - 牌组浏览页快捷键：`↑`/`Numpad8`/`K` 上一个牌组，`↓`/`Numpad2`/`J` 下一个牌组，`←`/`Numpad4`/`H` 与 `→`/`Numpad6`/`L` 折叠/展开当前牌组，`S`/`Enter`/`NumpadEnter` 打开当前牌组，`D` 回到牌组列表，`A` 添加笔记，`B` 浏览当前牌组，`T` 统计，`Y` 同步；`O` 与桌面版 `td.opts > a` 对齐，打开当前牌组的齿轮菜单（重命名/选项/导出/删除，方向键+Enter 可用）。`B`/`T` 在选中确认后分别使用 `deck:current` 查询（失败时退回按牌组名）。
 - 当前行与网页版选中牌组同步（`SetCurrentDeck`/高亮 `.is-current`），选中行平滑滚动到可视区域（±3 行范围，进入/D/行集变化后延迟 500ms 重滚）；越界时滚动 ±20；进入牌组浏览页把焦点放到主内容区（对应原版 `mw.web.setFocus()`），`focusin` 会把工具栏/底栏/菜单栏/状态栏焦点移回主内容区，Enter/S 等由插件统一处理不再触发网页原生链接/按钮激活；输入框、对话框、其他窗口或菜单打开时自动禁用；与宿主已有快捷键在 capture 阶段协调避免双触发。
-- 提供快捷键说明/禁用开关面板；配置保存在 `localStorage["ankiweb-ng.plugin.swiftanki"]`。
+- 无主界面 FAB/面板；通过 插件设置 打开宿主统一设置弹窗（启用/禁用开关 + 快捷键列表）；配置保存在 `localStorage["ankiweb-ng.plugin.swiftanki"]`。
 - 固有差异：浏览器保留键（Ctrl/Alt/Meta/Shift 与 IME 组合）不触发；网页版没有 Qt 独立 toolbar webview，以焦点容器与 `focusin` 重定向等效；原版顶部/底部负索引滚动 bug 未复刻。
 
 ### Toggle front and back card in Anki 2.1（1240106570）
@@ -144,7 +144,9 @@
 - **模板字段过滤器与预取器**：`api.registerFieldFilter` / `api.registerFieldFilterPreparer`，支持 FSRS 的 `fsrs-D/S/R` 等自定义模板过滤器（复习与 Browse 预览渲染）。
 - **Browser 插件排序列**：`api.registerBrowserSortValue` 与 `ankiweb-ng:browse-sort` / `browse-sort-changed` 事件，供 FSRS Target R 等插件追加列实现客户端排序。
 - **同步触发入口**：`window.__ankiUi.syncNow()`，Auto Sync 在主窗口被覆盖/无工具栏按钮时也可触发正常同步流程。
-- **插件设置入口**：`api.registerSettingsOpener(opener)`；插件管理窗口右侧「插件设置」按钮可打开选中插件的既有设置面板（Auto Sync、Enhance main window、FSRS Helper、Hide Mouse Cursor、Progress Bar、Review Heatmap、SwiftAnki 均已注册；Toggle front and back card 无设置界面，按钮禁用）。
+- **统一设置弹窗与 Tools 分组**：`api.registerSettingsPanel(renderer)` 只渲染宿主弹窗内部内容（外框/标题/关闭/底栏由宿主控制），`api.openSettings()` 从 Tools 子项打开；`api.registerToolsMenu(items)` 渲染为 工具 → 插件名 → 子项；Add-ons→插件设置 与 API 使用同一个宿主弹窗 `dialog-plugin-settings`。Toggle front and back card 无设置界面，按钮禁用。
+- **内置插件迁移与跨窗口同步**：启动/应用远端媒体后自动将旧版内置插件（旧名称/版本）更新为 `public/plugins/*.js` 当前英文版本，保留设置与启用状态；同源窗口通过 `storage` 事件同步插件安装/启停变化。
+- **Get Add-ons 独立浏览器窗口**：`pluginCatalog` 窗口（`/plugin-catalog?popup=1`）强制以真实浏览器窗口打开并按插件清单安装。
 - **弹窗复用查询**：已打开的 Browse 弹窗通过 `postMessage` 接收新搜索参数（热力图点击日期等）。
 
 这些均为本项目自行实现/扩展，不属于 Anki 官方插件生态。

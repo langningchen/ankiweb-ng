@@ -18,7 +18,7 @@ const popupWindows = new Map<string, Window>();
 export type MainView = "decks" | "overview" | "review";
 
 /** Modeless child windows opened above the main window. */
-export type WindowKind = "add" | "browse" | "stats" | "deckOptions";
+export type WindowKind = "add" | "browse" | "stats" | "deckOptions" | "pluginCatalog";
 
 /** Modal dialogs managed by the shell / feature modules. */
 export type DialogKind =
@@ -43,7 +43,8 @@ export type DialogKind =
     | "preferences"
     | "sync"
     | "about"
-    | "addons";
+    | "addons"
+    | "pluginSettings";
 
 /**
  * Anything `setView` accepts: a main-window screen, or a child window kind
@@ -430,7 +431,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
         // so fullscreen actions reuse the in-page ScreenLayer and keep fullscreen.
         const fullscreenActive =
             state.fullscreen || (typeof document !== "undefined" && document.fullscreenElement !== null);
-        if (!options.inApp && !isInAppMode() && !fullscreenActive) {
+        // "Get Add-ons…" always opens a real browser window (never an in-app dialog),
+        // unless it is an explicit deep link (options.inApp).
+        const forcePopup = kind === "pluginCatalog" && !options.inApp;
+        if (forcePopup || (!options.inApp && !isInAppMode() && !fullscreenActive)) {
             let url = screenPath(kind, effectiveParams, { popup: true });
             // Keep the demo runtime flag for ?mock sessions (no effect in production).
             try {

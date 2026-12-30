@@ -1,31 +1,22 @@
 /**
- * Auto Sync — unofficial web port
+ * Auto Sync — unofficial web port.
  *
  * Unofficial web port. Not affiliated with Anki or the original authors.
  * Original desktop add-on: Auto Sync (add-on id 501542723).
  *
- * Mirrors the original desktop add-on:
- *   - Options: Sync after (minutes, default 1), When the program is idle, sync every (minutes, default 10),
- *     Strictly avoid interruptions (recommended) (default on), Show log ..., Close;
- *   - Behaviour: 0.2-minute countdown check -> sync timer (0.9 / 9.9 minutes, original half-countdown offset) ->
- *     connectivity check (navigator.onLine replaces the original raw TCP probe) -> prefer window.__ankiUi.syncNow()
- *     (works even when the main window is covered by a screen-layer); fall back to clicking the toolbar sync button
- *     only when the host lacks that hook; Pause conditions: Sync in progress, dialogs/child windows open, main window
- *     has focus, main window not on deckBrowser/overview (e.g. reviewing); keyboard/mouse activity stops the timer;
- *   - Log: original-style lines (Loaded config / Waiting / Started sync timer / Can't start sync timer /
- *     User activity / Syncing / Sync initiated / Sync completed ...) in an independent draggable non-modal
- *     "Auto Sync Log" window (keeps the latest 100000 lines; the original keeps them in memory unbounded);
- *   - Background: Web Worker wake timer + immediate catch-up on visibilitychange/focus/online;
- *   - Entry points: top-right status badge + injected Tools menu item "Auto Sync Options ...";
- *   - Settings are stored in localStorage: ankiweb-ng.plugin.auto-sync (mirrored by the host for media sync).
+ * Mirrors the original add-on's options and scheduling: Sync after / idle interval,
+ * Strictly avoid interruptions, Show log ..., Close and Tools menu entries.
+ * Settings render inside the host-owned settings dialog (registerSettingsPanel); no main-window UI is added.
+ * Sync is triggered via window.__ankiUi.syncNow() when available (falling back to the
+ * toolbar sync button); settings live in localStorage key ankiweb-ng.plugin.auto-sync.
  */
 
 export const manifest = {
     name: "Auto Sync",
-    version: "3.0.0",
+    version: "3.1.0",
     author: "Unofficial web port by the Anki Web NG project",
     description:
-        "Unofficial web port of the desktop add-on Auto Sync (501542723). Not affiliated with Anki or the original authors. Auto-syncs the collection on the original add-on's schedule: waits Sync after minutes after the last interaction, syncs every idle interval in the background, and Strictly avoid interruptions avoids syncing while reviewing, with windows open, or while the main window has focus. Triggers sync through the host window.__ankiUi.syncNow() hook (falls back to clicking the toolbar sync button) and provides Auto Sync Options, a draggable non-modal Auto Sync Log window, a Tools menu entry, and a status badge.",
+        "Unofficial web port of the desktop add-on Auto Sync (501542723). Not affiliated with Anki or the original authors. Auto-syncs after Sync after minutes or on the idle interval and avoids interrupting reviews, open windows, or a focused main window.",
 };
 
 export default function setup(ankiApi) {
@@ -41,7 +32,6 @@ export default function setup(ankiApi) {
     const MAX_LOG_LINES = 100000;
     const CONFIG_VERSION = 1;
     const NL = String.fromCharCode(10);
-    const FOCUSABLE_SELECTOR = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
     const SCREEN_NAMES = { add: "AddCards", browse: "Browser", stats: "Stats", deckOptions: "DeckOptions" };
     const DEFAULTS = {
         syncTimeout: 1,
@@ -73,32 +63,21 @@ export default function setup(ankiApi) {
     let settingsOpen = false;
     let logOpen = false;
     let lastUserActivityAt = Date.now();
-    let lastBadgeSignature = "";
     let lastStatusSignature = "";
-    let lastFocusedBeforeDialog = null;
     let loginCache = { value: "unknown", at: 0 };
     let tickTimer = 0;
     let timerWorker = null;
     let timerWorkerUrl = null;
     let renderedLogCount = 0;
-    let logPosition = null;
-    let logDrag = null;
     let logEl = null;
-    let root = null;
-    let badge = null;
-    let badgeMeta = null;
-    let badgeSub = null;
-    let dialogLayer = null;
-    let dialogPanel = null;
-    let logLayer = null;
-    let logPanel = null;
     let formEls = null;
     let suffixEls = null;
     let statusEls = null;
+    let activeSettingsCleanup = null;
+    let openLogRequested = false;
     let offHandlers = [];
     let listeners = [];
     let removeStyle = null;
-    let menuObserver = null;
     const logLines = [];
     const throttleMap = new Map();
 
@@ -123,12 +102,27 @@ export default function setup(ankiApi) {
             const parsed = JSON.parse(raw);
             if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return base;
             const bool = (v, d) => (typeof v === "boolean" ? v : d);
-            const syncRaw = typeof parsed.syncTimeout === "number" ? parsed.syncTimeout : parsed.syncIntervalMin;
-            const idleRaw = typeof parsed.idleSyncTimeout === "number" ? parsed.idleSyncTimeout : parsed.idleIntervalMin;
+            const firstNum = (values) => {
+                for (let i = 0; i < values.length; i++) {
+                    const v = values[i];
+                    if (typeof v === "number" && Number.isFinite(v)) return v;
+                    if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
+                }
+                return undefined;
+            };
+            const firstBool = (values, d) => {
+                for (let i = 0; i < values.length; i++) {
+                    if (typeof values[i] === "boolean") return values[i];
+                }
+                return d;
+            };
+            const syncRaw = firstNum([parsed.syncTimeout, parsed.syncIntervalMin, parsed["sync timeout"]]);
+            const idleRaw = firstNum([parsed.idleSyncTimeout, parsed.idleIntervalMin, parsed["idle sync timeout"]]);
+            const strictRaw = firstBool([parsed.strictlyAvoidInterruptions, parsed["strictly avoid interruptions"]], base.strictlyAvoidInterruptions);
             return {
                 syncTimeout: clampInt(syncRaw, base.syncTimeout, 1, 99),
                 idleSyncTimeout: clampInt(idleRaw, base.idleSyncTimeout, 1, 99),
-                strictlyAvoidInterruptions: bool(parsed.strictlyAvoidInterruptions, base.strictlyAvoidInterruptions),
+                strictlyAvoidInterruptions: strictRaw,
                 configVersion: CONFIG_VERSION,
                 enabled: bool(parsed.enabled, base.enabled),
                 idleThresholdSec: clampInt(parsed.idleThresholdSec, base.idleThresholdSec, 0, 3600),
@@ -313,9 +307,9 @@ export default function setup(ankiApi) {
     }
 
     function describeTriggerMethod() {
-        if (getSyncNowHook()) return "window.__ankiUi.syncNow() (host sync entry; works even when the main window is covered)";
-        if (getToolbar()) return "Fallback: clicking the toolbar [data-testid=\"toolbar-sync\"] (host does not provide syncNow)";
-        return "Unavailable (no window.__ankiUi.syncNow and no toolbar sync button)";
+        if (getSyncNowHook()) return "window.__ankiUi.syncNow()";
+        if (getToolbar()) return "Toolbar sync button (fallback)";
+        return "Unavailable";
     }
 
     function hasSyncTrigger() {
@@ -377,16 +371,14 @@ export default function setup(ankiApi) {
         const windows = doc.querySelectorAll(".ui-window");
         for (let i = 0; i < windows.length; i++) {
             const win = windows[i];
-            if (root && root.contains(win)) continue;
-            if (typeof win.closest === "function" && win.closest('[data-awp="' + SLUG + '"]')) continue;
+            if (typeof win.closest === "function" && win.closest('[data-testid="dialog-plugin-settings"]')) continue;
             if (win.closest(".screen-layer")) continue;
             add(win.getAttribute("data-testid") || win.getAttribute("aria-label") || "");
         }
         const layers = doc.querySelectorAll(".ui-dialog-layer");
         for (let i = 0; i < layers.length; i++) {
             const layer = layers[i];
-            if (root && root.contains(layer)) continue;
-            if (typeof layer.closest === "function" && layer.closest('[data-awp="' + SLUG + '"]')) continue;
+            if (layer.querySelector('[data-testid="dialog-plugin-settings"]')) continue;
             if (!layer.querySelector(".ui-window")) add("");
         }
         return { count: count, names: names };
@@ -665,7 +657,7 @@ export default function setup(ankiApi) {
         refreshUI();
     }
 
-    /* ---------- Status description and badge ---------- */
+    /* ---------- Status description ---------- */
 
     function resultLabel(result) {
         if (!result) return "";
@@ -677,140 +669,56 @@ export default function setup(ankiApi) {
         return "";
     }
 
-    function shortReasonFrom(reason, mwState) {
-        if (reason.indexOf("Sync in progress") === 0) return "Syncing";
-        if (reason.indexOf("Login required") === 0) return "Login required";
-        if (reason.indexOf("Windows are open") === 0) return "Dialog/window open";
-        if (reason.indexOf("Main Window has focus") === 0) return "Main window focused";
-        if (reason.indexOf("Main Window is not on deck browser") === 0) return mwState === "review" ? "Reviewing" : "Not decks/overview";
-        if (reason.indexOf("Sync trigger is not available") === 0) return "Trigger unavailable";
-        if (reason.indexOf("Idle threshold") === 0) return "Idle threshold";
-        return "Paused";
-    }
-
-    function reasonKeyFrom(reason) {
-        if (reason.indexOf("Sync in progress") === 0) return "syncing";
-        if (reason.indexOf("Login required") === 0) return "login";
-        if (reason.indexOf("Windows are open") === 0) return "dialog";
-        if (reason.indexOf("Main Window has focus") === 0) return "focus";
-        if (reason.indexOf("Main Window is not on deck browser") === 0) return "screen";
-        if (reason.indexOf("Sync trigger is not available") === 0) return "trigger";
-        if (reason.indexOf("Idle threshold") === 0) return "idle";
-        return "paused";
-    }
-
     function computeStatus(now) {
         const reasons = getSkipReasons(now);
         const hostSyncing = syncInProgress || hostSyncingUi();
-        const mwState = getMainWindowState();
         const timeoutMs = activitySinceSync ? syncTimeoutMs() : idleTimeoutMs();
-        let state;
-        let badgeMeta;
         let stateLine;
         let nextLine;
-        let nextAt = null;
         if (!config.enabled) {
-            state = "disabled";
-            badgeMeta = "Disabled";
-            stateLine = "Disabled (advanced option: Enable automatic sync)";
+            stateLine = "Disabled";
             nextLine = "—";
         } else if (hostSyncing || phase === "syncing") {
-            state = "syncing";
-            badgeMeta = "Syncing...";
-            stateLine = "Sync in progress";
-            nextLine = "Continues with the idle interval after sync";
+            stateLine = "Syncing...";
+            nextLine = "Idle interval after sync";
         } else if (loginRequired || phase === "hold") {
-            state = "login";
-            badgeMeta = "Login required";
-            stateLine = "Paused: sync account login required";
-            nextLine = "Resumes after login (detected when the sync account appears)";
+            stateLine = "Login required";
+            nextLine = "Resumes after login";
         } else if (phase === "waiting") {
-            state = "active";
-            nextAt = timerEndsAt;
-            badgeMeta = "Next " + formatCountdown(timerEndsAt - now);
-            stateLine = "Auto sync timer running (" + (activitySinceSync ? "Sync after" : "idle interval") + ", waiting " + formatTimeoutMinutes(timerTimeoutMs) + " minutes)";
-            nextLine = formatClock(timerEndsAt) + " (in " + formatCountdown(timerEndsAt - now) + ")";
+            stateLine = "Timer running (" + (activitySinceSync ? "Sync after" : "idle interval") + ", " + formatTimeoutMinutes(timerTimeoutMs) + " min)";
+            nextLine = formatClock(timerEndsAt) + " (" + formatCountdown(timerEndsAt - now) + ")";
         } else if (phase === "countdown") {
             if (reasons.length > 0) {
-                state = "paused";
-                badgeMeta = shortReasonFrom(reasons[0], mwState) + " · check " + formatCountdown(countdownEndsAt - now);
                 stateLine = "Paused: " + reasons.join("; ");
-                nextLine = "Retry check every 0.2 minutes (" + formatClock(countdownEndsAt) + ")";
+                nextLine = "Retry every 0.2 min (" + formatClock(countdownEndsAt) + ")";
             } else {
-                state = "active";
-                nextAt = countdownEndsAt + timeoutMs;
-                badgeMeta = "Next " + formatCountdown(nextAt - now);
-                stateLine = "Preparing to start timer (" + (activitySinceSync ? "Sync after" : "idle interval") + ")";
-                nextLine = formatClock(nextAt) + " (in " + formatCountdown(nextAt - now) + ")";
+                const nextAt = countdownEndsAt + timeoutMs;
+                stateLine = "Preparing (" + (activitySinceSync ? "Sync after" : "idle interval") + ")";
+                nextLine = formatClock(nextAt) + " (" + formatCountdown(nextAt - now) + ")";
             }
         } else {
-            state = "active";
-            badgeMeta = "Next —";
-            stateLine = "Unknown state";
+            stateLine = "Unknown";
             nextLine = "—";
-        }
-        if (config.enabled && state === "active" && lastResult && lastResult.type === "error" && now - lastResult.at < 600000) {
-            state = "error";
         }
         const lastLine = lastResult
             ? formatClock(lastResult.at) + " " + resultLabel(lastResult) +
-              (lastResult.status && lastResult.status !== lastResult.type && lastResult.type !== "login" ? "（" + lastResult.status + "）" : "") +
+              (lastResult.status && lastResult.status !== lastResult.type && lastResult.type !== "login" ? " (" + lastResult.status + ")" : "") +
               (lastResult.error ? " — " + truncate(lastResult.error, 80) : "")
             : "Never synced";
         let reasonLine;
-        if (state === "paused" || state === "login") reasonLine = reasons.join("；");
-        else if (state === "syncing" || hostSyncing || phase === "syncing") reasonLine = reasons.length > 0 ? reasons.join("；") : "Sync in progress";
-        else if (phase === "waiting") reasonLine = reasons.length > 0 ? "Timer running (original logic: not re-checked after timer start): " + reasons.join("; ") : "None";
+        if (phase === "waiting") reasonLine = reasons.length > 0 ? "Timer running (not re-checked): " + reasons.join("; ") : "None";
         else reasonLine = reasons.length > 0 ? reasons.join("; ") : "None";
         const online = hasInternetConnection();
-        const networkLine = online
-            ? "Online/unknown (navigator.onLine = true or unavailable; raw TCP probe not possible, host sync result is authoritative)"
-            : "Offline (navigator.onLine = false; browser substitute for the original TCP probe)";
+        const networkLine = online ? "Online/unknown (navigator.onLine)" : "Offline (navigator.onLine = false)";
         const triggerLine = describeTriggerMethod();
-        const subText = lastResult
-            ? "Last " + formatClock(lastResult.at) + " " + resultLabel(lastResult) + " · " + DISCLAIMER
-            : "Never synced · " + DISCLAIMER;
-        const reasonKey = reasons.length > 0 ? reasonKeyFrom(reasons[0]) : state === "login" ? "login" : "";
         return {
-            state: state,
-            reasonKey: reasonKey,
-            badgeMeta: badgeMeta,
-            badgeSub: subText,
             stateLine: stateLine,
             nextLine: nextLine,
             lastLine: lastLine,
             reasonLine: reasonLine,
             networkLine: networkLine,
             triggerLine: triggerLine,
-            nextAt: nextAt,
-            countdown: nextAt ? formatCountdown(nextAt - now) : "",
-            title: [
-                "Auto Sync — unofficial web port",
-                "Unofficial web port. Not affiliated with Anki or the original authors.",
-                "Status: " + stateLine,
-                "Next sync: " + nextLine,
-                "Last sync: " + lastLine,
-                "Skip reasons: " + reasonLine,
-                "Settings: Sync after " + config.syncTimeout + " min / idle every " + config.idleSyncTimeout + " min / Strictly avoid interruptions " + onOff(config.strictlyAvoidInterruptions),
-                "Network: " + networkLine,
-                "Trigger: " + triggerLine,
-                "Click to open Auto Sync Options",
-            ].join(NL),
         };
-    }
-
-    function renderBadge(info) {
-        if (!badge) return;
-        const signature = JSON.stringify([info.state, info.reasonKey, info.badgeMeta, info.badgeSub, info.title, phase]);
-        if (signature === lastBadgeSignature) return;
-        lastBadgeSignature = signature;
-        badge.setAttribute("data-state", info.state);
-        badge.setAttribute("data-reason", info.reasonKey);
-        badge.setAttribute("data-phase", phase);
-        badgeMeta.textContent = info.badgeMeta;
-        badgeSub.textContent = info.badgeSub;
-        badge.title = info.title;
-        badge.setAttribute("aria-label", "Auto sync status: " + info.badgeMeta + ". Click to open settings. Unofficial web port, not affiliated with Anki.");
     }
 
     function renderStatusPanel(info) {
@@ -827,57 +735,44 @@ export default function setup(ankiApi) {
     }
 
     function refreshUI() {
-        if (disposed) return;
-        const info = computeStatus(Date.now());
-        renderBadge(info);
-        renderStatusPanel(info);
+        if (disposed || !settingsOpen) return;
+        renderStatusPanel(computeStatus(Date.now()));
     }
 
-    /* ---------- Settings dialog (Auto Sync Options) ---------- */
+    /* ---------- Host settings panel (inner content only) ---------- */
 
-    function buildDialog() {
-        if (dialogLayer) return;
-        dialogLayer = doc.createElement("div");
-        dialogLayer.className = "ui-dialog-layer awp-auto-sync-layer";
-        dialogLayer.setAttribute("data-awp", SLUG);
-        dialogLayer.setAttribute("data-testid", "awp-auto-sync-layer");
-        dialogLayer.innerHTML =
-            '<div class="ui-overlay awp-auto-sync-overlay" data-awp-backdrop="1"></div>' +
-            '<div class="ui-window ui-dialog awp-auto-sync-panel" data-testid="awp-auto-sync-dialog" role="dialog" aria-modal="true" aria-labelledby="awp-auto-sync-title" tabindex="-1">' +
-                '<div class="ui-window__body awp-auto-sync-body">' +
-                    '<div class="awp-auto-sync-head">' +
-                        '<h2 class="awp-auto-sync-title" id="awp-auto-sync-title">Auto Sync Options</h2>' +
-                        '<span class="awp-auto-sync-tag">Unofficial</span>' +
-                        '<button type="button" class="awp-auto-sync-close" data-awp-action="close" aria-label="Close settings" title="Close">×</button>' +
+    function renderSettingsPanel(container, ctx) {
+        if (disposed || !container) return function () {};
+        settingsOpen = true;
+        lastStatusSignature = "";
+        logOpen = false;
+        logEl = null;
+        renderedLogCount = 0;
+        const wrap = doc.createElement("div");
+        wrap.className = "awp-auto-sync-settings";
+        wrap.setAttribute("data-awp", SLUG);
+        wrap.setAttribute("data-testid", "awp-auto-sync-dialog");
+        wrap.innerHTML =
+            '<form class="awp-auto-sync-form" autocomplete="off" novalidate>' +
+                '<div class="awp-auto-sync-row">' +
+                    '<label for="awp-auto-sync-sync-timeout" title="How many minutes after you have last interacted with Anki the program will wait to start the sync">Sync after</label>' +
+                    '<span class="awp-auto-sync-control"><input id="awp-auto-sync-sync-timeout" type="number" data-awp-field="syncTimeout" min="1" max="99" step="1" inputmode="numeric" title="How many minutes after you have last interacted with Anki the program will wait to start the sync" /><span class="awp-auto-sync-suffix" data-awp-suffix="syncTimeout">minutes</span></span>' +
+                '</div>' +
+                '<div class="awp-auto-sync-row">' +
+                    '<label for="awp-auto-sync-idle-timeout" title="While you are not using Anki, the program will keep syncing in the background">When the program is idle, sync every</label>' +
+                    '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-timeout" type="number" data-awp-field="idleSyncTimeout" min="1" max="99" step="1" inputmode="numeric" title="While you are not using Anki, the program will keep syncing in the background" /><span class="awp-auto-sync-suffix" data-awp-suffix="idleSyncTimeout">minutes</span></span>' +
+                '</div>' +
+                '<label class="awp-auto-sync-check awp-auto-sync-strict" title="Will not auto sync if cards are being reviewed, the card browser or similar windows are open, or the main window has focus"><input type="checkbox" data-awp-field="strictlyAvoidInterruptions" /><span>Strictly avoid interruptions (recommended)</span></label>' +
+            '</form>' +
+            '<details class="awp-auto-sync-more">' +
+                '<summary>More</summary>' +
+                '<div class="awp-auto-sync-more-body">' +
+                    '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="enabled" /><span>Enable auto sync</span></label>' +
+                    '<div class="awp-auto-sync-row">' +
+                        '<label for="awp-auto-sync-idle-threshold">Idle threshold (s)</label>' +
+                        '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-threshold" type="number" data-awp-field="idleThresholdSec" min="0" max="3600" step="5" inputmode="numeric" /><span class="awp-auto-sync-suffix">sec</span></span>' +
                     '</div>' +
-                    '<p class="awp-auto-sync-lead">Unofficial web port of the desktop add-on Auto Sync (501542723). Follows the original logic: waits Sync after minutes after interaction, syncs in the background at the idle interval, and Strictly avoid interruptions avoids syncing while reviewing, with windows open, or while the main window has focus.</p>' +
-                    '<form class="awp-auto-sync-form" autocomplete="off" novalidate>' +
-                        '<div class="awp-auto-sync-option">' +
-                            '<label for="awp-auto-sync-sync-timeout" title="How many minutes after you have last interacted with Anki the program will wait to start the sync">Sync after</label>' +
-                            '<span class="awp-auto-sync-control"><input id="awp-auto-sync-sync-timeout" type="number" data-awp-field="syncTimeout" min="1" max="99" step="1" inputmode="numeric" title="How many minutes after you have last interacted with Anki the program will wait to start the sync" /><span class="awp-auto-sync-suffix" data-awp-suffix="syncTimeout">minutes</span></span>' +
-                        '</div>' +
-                        '<p class="awp-auto-sync-help">How many minutes after you have last interacted with Anki the program will wait to start the sync (default: 1 minute).</p>' +
-                        '<div class="awp-auto-sync-option">' +
-                            '<label for="awp-auto-sync-idle-timeout" title="While you are not using Anki, the program will keep syncing in the background">When the program is idle, sync every</label>' +
-                            '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-timeout" type="number" data-awp-field="idleSyncTimeout" min="1" max="99" step="1" inputmode="numeric" title="While you are not using Anki, the program will keep syncing in the background" /><span class="awp-auto-sync-suffix" data-awp-suffix="idleSyncTimeout">minutes</span></span>' +
-                        '</div>' +
-                        '<p class="awp-auto-sync-help">While you are not using Anki, the program will keep syncing in the background (default: every 10 minutes).</p>' +
-                        '<label class="awp-auto-sync-check awp-auto-sync-strict" title="Will not auto sync if cards are being reviewed, the card browser or similar windows are open, or the main window has focus"><input type="checkbox" data-awp-field="strictlyAvoidInterruptions" /><span>Strictly avoid interruptions (recommended)</span></label>' +
-                        '<p class="awp-auto-sync-help">Will not auto sync if cards are being reviewed, the card browser or similar windows are open, or the main window has focus (is not minimized or in the background).</p>' +
-                    '</form>' +
-                    '<details class="awp-auto-sync-advanced">' +
-                        '<summary>Advanced options (web-port extras; defaults keep original behaviour)</summary>' +
-                        '<div class="awp-auto-sync-advanced-body">' +
-                            '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="enabled" /><span>Enable automatic sync</span></label>' +
-                            '<div class="awp-auto-sync-option">' +
-                                '<label for="awp-auto-sync-idle-threshold">Idle threshold (seconds)</label>' +
-                                '<span class="awp-auto-sync-control"><input id="awp-auto-sync-idle-threshold" type="number" data-awp-field="idleThresholdSec" min="0" max="3600" step="5" inputmode="numeric" /><span class="awp-auto-sync-suffix">sec</span></span>' +
-                            '</div>' +
-                            '<p class="awp-auto-sync-help">0 = off (matches the original). When greater than 0, auto sync will not start its timer if keyboard/mouse activity happened within the last N seconds.</p>' +
-                            '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="notifyOnFailure" /><span>Notify once on sync failure (web-port extra; resets after a successful sync)</span></label>' +
-                            '<div><button type="button" class="awp-auto-sync-link" data-awp-action="reset">Reset defaults</button></div>' +
-                        '</div>' +
-                    '</details>' +
+                    '<label class="awp-auto-sync-check"><input type="checkbox" data-awp-field="notifyOnFailure" /><span>Notify on failure</span></label>' +
                     '<div class="awp-auto-sync-status" data-role="status">' +
                         '<div class="awp-auto-sync-status-line"><span>Current state</span><span data-role="status-state">—</span></div>' +
                         '<div class="awp-auto-sync-status-line"><span>Next sync</span><span data-role="status-next">—</span></div>' +
@@ -886,164 +781,115 @@ export default function setup(ankiApi) {
                         '<div class="awp-auto-sync-status-line"><span>Network</span><span data-role="status-network">—</span></div>' +
                         '<div class="awp-auto-sync-status-line"><span>Trigger</span><span data-role="status-trigger">—</span></div>' +
                     '</div>' +
-                    '<div class="awp-auto-sync-limits">' +
-                        '<strong>Notes / limitations:</strong>' +
-                        '<ul>' +
-                            '<li>The only feature that cannot be reproduced is the original raw TCP connectivity probe (8.8.8.8:53): browsers cannot open raw TCP connections, so this uses navigator.onLine and falls back to the host sync result.</li>' +
-                            '<li>Sync is triggered through the host window.__ankiUi.syncNow() hook when available (works even with child windows open or while the main window is covered by a screen-layer); it falls back to clicking the toolbar [data-testid="toolbar-sync"] only when the host lacks that hook, and skips with 0.2-minute retries when neither is available.</li>' +
-                            '<li>Show log ... opens an original-style independent "Auto Sync Log" window: drag the title bar to move it; it is non-modal (the log window itself has no backdrop and does not block the main window; the Auto Sync Options dialog underneath stays modal like the original), read-only, no line wrap, auto-scrolls to the bottom, keeps up to the latest 100000 lines in memory (the original is unbounded), and is never written to localStorage or media sync.</li>' +
-                            '<li>Background-tab timers may be throttled by the browser: this port adds a Web Worker wake timer and immediate catch-up on visibilitychange/focus/online (still following the original strict/idle/activity state machine); if the browser freezes the page entirely, sync may be delayed.</li>' +
-                            '<li>Main-window focus maps to page visible, document.hasFocus(), and focus not inside a dialog/window; main-window screens map data-view=decks -> deckBrowser, overview, review; when not logged in syncNow only opens the login overlay, which puts auto sync into a Login required hold until login/sync succeeds (web anti-spam adaptation).</li>' +
-                            '<li>The original Tools menu item "Auto Sync Options ..." is injected when the Tools menu opens (data-testid="menu-auto-sync-options"); if the host menu structure changes, use the top-right badge entry.</li>' +
-                        '</ul>' +
+                    '<div class="awp-auto-sync-row-actions">' +
+                        '<button type="button" class="awp-auto-sync-link" data-awp-action="sync-now">Sync now</button>' +
+                        '<button type="button" class="awp-auto-sync-link" data-awp-action="reset">Reset defaults</button>' +
                     '</div>' +
                 '</div>' +
-                '<div class="ui-window__footer awp-auto-sync-footer">' +
-                    '<div class="awp-auto-sync-note"><span>' + DISCLAIMER + '</span><span class="awp-auto-sync-note-sub">Unofficial web port of the desktop add-on Auto Sync</span></div>' +
-                    '<div class="awp-auto-sync-actions">' +
-                        '<button type="button" class="awp-auto-sync-btn" data-awp-action="sync-now">Sync now</button>' +
-                        '<button type="button" class="awp-auto-sync-btn" data-awp-action="show-log">Show log ...</button>' +
-                        '<button type="button" class="awp-auto-sync-btn awp-auto-sync-btn--primary" data-awp-action="close">Close</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-        dialogPanel = dialogLayer.querySelector(".awp-auto-sync-panel");
+            '</details>' +
+            '<p class="awp-auto-sync-help">Browser note: raw TCP probe unavailable; uses navigator.onLine and host sync results.</p>' +
+            '<div class="awp-auto-sync-actions">' +
+                '<button type="button" class="awp-auto-sync-btn" data-awp-action="show-log">Show log ...</button>' +
+            '</div>' +
+            '<pre class="awp-auto-sync-log" data-testid="awp-auto-sync-log-dialog" data-role="log" tabindex="0" aria-label="Auto Sync Log" hidden></pre>' +
+            '<div class="awp-auto-sync-note">' + DISCLAIMER + '</div>';
+        container.appendChild(wrap);
         formEls = {
-            syncTimeout: dialogLayer.querySelector('[data-awp-field="syncTimeout"]'),
-            idleSyncTimeout: dialogLayer.querySelector('[data-awp-field="idleSyncTimeout"]'),
-            strictlyAvoidInterruptions: dialogLayer.querySelector('[data-awp-field="strictlyAvoidInterruptions"]'),
-            enabled: dialogLayer.querySelector('[data-awp-field="enabled"]'),
-            idleThresholdSec: dialogLayer.querySelector('[data-awp-field="idleThresholdSec"]'),
-            notifyOnFailure: dialogLayer.querySelector('[data-awp-field="notifyOnFailure"]'),
+            syncTimeout: wrap.querySelector('[data-awp-field="syncTimeout"]'),
+            idleSyncTimeout: wrap.querySelector('[data-awp-field="idleSyncTimeout"]'),
+            strictlyAvoidInterruptions: wrap.querySelector('[data-awp-field="strictlyAvoidInterruptions"]'),
+            enabled: wrap.querySelector('[data-awp-field="enabled"]'),
+            idleThresholdSec: wrap.querySelector('[data-awp-field="idleThresholdSec"]'),
+            notifyOnFailure: wrap.querySelector('[data-awp-field="notifyOnFailure"]'),
         };
         suffixEls = {
-            syncTimeout: dialogLayer.querySelector('[data-awp-suffix="syncTimeout"]'),
-            idleSyncTimeout: dialogLayer.querySelector('[data-awp-suffix="idleSyncTimeout"]'),
+            syncTimeout: wrap.querySelector('[data-awp-suffix="syncTimeout"]'),
+            idleSyncTimeout: wrap.querySelector('[data-awp-suffix="idleSyncTimeout"]'),
         };
         statusEls = {
-            state: dialogLayer.querySelector('[data-role="status-state"]'),
-            next: dialogLayer.querySelector('[data-role="status-next"]'),
-            last: dialogLayer.querySelector('[data-role="status-last"]'),
-            reason: dialogLayer.querySelector('[data-role="status-reason"]'),
-            network: dialogLayer.querySelector('[data-role="status-network"]'),
-            trigger: dialogLayer.querySelector('[data-role="status-trigger"]'),
+            state: wrap.querySelector('[data-role="status-state"]'),
+            next: wrap.querySelector('[data-role="status-next"]'),
+            last: wrap.querySelector('[data-role="status-last"]'),
+            reason: wrap.querySelector('[data-role="status-reason"]'),
+            network: wrap.querySelector('[data-role="status-network"]'),
+            trigger: wrap.querySelector('[data-role="status-trigger"]'),
         };
-        dialogLayer.addEventListener("click", onDialogClick);
-        const form = dialogLayer.querySelector(".awp-auto-sync-form");
-        if (form) {
-            form.addEventListener("change", onFormChange);
-            form.addEventListener("input", updateSuffixes);
-            form.addEventListener("submit", function (ev) { ev.preventDefault(); });
-        }
-    }
+        const form = wrap.querySelector(".awp-auto-sync-form");
+        const logPanel = wrap.querySelector('[data-role="log"]');
+        const showLogBtn = wrap.querySelector('[data-awp-action="show-log"]');
+        let cleaned = false;
 
-    function buildLogDialog() {
-        if (logLayer) return;
-        logLayer = doc.createElement("div");
-        logLayer.className = "awp-auto-sync-log-window";
-        logLayer.setAttribute("data-awp", SLUG);
-        logLayer.setAttribute("data-testid", "awp-auto-sync-log-layer");
-        logLayer.innerHTML =
-            '<div class="ui-window awp-auto-sync-log-panel" data-testid="awp-auto-sync-log-dialog" role="dialog" aria-labelledby="awp-auto-sync-log-title" tabindex="-1">' +
-                '<div class="awp-auto-sync-log-caption" data-role="log-caption" title="Drag the title bar to move the Auto Sync Log window">' +
-                    '<h2 class="awp-auto-sync-title" id="awp-auto-sync-log-title">Auto Sync Log</h2>' +
-                    '<span class="awp-auto-sync-tag">Unofficial</span>' +
-                    '<span class="awp-auto-sync-log-hint">Draggable · non-modal window</span>' +
-                    '<button type="button" class="awp-auto-sync-close" data-awp-action="close-log" aria-label="Close log" title="Close">×</button>' +
-                '</div>' +
-                '<div class="ui-window__body awp-auto-sync-log-body">' +
-                    '<pre class="awp-auto-sync-log" data-role="log" tabindex="0" aria-label="Auto Sync Log"></pre>' +
-                    '<div class="awp-auto-sync-log-note">' + DISCLAIMER + ' · read-only log (keeps the latest 100000 lines)</div>' +
-                '</div>' +
-                '<div class="ui-window__footer awp-auto-sync-footer">' +
-                    '<div class="awp-auto-sync-note"><span>' + DISCLAIMER + '</span><span class="awp-auto-sync-note-sub">Closes together with Auto Sync Options</span></div>' +
-                    '<div class="awp-auto-sync-actions">' +
-                        '<button type="button" class="awp-auto-sync-btn awp-auto-sync-btn--primary" data-awp-action="close-log">Close</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-        logPanel = logLayer.querySelector(".awp-auto-sync-log-panel");
-        logEl = logLayer.querySelector('[data-role="log"]');
-        logLayer.addEventListener("click", onLogDialogClick);
-        const caption = logLayer.querySelector('[data-role="log-caption"]');
-        if (caption) caption.addEventListener("pointerdown", onLogDragStart);
-    }
-
-    function viewportSize() {
-        const vw = (typeof window !== "undefined" && window && window.innerWidth) || 1024;
-        const vh = (typeof window !== "undefined" && window && window.innerHeight) || 768;
-        return { vw: vw, vh: vh };
-    }
-
-    function measureLogWidth() {
-        try {
-            if (logLayer && typeof logLayer.getBoundingClientRect === "function") {
-                const rect = logLayer.getBoundingClientRect();
-                if (rect && rect.width) return rect.width;
+        function setLogVisible(visible) {
+            if (!logPanel) return;
+            logOpen = !!visible;
+            if (logOpen) {
+                logEl = logPanel;
+                logPanel.hidden = false;
+                renderLog();
+                if (showLogBtn) showLogBtn.textContent = "Hide log";
+            } else {
+                logPanel.hidden = true;
+                if (showLogBtn) showLogBtn.textContent = "Show log ...";
+                logOpen = false;
+                logEl = null;
             }
-        } catch (err) { /* ignore */ }
-        const vp = viewportSize();
-        return Math.min(760, Math.max(260, vp.vw - 24));
-    }
+        }
 
-    function applyLogPosition() {
-        if (!logLayer) return;
-        const vp = viewportSize();
-        const width = Math.min(760, Math.max(260, vp.vw - 24));
-        let left = logPosition ? logPosition.left : Math.round((vp.vw - width) / 2);
-        let top = logPosition ? logPosition.top : Math.round(Math.max(12, vp.vh * 0.12));
-        left = Math.min(Math.max(8, left), Math.max(8, vp.vw - width - 8));
-        top = Math.min(Math.max(4, top), Math.max(4, vp.vh - 48));
-        logPosition = { left: left, top: top };
-        logLayer.style.left = left + "px";
-        logLayer.style.top = top + "px";
-    }
+        function onClick(ev) {
+            const target = ev.target;
+            if (!(target instanceof Element)) return;
+            const actionEl = target.closest("[data-awp-action]");
+            if (!actionEl || !wrap.contains(actionEl)) return;
+            const action = actionEl.getAttribute("data-awp-action");
+            if (action === "show-log") setLogVisible(!logOpen);
+            else if (action === "sync-now") manualSync();
+            else if (action === "reset") resetToDefaults();
+        }
 
-    function onLogDragStart(ev) {
-        if (!logLayer || !logPosition) return;
-        if (ev.button !== undefined && ev.button !== 0) return;
-        const target = ev.target;
-        if (target instanceof Element && typeof target.closest === "function" && target.closest("button")) return;
-        logDrag = {
-            startX: typeof ev.clientX === "number" ? ev.clientX : 0,
-            startY: typeof ev.clientY === "number" ? ev.clientY : 0,
-            left: logPosition.left,
-            top: logPosition.top,
+        function onChange(ev) {
+            onFormChange(ev);
+        }
+
+        function onInput(ev) {
+            onFormInput(ev);
+        }
+
+        function onSubmit(ev) {
+            ev.preventDefault();
+        }
+
+        wrap.addEventListener("click", onClick);
+        if (form) {
+            form.addEventListener("change", onChange);
+            form.addEventListener("input", onInput);
+            form.addEventListener("submit", onSubmit);
+        }
+        writeForm();
+        refreshUI();
+        const cleanup = function () {
+            if (cleaned) return;
+            cleaned = true;
+            try { wrap.removeEventListener("click", onClick); } catch (err) { /* ignore */ }
+            if (form) {
+                try { form.removeEventListener("change", onChange); } catch (err) { /* ignore */ }
+                try { form.removeEventListener("input", onInput); } catch (err) { /* ignore */ }
+                try { form.removeEventListener("submit", onSubmit); } catch (err) { /* ignore */ }
+            }
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+            if (activeSettingsCleanup === cleanup) activeSettingsCleanup = null;
+            settingsOpen = false;
+            logOpen = false;
+            logEl = null;
+            formEls = null;
+            suffixEls = null;
+            statusEls = null;
         };
-        if (typeof ev.preventDefault === "function") ev.preventDefault();
-        try {
-            window.addEventListener("pointermove", onLogDragMove, { passive: false });
-            window.addEventListener("pointerup", onLogDragEnd, false);
-            window.addEventListener("pointercancel", onLogDragEnd, false);
-        } catch (err) { /* ignore */ }
-    }
-
-    function onLogDragMove(ev) {
-        if (!logDrag || !logLayer) return;
-        const vp = viewportSize();
-        const width = measureLogWidth();
-        let left = logDrag.left + ((typeof ev.clientX === "number" ? ev.clientX : 0) - logDrag.startX);
-        let top = logDrag.top + ((typeof ev.clientY === "number" ? ev.clientY : 0) - logDrag.startY);
-        left = Math.min(Math.max(8, left), Math.max(8, vp.vw - width - 8));
-        top = Math.min(Math.max(4, top), Math.max(4, vp.vh - 48));
-        logPosition = { left: left, top: top };
-        logLayer.style.left = left + "px";
-        logLayer.style.top = top + "px";
-        if (typeof ev.preventDefault === "function") ev.preventDefault();
-    }
-
-    function detachLogDrag() {
-        if (!logDrag) return;
-        logDrag = null;
-        try {
-            window.removeEventListener("pointermove", onLogDragMove, { passive: false });
-            window.removeEventListener("pointerup", onLogDragEnd, false);
-            window.removeEventListener("pointercancel", onLogDragEnd, false);
-        } catch (err) { /* ignore */ }
-    }
-
-    function onLogDragEnd() {
-        detachLogDrag();
+        activeSettingsCleanup = cleanup;
+        if (openLogRequested) {
+            openLogRequested = false;
+            setLogVisible(true);
+        }
+        return cleanup;
     }
 
     function updateSuffixes() {
@@ -1122,6 +968,25 @@ export default function setup(ankiApi) {
         refreshUI();
     }
 
+    function onFormInput(ev) {
+        updateSuffixes();
+        const target = ev.target;
+        if (!(target instanceof Element)) return;
+        if (!target.matches("[data-awp-field]")) return;
+        const field = target.getAttribute("data-awp-field");
+        if (field !== "syncTimeout" && field !== "idleSyncTimeout" && field !== "idleThresholdSec") return;
+        const raw = String(target.value).trim();
+        if (raw === "") return;
+        const value = Number(raw);
+        if (!Number.isInteger(value)) return;
+        if (field === "idleThresholdSec") {
+            if (value < 0 || value > 3600) return;
+        } else if (value < 1 || value > 99) {
+            return;
+        }
+        applyForm();
+    }
+
     function onFormChange(ev) {
         const target = ev.target;
         if (!(target instanceof Element)) return;
@@ -1129,103 +994,8 @@ export default function setup(ankiApi) {
         applyForm();
     }
 
-    function openLogDialog() {
-        if (disposed) return;
-        buildLogDialog();
-        if (logOpen) {
-            try { logPanel.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-            return;
-        }
-        logOpen = true;
-        applyLogPosition();
-        if (root && logLayer) root.appendChild(logLayer);
-        renderLog();
-        try { logPanel.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-        refreshUI();
-    }
-
-    function closeLogDialog() {
-        if (!logOpen) return;
-        detachLogDrag();
-        logOpen = false;
-        if (logLayer && logLayer.parentNode) logLayer.parentNode.removeChild(logLayer);
-        const showBtn = dialogLayer ? dialogLayer.querySelector('[data-awp-action="show-log"]') : null;
-        if (showBtn && showBtn.isConnected) {
-            try { showBtn.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-        } else if (dialogPanel) {
-            try { dialogPanel.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-        }
-        refreshUI();
-    }
-
-    function openSettings() {
-        if (disposed) return;
-        buildDialog();
-        if (settingsOpen) return;
-        lastFocusedBeforeDialog = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
-        settingsOpen = true;
-        lastStatusSignature = "";
-        writeForm();
-        // Mount on <body> so the dialog paints above host dialogs opened before it (e.g. the plugin settings opener).
-        if (dialogLayer) doc.body.appendChild(dialogLayer);
-        if (badge) badge.setAttribute("aria-expanded", "true");
-        doc.addEventListener("keydown", onDocumentKeydown, true);
-        try { dialogPanel.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-        refreshUI();
-    }
-
-    function closeSettings() {
-        if (!settingsOpen) return;
-        if (logOpen) closeLogDialog();
-        applyForm();
-        settingsOpen = false;
-        doc.removeEventListener("keydown", onDocumentKeydown, true);
-        if (dialogLayer && dialogLayer.parentNode) dialogLayer.parentNode.removeChild(dialogLayer);
-        if (badge) badge.setAttribute("aria-expanded", "false");
-        const target = lastFocusedBeforeDialog;
-        lastFocusedBeforeDialog = null;
-        if (target && target.isConnected && target !== doc.body) {
-            try { target.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-        } else if (badge) {
-            try { badge.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
-        }
-        refreshUI();
-    }
-
-    function onDocumentKeydown(ev) {
-        if (!settingsOpen) return;
-        if (ev.key === "Escape") {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-            if (logOpen) closeLogDialog();
-            else closeSettings();
-            return;
-        }
-        if (ev.key === "Tab") {
-            const panel = logOpen && logPanel ? logPanel : dialogPanel;
-            if (!panel) return;
-            const nodes = Array.prototype.slice.call(panel.querySelectorAll(FOCUSABLE_SELECTOR)).filter(function (el) {
-                return !el.disabled && el.getClientRects().length > 0;
-            });
-            if (nodes.length === 0) return;
-            const first = nodes[0];
-            const last = nodes[nodes.length - 1];
-            const active = doc.activeElement;
-            if (ev.shiftKey) {
-                if (active === first || !panel.contains(active)) {
-                    ev.preventDefault();
-                    try { last.focus(); } catch (err) { /* ignore */ }
-                }
-            } else if (active === last || !panel.contains(active)) {
-                ev.preventDefault();
-                try { first.focus(); } catch (err) { /* ignore */ }
-            }
-        }
-    }
 
     function manualSync() {
-        closeSettings();
         const now = Date.now();
         const hook = getSyncNowHook();
         const toolbar = getToolbar();
@@ -1263,102 +1033,23 @@ export default function setup(ankiApi) {
         refreshUI();
     }
 
-    function onDialogClick(ev) {
-        const target = ev.target;
-        if (!(target instanceof Element)) return;
-        if (target === dialogLayer || target.hasAttribute("data-awp-backdrop")) {
-            closeSettings();
-            return;
-        }
-        const actionEl = target.closest("[data-awp-action]");
-        if (!actionEl || (root && logLayer && root.contains(actionEl) && logLayer.contains(actionEl))) return;
-        const action = actionEl.getAttribute("data-awp-action");
-        if (action === "close") closeSettings();
-        else if (action === "show-log") openLogDialog();
-        else if (action === "sync-now") manualSync();
-        else if (action === "reset") resetToDefaults();
-    }
+    /* ---------- Tools menu (host-grouped under Auto Sync) ---------- */
 
-    function onLogDialogClick(ev) {
-        const target = ev.target;
-        if (!(target instanceof Element)) return;
-        const actionEl = target.closest("[data-awp-action]");
-        if (!actionEl) return;
-        if (actionEl.getAttribute("data-awp-action") === "close-log") closeLogDialog();
-    }
-
-    function onBadgeClick() {
-        if (settingsOpen) return;
-        openSettings();
-    }
-
-    /* ---------- Tools menu entry: inject "Auto Sync Options ..." ---------- */
-
-    function removeInjectedMenuItems() {
-        const rows = doc.querySelectorAll(".awp-auto-sync-menu-row");
-        for (let i = 0; i < rows.length; i++) {
-            if (rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
-        }
-    }
-
-    function onToolsMenuAction(ev) {
-        if (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-        }
-        const toolsBtn = doc.querySelector('[data-testid="menubar-tools"]');
-        if (toolsBtn instanceof HTMLElement) {
-            try { toolsBtn.click(); } catch (err) { /* ignore */ }
-        }
-        openSettings();
-    }
-
-    function ensureToolsMenuItem() {
-        if (disposed) return;
-        const menu = doc.querySelector('[data-testid="menubar-tools-menu"]');
-        if (!menu) return;
-        if (menu.querySelector(".awp-auto-sync-menu-item")) return;
-        const row = doc.createElement("div");
-        row.className = "ui-menu__row awp-auto-sync-menu-row";
-        const btn = doc.createElement("button");
-        btn.type = "button";
-        btn.className = "ui-menu__item awp-auto-sync-menu-item";
-        btn.setAttribute("role", "menuitem");
-        btn.setAttribute("tabindex", "-1");
-        btn.setAttribute("data-testid", "menu-auto-sync-options");
-        btn.setAttribute("title", "Auto Sync Options ... (unofficial web port)");
-        const label = doc.createElement("span");
-        label.className = "ui-menu__label";
-        label.textContent = "Auto Sync Options ...";
-        btn.appendChild(label);
-        btn.addEventListener("click", onToolsMenuAction);
-        row.appendChild(btn);
-        menu.appendChild(row);
-    }
-
-    function onDocumentClickCapture(ev) {
-        const target = ev.target;
-        if (!(target instanceof Element)) return;
-        if (target.closest('[data-testid="menubar-tools"]')) {
-            setTimeout(ensureToolsMenuItem, 0);
-            setTimeout(ensureToolsMenuItem, 60);
-        }
-    }
-
-    function installMenuIntegration() {
-        doc.addEventListener("click", onDocumentClickCapture, true);
+    function openHostSettings() {
         try {
-            if (typeof MutationObserver === "function") {
-                menuObserver = new MutationObserver(function () {
-                    if (disposed) return;
-                    if (doc.querySelector('[data-testid="menubar-tools-menu"]')) ensureToolsMenuItem();
-                });
-                menuObserver.observe(doc.body, { childList: true });
-            }
-        } catch (err) { menuObserver = null; }
+            if (typeof api.openSettings === "function") api.openSettings();
+        } catch (err) { /* ignore */ }
     }
 
-    /* ---------- Background wake-up: Worker timer + visibility/focus catch-up ---------- */
+    function registerToolsMenu() {
+        if (typeof api.registerToolsMenu !== "function") return;
+        try {
+            api.registerToolsMenu([
+                { id: "options", label: "Options...", testId: "menu-auto-sync-options", onSelect: function () { openLogRequested = false; openHostSettings(); } },
+                { id: "show-log", label: "Show log...", testId: "menu-auto-sync-log", onSelect: function () { openLogRequested = true; openHostSettings(); } },
+            ]);
+        } catch (err) { /* ignore */ }
+    }
 
     function startWorkerTimer() {
         try {
@@ -1464,33 +1155,6 @@ export default function setup(ankiApi) {
         addApiListener("sync:finished", onSyncFinished);
     }
 
-    function createDom() {
-        try {
-            const stale = doc.querySelectorAll('[data-awp="' + SLUG + '"]');
-            for (let i = 0; i < stale.length; i++) {
-                const node = stale[i];
-                if (node.parentNode) node.parentNode.removeChild(node);
-            }
-        } catch (err) { /* ignore */ }
-        root = doc.createElement("div");
-        root.className = "awp-auto-sync-root";
-        root.setAttribute("data-awp", SLUG);
-        root.innerHTML =
-            '<button type="button" class="awp-auto-sync-badge" data-testid="awp-auto-sync-badge" data-awp="auto-sync" aria-haspopup="dialog" aria-expanded="false">' +
-                '<span class="awp-auto-sync-badge__row">' +
-                    '<span class="awp-auto-sync-badge__dot" aria-hidden="true"></span>' +
-                    '<span class="awp-auto-sync-badge__label">Auto sync</span>' +
-                    '<span class="awp-auto-sync-badge__meta" data-role="meta"></span>' +
-                '</span>' +
-                '<span class="awp-auto-sync-badge__sub" data-role="sub"></span>' +
-            '</button>';
-        doc.body.appendChild(root);
-        badge = root.querySelector(".awp-auto-sync-badge");
-        badgeMeta = root.querySelector('[data-role="meta"]');
-        badgeSub = root.querySelector('[data-role="sub"]');
-        if (badge) badge.addEventListener("click", onBadgeClick);
-    }
-
     function dispose() {
         if (disposed) return;
         disposed = true;
@@ -1498,14 +1162,11 @@ export default function setup(ankiApi) {
             clearInterval(tickTimer);
             tickTimer = 0;
         }
-        detachLogDrag();
         stopWorkerTimer();
-        try { doc.removeEventListener("keydown", onDocumentKeydown, true); } catch (err) { /* ignore */ }
-        try { doc.removeEventListener("click", onDocumentClickCapture, true); } catch (err) { /* ignore */ }
-        if (menuObserver) {
-            try { menuObserver.disconnect(); } catch (err) { /* ignore */ }
-            menuObserver = null;
+        if (typeof activeSettingsCleanup === "function") {
+            try { activeSettingsCleanup(); } catch (err) { /* ignore */ }
         }
+        activeSettingsCleanup = null;
         for (let i = 0; i < listeners.length; i++) {
             const l = listeners[i];
             try { l.target.removeEventListener(l.type, l.handler, l.options); } catch (err) { /* ignore */ }
@@ -1515,110 +1176,61 @@ export default function setup(ankiApi) {
             try { offHandlers[i](); } catch (err) { /* ignore */ }
         }
         offHandlers = [];
-        removeInjectedMenuItems();
-        if (logLayer && logLayer.parentNode) logLayer.parentNode.removeChild(logLayer);
-        if (dialogLayer && dialogLayer.parentNode) dialogLayer.parentNode.removeChild(dialogLayer);
-        if (root && root.parentNode) root.parentNode.removeChild(root);
         if (typeof removeStyle === "function") {
             try { removeStyle(); } catch (err) { /* ignore */ }
         }
         settingsOpen = false;
         logOpen = false;
-        dialogLayer = null;
-        dialogPanel = null;
-        logLayer = null;
-        logPanel = null;
+        logEl = null;
         formEls = null;
         suffixEls = null;
         statusEls = null;
-        logEl = null;
-        badge = null;
-        badgeMeta = null;
-        badgeSub = null;
-        root = null;
     }
 
     /* ---------- Styles ---------- */
 
     const CSS = [
-        '.awp-auto-sync-root { font-family: var(--font-ui, "Segoe UI", system-ui, sans-serif); }',
-        '.awp-auto-sync-badge { position: fixed; top: 2px; right: 10px; z-index: 40; display: flex; flex-direction: column; align-items: flex-start; gap: 0; box-sizing: border-box; margin: 0; padding: 2px 8px 3px; max-width: min(340px, calc(100vw - 20px)); font-family: var(--font-ui, "Segoe UI", system-ui, sans-serif); color: var(--fg, #020202); text-align: left; background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; -webkit-user-select: none; user-select: none; transition: background 120ms ease, border-color 120ms ease; }',
-        '.awp-auto-sync-badge:hover, .awp-auto-sync-badge:focus-visible { background: var(--canvas-elevated, #ffffff); border-color: var(--border-subtle, #e4e4e4); outline: none; }',
-        '.awp-auto-sync-badge:focus-visible { border-color: var(--border-focus, #3b82f6); }',
-        '.awp-auto-sync-badge__row { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; white-space: nowrap; }',
-        '.awp-auto-sync-badge__dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--fg-faint, #afafaf); }',
-        '.awp-auto-sync-badge[data-state="active"] .awp-auto-sync-badge__dot { background: var(--state-review, #16a34a); }',
-        '.awp-auto-sync-badge[data-state="paused"] .awp-auto-sync-badge__dot { background: var(--state-buried, #f59e0b); }',
-        '.awp-auto-sync-badge[data-state="syncing"] .awp-auto-sync-badge__dot { background: var(--accent, #2f73e5); animation: awp-auto-sync-pulse 900ms ease-in-out infinite; }',
-        '.awp-auto-sync-badge[data-state="error"] .awp-auto-sync-badge__dot { background: var(--state-learn, #dc2626); }',
-        '.awp-auto-sync-badge[data-state="login"] .awp-auto-sync-badge__dot { background: var(--state-buried, #f59e0b); }',
-        '.awp-auto-sync-badge__label { font-size: 11px; font-weight: 700; line-height: 14px; color: var(--fg, #020202); }',
-        '.awp-auto-sync-badge__meta { overflow: hidden; font-size: 11px; font-weight: 500; line-height: 14px; color: var(--fg-subtle, #737373); text-overflow: ellipsis; }',
-        '.awp-auto-sync-badge__sub { max-width: 100%; overflow: hidden; font-size: 9px; line-height: 12px; color: var(--fg-faint, #afafaf); white-space: nowrap; text-overflow: ellipsis; }',
-        '@keyframes awp-auto-sync-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }',
-        '.awp-auto-sync-overlay { background: var(--overlay-bg, rgba(0, 0, 0, 0.35)); }',
-        '.awp-auto-sync-panel.ui-window { width: 600px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); }',
-        '.awp-auto-sync-panel .awp-auto-sync-body { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px; }',
-        '.awp-auto-sync-head { display: flex; align-items: center; gap: 8px; }',
-        '.awp-auto-sync-title { flex: 1 1 auto; margin: 0; font-size: 15px; font-weight: 700; color: var(--fg, #020202); }',
-        '.awp-auto-sync-tag { padding: 1px 7px; font-size: 10px; color: var(--fg-subtle, #737373); white-space: nowrap; border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 999px; }',
-        '.awp-auto-sync-close { appearance: none; width: 22px; height: 22px; padding: 0; font-size: 16px; line-height: 1; color: var(--fg-subtle, #737373); cursor: pointer; background: transparent; border: 1px solid transparent; border-radius: 4px; }',
-        '.awp-auto-sync-close:hover { color: var(--fg, #020202); background: var(--canvas-glass, rgba(0, 0, 0, 0.05)); border-color: var(--border-subtle, #e4e4e4); }',
-        '.awp-auto-sync-lead { margin: 0; font-size: 11px; line-height: 1.6; color: var(--fg-subtle, #737373); }',
-        '.awp-auto-sync-form { display: flex; flex-direction: column; gap: 6px; }',
-        '.awp-auto-sync-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; }',
-        '.awp-auto-sync-option > label { font-size: 12px; color: var(--fg, #020202); }',
+        '.awp-auto-sync-settings { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 520px; font-family: var(--font-ui, "Segoe UI", system-ui, sans-serif); font-size: 12px; color: var(--fg, #020202); }',
+        '.awp-auto-sync-form { display: flex; flex-direction: column; gap: 8px; }',
+        '.awp-auto-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }',
+        '.awp-auto-sync-row > label { font-size: 12px; color: var(--fg, #020202); }',
         '.awp-auto-sync-control { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }',
         '.awp-auto-sync-control input[type="number"] { box-sizing: border-box; width: 76px; height: 24px; padding: 0 6px; font: inherit; font-size: 12px; color: var(--fg, #020202); background: var(--canvas-inset, #ffffff); border: 1px solid var(--border, #c4c4c4); border-radius: var(--radius-xs, 3px); }',
         '.awp-auto-sync-control input[type="number"]:focus { outline: none; border-color: var(--border-focus, #3b82f6); }',
         '.awp-auto-sync-suffix { min-width: 48px; font-size: 11px; color: var(--fg-subtle, #737373); }',
-        '.awp-auto-sync-help { margin: -2px 0 2px; font-size: 11px; line-height: 1.5; color: var(--fg-subtle, #737373); }',
         '.awp-auto-sync-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg, #020202); cursor: pointer; }',
         '.awp-auto-sync-check input { margin: 0; accent-color: var(--accent, #2f73e5); }',
         '.awp-auto-sync-strict { font-weight: 600; }',
-        '.awp-auto-sync-advanced { padding: 6px 10px 8px; border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 6px; }',
-        '.awp-auto-sync-advanced > summary { font-size: 11px; font-weight: 700; color: var(--fg-subtle, #737373); cursor: pointer; }',
-        '.awp-auto-sync-advanced-body { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }',
+        '.awp-auto-sync-more { padding: 6px 10px 8px; border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 6px; }',
+        '.awp-auto-sync-more > summary { font-size: 11px; font-weight: 700; color: var(--fg-subtle, #737373); cursor: pointer; }',
+        '.awp-auto-sync-more-body { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }',
         '.awp-auto-sync-status { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; font-size: 11px; line-height: 1.5; background: var(--canvas-inset, #ffffff); border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 6px; }',
         '.awp-auto-sync-status-line { display: flex; justify-content: space-between; gap: 10px; }',
         '.awp-auto-sync-status-line > span:first-child { flex: 0 0 auto; color: var(--fg-subtle, #737373); }',
         '.awp-auto-sync-status-line > span:last-child { min-width: 0; color: var(--fg, #020202); text-align: right; word-break: break-word; }',
-        '.awp-auto-sync-limits { font-size: 10.5px; line-height: 1.55; color: var(--fg-subtle, #737373); }',
-        '.awp-auto-sync-limits ul { margin: 4px 0 0; padding-left: 16px; }',
-        '.awp-auto-sync-limits li { margin: 2px 0; }',
+        '.awp-auto-sync-row-actions { display: flex; align-items: center; gap: 12px; }',
         '.awp-auto-sync-link { padding: 0; font: inherit; font-size: 11px; color: var(--fg-link, #1d4ed8); cursor: pointer; background: none; border: none; }',
         '.awp-auto-sync-link:hover { text-decoration: underline; }',
-        '.ui-window__footer.awp-auto-sync-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: var(--dialog-content-bg, var(--canvas, #f0f0f0)); }',
-        '.awp-auto-sync-note { display: flex; flex-direction: column; gap: 1px; font-size: 10px; line-height: 1.4; color: var(--fg-faint, #9a9a9a); }',
-        '.awp-auto-sync-note-sub { font-size: 9px; color: var(--fg-faint, #afafaf); }',
-        '.awp-auto-sync-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }',
+        '.awp-auto-sync-help { margin: 0; font-size: 11px; line-height: 1.5; color: var(--fg-subtle, #737373); }',
+        '.awp-auto-sync-actions { display: flex; align-items: center; gap: 6px; }',
         '.awp-auto-sync-btn { appearance: none; height: 24px; padding: 0 12px; font: inherit; font-size: 12px; color: var(--fg, #020202); cursor: pointer; background: var(--button-bg, #fcfcfc); border: 1px solid var(--border, #c4c4c4); border-radius: var(--radius, 5px); }',
         '.awp-auto-sync-btn:hover { border-color: var(--button-hover-border, #999999); }',
-        '.awp-auto-sync-btn--primary { color: var(--fg-on-accent, #ffffff); background: var(--button-primary-bg, #306bec); border-color: var(--button-primary-bg, #306bec); }',
-        '.awp-auto-sync-btn--primary:hover { background: var(--button-primary-hover-end, #306bec); border-color: var(--button-primary-hover-end, #306bec); }',
-        '.awp-auto-sync-log-window { position: fixed; z-index: 1001; width: 760px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); font-family: var(--font-ui, "Segoe UI", system-ui, sans-serif); }',
-        '.awp-auto-sync-log-window .awp-auto-sync-log-panel { width: 100%; max-height: calc(100vh - 24px); }',
-        '.awp-auto-sync-log-caption { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; background: var(--dialog-bg, #f0f0f0); border-bottom: 1px solid var(--border-subtle, #e4e4e4); cursor: move; -webkit-user-select: none; user-select: none; touch-action: none; }',
-        '.awp-auto-sync-log-caption .awp-auto-sync-title { flex: 0 0 auto; font-size: 14px; }',
-        '.awp-auto-sync-log-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 10px; color: var(--fg-faint, #afafaf); text-align: right; white-space: nowrap; text-overflow: ellipsis; }',
-        '.awp-auto-sync-log-panel .awp-auto-sync-log-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; flex: 1 1 auto; min-height: 0; }',
-        '.awp-auto-sync-log-panel .awp-auto-sync-log { box-sizing: border-box; height: 46vh; min-height: 180px; max-height: 55vh; margin: 0; padding: 8px 10px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.55; color: var(--fg, #020202); white-space: pre; word-break: normal; background: var(--canvas-inset, #ffffff); border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 5px; -webkit-user-select: text; user-select: text; }',
-        '.awp-auto-sync-log-panel .awp-auto-sync-log:focus { outline: none; border-color: var(--border-focus, #3b82f6); }',
-        '.awp-auto-sync-log-note { font-size: 10px; color: var(--fg-faint, #afafaf); text-align: right; }',
+        '.awp-auto-sync-log { box-sizing: border-box; width: 100%; height: 220px; margin: 0; padding: 8px 10px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.55; color: var(--fg, #020202); white-space: pre; word-break: normal; background: var(--canvas-inset, #ffffff); border: 1px solid var(--border-subtle, #e4e4e4); border-radius: 5px; -webkit-user-select: text; user-select: text; }',
+        '.awp-auto-sync-log:focus { outline: none; border-color: var(--border-focus, #3b82f6); }',
+        '.awp-auto-sync-note { font-size: 10px; line-height: 1.4; color: var(--fg-faint, #9a9a9a); }',
     ].join(NL);
 
     /* ---------- Initialization ---------- */
 
-    createDom();
     if (typeof api.addGlobalStyle === "function") {
         try { removeStyle = api.addGlobalStyle(CSS); } catch (err) { removeStyle = null; }
     }
     registerListeners();
-    installMenuIntegration();
     startWorkerTimer();
-    if (typeof api.registerSettingsOpener === "function") {
-        try { api.registerSettingsOpener(openSettings); } catch (err) { /* ignore */ }
+    if (typeof api.registerSettingsPanel === "function") {
+        try { api.registerSettingsPanel(renderSettingsPanel); } catch (err) { /* ignore */ }
     }
+    registerToolsMenu();
     saveConfig();
     log("Auto Sync unofficial web port loaded (original desktop add-on id 501542723; not affiliated with Anki or the original authors)");
     log(describeLoadedConfig());

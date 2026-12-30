@@ -336,3 +336,68 @@
 .plugins-catalog__item > .ui-btn {
     flex: 0 0 auto;
 }
+
+/* ---- Standalone catalog browser window ------------------------------------ */
+
+.plugins-window {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: 14px 16px 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: var(--canvas);
+}
+
+.plugins-catalog--window {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 10px;
+}
+
+.plugins-catalog--window .plugins-catalog__title {
+    font-size: 16px;
+}
+
+.plugins-window-footer {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+
+/* ---- Unified plugin settings dialog (host frame, plugin inner content) --- */
+
+.plugin-settings-dialog__body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 12px 14px 8px;
+}
+
+.plugin-settings-dialog__content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow: auto;
+}
+
+
+.plugin-settings-dialog__header {
+    flex: 0 0 auto;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.plugin-settings-dialog__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--fg);
+}

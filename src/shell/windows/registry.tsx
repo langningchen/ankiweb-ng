@@ -3,6 +3,8 @@ import { AddWindow } from "./AddWindow";
 import { BrowseWindow } from "./BrowseWindow";
 import { StatsWindow } from "./StatsWindow";
 import { DeckOptionsWindow } from "./DeckOptionsWindow";
+import { PluginCatalogWindow } from "./PluginCatalogWindow";
+import { __t } from "@/i18n";
 import type { WindowDefinition } from "./types";
 import type { WindowKind } from "@/app/store";
 
@@ -24,6 +26,10 @@ export const windowRegistry: Record<WindowKind, WindowDefinition> = {
     stats: {
         component: StatsWindow,
         title: () => "统计",
+    },
+    pluginCatalog: {
+        component: PluginCatalogWindow,
+        title: () => __t("插件"),
     },
     deckOptions: {
         component: DeckOptionsWindow,
@@ -48,5 +54,5 @@ export const windowRegistry: Record<WindowKind, WindowDefinition> = {
     },
 };
 
-export { AddWindow, BrowseWindow, StatsWindow, DeckOptionsWindow };
+export { AddWindow, BrowseWindow, StatsWindow, DeckOptionsWindow, PluginCatalogWindow };
 export type { WindowContentProps, WindowDefinition } from "./types";
