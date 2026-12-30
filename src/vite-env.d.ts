@@ -10,5 +10,9 @@ interface Window {
     refresh?: () => void;
     notify?: (text: string, tone?: string) => void;
     openWindow?: (kind: string, params?: Record<string, unknown>) => void;
+    /** Ask the reviewer (if in the answer state) to show the question side again. */
+    reviewerShowQuestion?: () => void;
+    /** Trigger the app's normal sync flow (login overlay / sync / media sync). */
+    syncNow?: () => void;
   };
 }

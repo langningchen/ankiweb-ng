@@ -130,6 +130,9 @@ interface AnkiPluginApi {
 | `addGlobalStyle(css)` | Appends `<style data-anki-plugin="<pluginId>">` to `document.head`; returns a remover; automatically removed when the plugin unloads. |
 | `addCardStyle(css)` | Registers card CSS in the injection registry; returns a remover; automatically removed on unload. The host reads it via `getPluginCardCss()` (see §7). |
 | `addCardScript(js)` | Registers card JS in the injection registry; returns a remover; automatically removed on unload. The host reads it via `getPluginCardScripts()` (see §7). |
+| `registerFieldFilter(name, handler)` | Registers a custom card-template filter (e.g. `fsrs-D` for `{{text:Field\|fsrs-D}}` or `{{fsrs-D}}`). The host collects core `Replacement` nodes' remaining filters and calls handlers in order; `handler({filter, fieldName, currentText, cardId, side})` returns replacement text (or null/undefined to keep `currentText`). Wired into review rendering (`cardHtml.ts` / `ReviewerView`) and Browse preview (`browse/data.ts`). Auto-removed on unload. |
+| `registerFieldFilterPreparer(handler)` | Registers an async preparer `handler({cardId})` awaited before each card render so filters can prefetch data (e.g. FSRS memory state) into a cache for the synchronous filter handlers. Auto-removed on unload. |
+| `registerBrowserSortValue(key, handler)` | Registers a client-side sort value for an extra Browser column key: `handler({key, mode, daysElapsed, row})` returns a string/number (`mode` is `cards` or `notes`; `row` is the Browse `RowModel` with `card?`, `cards`, `note`, ...). The host `sortRows` uses it when a plugin dispatches the `window` event `ankiweb-ng:browse-sort` with `{key, dir?, mode?}`; the host emits `ankiweb-ng:browse-sort-changed` `{mode, sort}` whenever sorting changes. Auto-removed on unload. |
 
 Additional global bridge (shared by host/debug/plugins):
 
@@ -144,6 +147,8 @@ window.ankiWebPlugins = {
 ```
 
 > `window.ankiWebPlugins` is installed automatically when the runtime module is first imported (triggered when the App imports `@/features/plugins`), in `initPlugins()`, and when installing a plugin. Type declarations are in `runtime.ts`'s `declare global`; **do not** redeclare the same property with a different type in `vite-env.d.ts`.
+
+Host reviewer helper (used by the unofficial Toggle front/back plugin): `window.__ankiUi.reviewerShowQuestion()` — or dispatching `new CustomEvent("ankiweb-ng:reviewer-show-question")` on `window` — asks the reviewer (when it is in the answer state, and not busy) to show the question side again.
 
 ---
 
@@ -253,9 +258,18 @@ Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/pl
 ### Wired (already present in the current repo, verified)
 
 - `src/app/App.tsx`: imports `initPlugins` and calls it after mount (loads user plugins in each window); wires `window.__ankiUi.notify` (via ToastHost)/`openWindow`, and events `main:ready`, `screen:opened` (`App.tsx`).
-- Other host events: `reviewer:show-question`/`reviewer:show-answer`, `card:rendered` (`src/features/study/ReviewerView.tsx`), `sync:finished` (`src/app/syncBridge.tsx`), `profile:changed` (`src/features/options/ProfilesDialog.tsx`).
+- Other host events: `reviewer:show-question`/`reviewer:show-answer`, `card:rendered` (`src/features/study/ReviewerView.tsx`), `sync:finished` (`src/app/syncBridge.tsx`), `sync:media-finished` (background media task completion in `src/features/sync/controller.ts`), `profile:changed` (`src/features/options/ProfilesDialog.tsx`).
+- Reviewer helper: `ReviewerView` listens for `ankiweb-ng:reviewer-show-question` and returns from answer to question; `window.__ankiUi.reviewerShowQuestion()` dispatches it (`src/app/App.tsx`).
+- Sync helper: `window.__ankiUi.syncNow()` starts the normal sync flow (login overlay / SyncCollection / media sync) without needing the toolbar button; `src/app/App.tsx` wires it to `triggerSync()` (`src/app/syncBridge.tsx`).
+- Card template field filters: `api.registerFieldFilter(name, handler)` + `api.registerFieldFilterPreparer(async ({cardId}) => ...)` — handled by `applyPluginFieldFilters`/`preparePluginFieldFilters` in `runtime.ts` and consumed by `flattenNodes`/`buildRenderedCardAsync` in `study/cardHtml.ts`, `ReviewerView.tsx` and `browse/data.ts`.
+- Desktop-parity host capabilities added for the unofficial ports:
+  - **Deck drag-and-drop reparent**: `tr.deck-row[draggable]` in `DeckBrowser.tsx` can be dropped on another deck row (becomes a child) or on the top-level drop row `tr.top-level-drag-row[data-testid="deck-top-level-drop"]` (parent 0); `DeckBrowserScreen` calls `store.reparentDeck`, the backend adapter calls `DecksService.ReparentDecks({ deckIds: [id], newParent })`, then refreshes decks.
+  - **Undo/redo plugin events**: `actions.ts` and `ReviewerView.doUndo/doRedo` emit `undo:done` / `redo:done` with `{ scope: "app" | "review", direction, operation: string | null }` after a successful operation (Progress Bar uses this to mirror desktop `state_did_undo`).
+  - **Plugin Browser sort keys**: `api.registerBrowserSortValue(key, handler)` plus `window` events `ankiweb-ng:browse-sort` / `ankiweb-ng:browse-sort-changed`, wired in `browse/columns.ts` and `BrowserPanel.tsx` (used by FSRS Helper's Target R column).
+- Popup window reuse: `store.ts` remembers popup windows by name and forwards new parameters via `postMessage` (`ankiweb-ng:open-window`); `BrowseWindow.tsx` listens and re-runs the new `initialSearch` (e.g. Review Heatmap clicking another day while Browse is already open in popup mode).
+- **Media-synced plugin registry & settings** (`src/features/plugins/mediaSync.ts`, wired in `runtime.ts`): the installed plugin list and a settings snapshot (all `ankiweb-ng.plugin.*` keys + app UI preference allow-list) are mirrored to `collection.media/_ankiweb_ng_plugins.json` and `collection.media/_ankiweb_ng_settings.json`, pulled before plugins load and again after sync (`sync:finished`/`sync:media-finished`), pushed on local changes (debounced), and flushed at the start of `syncAction()` before collection/media sync. `src/runtime/vfs.ts` bumps parent-directory mtimes on child writes/removals so the core media change tracker detects the files. See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the user-facing description.
 - Card injection: `getPluginCardCss()`/`getPluginCardScripts()` are wired into review (`ReviewerView`/`study/cardHtml.ts`) and the add/browse preview documents (`editor/data.ts`, `browse/format.ts`); `examples/plugins/card-frame.js` takes effect once installed.
-- Documentation link: `scripts/copy-public-docs.mjs` copies `docs/PLUGINS.md` and `docs/audit/reuse.md` to `public/docs/` during `pnpm build` (in-app `/docs/PLUGINS.md` works).
+- Documentation link: `scripts/copy-public-docs.mjs` copies `docs/PLUGINS.md`, `docs/WEB-PLUGINS.md` and `docs/audit/reuse.md` to `public/docs/` during `pnpm build` (in-app `/docs/PLUGINS.md` works).
 - `src/app/dialogs.tsx`: imports `AddonsDialog as RealAddonsDialog` (line 31); `case "addons"` renders `<RealAddonsDialog key="addons" open onClose={closeDialog} />` (around lines 467-468).
 - `src/app/store.ts`: `DialogKind` includes `"addons"` (line 42).
 - `src/app/menus.tsx`: Tools menu `menu-addons` → `store.openDialog("addons")` (line 109).
@@ -312,6 +326,10 @@ Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/pl
   - `setup`: `api.addCardStyle(...)` adds a blue border to `.card` (including night mode); returns dispose. After installation `getPluginCardCss()` immediately includes this CSS; actual display requires the host to wire card rendering per §7.
 
 Click "Install sample plugins" in the dialog to install both at once (already-installed ones are skipped), or use "Install local plugin..." to select these two files directly.
+
+### Unofficial web ports of desktop add-ons (user-made, not affiliated)
+
+`public/plugins/` also contains 8 **unofficial, user-made browser ports** of well-known desktop add-ons (Auto Sync, Enhance main window, FSRS Helper, Hide Mouse Cursor, Progress Bar, Review Heatmap, SwiftAnki, Toggle front and back). They are **not** official Anki add-ons and are not affiliated with or endorsed by Anki or the original authors. See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the list, disclaimers and install instructions.
 
 ---
 

@@ -36,6 +36,8 @@ export function DeckBrowserScreen() {
     const setActiveDeck = useAppStore((s) => s.setActiveDeck);
     const openDialog = useAppStore((s) => s.openDialog);
     const openWindow = useAppStore((s) => s.openWindow);
+    const reparentDeck = useAppStore((s) => s.reparentDeck);
+    const notify = useAppStore((s) => s.notify);
 
     const [menu, setMenu] = useState<DeckMenuState | null>(null);
 
@@ -70,6 +72,11 @@ export function DeckBrowserScreen() {
                 onToggleCollapse={toggleDeckCollapsed}
                 onSelectDeck={(deckId) => {
                     void setActiveDeck(deckId);
+                }}
+                onReparentDeck={(deckId, newParentId) => {
+                    void reparentDeck(deckId, newParentId).catch((err) =>
+                        notify(err instanceof Error ? err.message : String(err), "error"),
+                    );
                 }}
                 onDeckMenu={(deckId, position) => setMenu({ deckId, ...position })}
                 onGetShared={() => {

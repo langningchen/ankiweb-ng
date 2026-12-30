@@ -36,7 +36,7 @@ import {
     userFlag,
 } from "./data";
 import type { AutoAdvanceSettings, BuryMode, Card, CongratsInfo, Counts, Note, QueuedCard, UndoStatus } from "./data";
-import { buildRenderedCard, cardHostClassName, escapeStyleValue, resolveMediaUrl } from "./cardHtml";
+import { buildRenderedCardAsync, cardHostClassName, escapeStyleValue, resolveMediaUrl } from "./cardHtml";
 import type { RenderedCard } from "./cardHtml";
 import { containsMathJax, typesetMathJax } from "../../runtime/mathjax";
 import { isImageOcclusionCard, setupImageOcclusionFor } from "../../runtime/imageOcclusion";
@@ -496,7 +496,7 @@ export function ReviewerView(props: ReviewerViewProps) {
             ]);
             if (gen !== genRef.current) return false;
             if (renderRes.status === "rejected") throw renderRes.reason;
-            let rendered = buildRenderedCard(renderRes.value);
+            let rendered = await buildRenderedCardAsync(renderRes.value, { cardId: queued.card.id });
             const note = noteRes.status === "fulfilled" ? noteRes.value : null;
             const noteMarked = Array.isArray(note?.tags) && note.tags.includes("marked");
             // {{type:Field}}: like desktop _showQuestion, swap [[type:…]] for the
@@ -730,6 +730,21 @@ export function ReviewerView(props: ReviewerViewProps) {
         if (!s.autoConfig.disableAutoplay) playSounds(s.rendered.answerSounds);
     }, [patch, playSounds]);
 
+    /** Return to the question side from the answer side (host hook for plugins). */
+    const showQuestion = useCallback(() => {
+        if (busyRef.current || typeBusyRef.current) return;
+        const s = stateRef.current;
+        if (s.phase !== "answer") return;
+        answerShownAtRef.current = 0;
+        patch({ phase: "question", answerHtml: null });
+    }, [patch]);
+
+    useEffect(() => {
+        const onShowQuestion = () => showQuestion();
+        window.addEventListener("ankiweb-ng:reviewer-show-question", onShowQuestion);
+        return () => window.removeEventListener("ankiweb-ng:reviewer-show-question", onShowQuestion);
+    }, [showQuestion]);
+
     const rate = useCallback(
         async (rating: "AGAIN" | "HARD" | "GOOD" | "EASY") => {
             if (busyRef.current) return;
@@ -782,6 +797,11 @@ export function ReviewerView(props: ReviewerViewProps) {
             }
             const res = await undo();
             if (gen !== genRef.current) return;
+            emitPluginEvent("undo:done", {
+                scope: "review",
+                direction: "undo",
+                operation: String(res.operation ?? status.undo ?? ""),
+            });
             patch({ undoStatus: res.newStatus ?? status });
             notifyRef.current(S.undoDone(String(res.operation ?? status.undo ?? "")), "info");
             decksChanged();
@@ -812,6 +832,11 @@ export function ReviewerView(props: ReviewerViewProps) {
             }
             const res = await redo();
             if (gen !== genRef.current) return;
+            emitPluginEvent("redo:done", {
+                scope: "review",
+                direction: "redo",
+                operation: String(res.operation ?? status.redo ?? ""),
+            });
             patch({ undoStatus: res.newStatus ?? status });
             notifyRef.current(S.redoDone(String(res.operation ?? status.redo ?? "")), "info");
             decksChanged();

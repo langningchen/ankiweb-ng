@@ -32,7 +32,8 @@ export type ColumnKey =
     | "stability"
     | "difficulty"
     | "originalPosition"
-    | "retrievability";
+    | "retrievability"
+    | (string & {});
 
 export interface SortState {
     key: ColumnKey;

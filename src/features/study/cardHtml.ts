@@ -8,7 +8,7 @@
  *  - extract [sound:] names for autoplay / the Replay Audio action
  */
 import type { RenderCardResponse, RenderedNode } from "./data";
-import { getPluginCardCss } from "../plugins/runtime";
+import { applyPluginFieldFilters, getPluginCardCss, preparePluginFieldFilters } from "../plugins/runtime";
 
 export const MEDIA_PREFIX = "/collection.media/";
 
@@ -118,7 +118,10 @@ code#typeans {
 `;
 
 /** Flatten RenderedTemplateNode[] into the HTML string the reviewer displays. */
-export function flattenNodes(nodes: RenderedNode[] | null | undefined): string {
+export function flattenNodes(
+    nodes: RenderedNode[] | null | undefined,
+    context: { cardId?: number; side?: "question" | "answer" } = {},
+): string {
     if (!Array.isArray(nodes)) return "";
     let out = "";
     for (const node of nodes) {
@@ -126,7 +129,12 @@ export function flattenNodes(nodes: RenderedNode[] | null | undefined): string {
         if (typeof node.text === "string") {
             out += node.text;
         } else if (node.replacement && typeof node.replacement.currentText === "string") {
-            out += node.replacement.currentText;
+            const filters = Array.isArray(node.replacement.filters) ? node.replacement.filters : [];
+            const text =
+                filters.length > 0
+                    ? applyPluginFieldFilters(filters, node.replacement.currentText, node.replacement.fieldName ?? "", context)
+                    : node.replacement.currentText;
+            out += text;
         }
     }
     return out;
@@ -327,9 +335,20 @@ export function buildCardCss(noteCss: string, scope: string = CARD_HOST_SCOPE): 
 }
 
 /** Convert a RenderExistingCard response into ready-to-inject HTML/CSS. */
-export function buildRenderedCard(res: RenderCardResponse | null | undefined): RenderedCard {
-    const rawQuestion = flattenNodes(res?.questionNodes);
-    const rawAnswer = flattenNodes(res?.answerNodes);
+export async function buildRenderedCardAsync(
+    res: RenderCardResponse | null | undefined,
+    context: { cardId?: number } = {},
+): Promise<RenderedCard> {
+    await preparePluginFieldFilters(context);
+    return buildRenderedCard(res, context);
+}
+
+export function buildRenderedCard(
+    res: RenderCardResponse | null | undefined,
+    context: { cardId?: number } = {},
+): RenderedCard {
+    const rawQuestion = flattenNodes(res?.questionNodes, { ...context, side: "question" });
+    const rawAnswer = flattenNodes(res?.answerNodes, { ...context, side: "answer" });
     const questionSounds = extractSounds(rawQuestion);
     // Desktop template rendering extracts AV tags per side: {{FrontSide}} is
     // inserted into the answer already stripped of its sounds (they become

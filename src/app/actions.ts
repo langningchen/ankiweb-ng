@@ -1,5 +1,6 @@
 import { useAppStore } from "./store";
 import { getUndoStatus, redo, undo } from "@/features/study";
+import { emitPluginEvent } from "@/features/plugins";
 import { isInstalledPwa, promptPwaInstall } from "./pwa";
 
 /** Small shared commands used by both the menu bar and global shortcuts. */
@@ -83,6 +84,7 @@ export async function undoAction(): Promise<void> {
             return;
         }
         const result = await undo();
+        emitPluginEvent("undo:done", { scope: "app", direction: "undo", operation: result.operation ?? null });
         state.notify(result.operation ? `已撤销：${result.operation}` : "已撤销。", "info");
         useAppStore.setState({ deckDataLoaded: false });
         await useAppStore.getState().refreshAll();
@@ -106,6 +108,7 @@ export async function redoAction(): Promise<void> {
             return;
         }
         const result = await redo();
+        emitPluginEvent("redo:done", { scope: "app", direction: "redo", operation: result.operation ?? null });
         state.notify(result.operation ? `已重做：${result.operation}` : "已重做。", "info");
         useAppStore.setState({ deckDataLoaded: false });
         await useAppStore.getState().refreshAll();

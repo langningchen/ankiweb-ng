@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const files = ["docs/PLUGINS.md", "docs/audit/reuse.md"];
+const files = ["docs/PLUGINS.md", "docs/WEB-PLUGINS.md", "docs/audit/reuse.md"];
 for (const rel of files) {
   const dest = resolve(root, "public", rel);
   mkdirSync(dirname(dest), { recursive: true });

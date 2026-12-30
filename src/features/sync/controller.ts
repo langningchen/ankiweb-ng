@@ -84,6 +84,7 @@ import {
   setSyncOverlayState,
 } from "./overlay-store.ts";
 import { currentSyncProfileId } from "./profile.ts";
+import { flushMediaSync } from "@/features/plugins/mediaSync";
 
 /* ==========================================================================
  * Runtime store
@@ -279,6 +280,13 @@ async function runBackgroundMediaTask(args: {
       } catch {
         // Best-effort non-modal warning.
       }
+    }
+    try {
+      if (typeof window !== "undefined") {
+        window.ankiWebPlugins?.emit("sync:media-finished", { ok: !outcome.error && !outcome.cancelled });
+      }
+    } catch {
+      // Plugin bridge is optional.
     }
     if (activeRun === run) activeRun = null;
   }
@@ -1500,6 +1508,13 @@ export async function syncAction(options: SyncActionOptions = {}): Promise<SyncR
     return null;
   }
   if (loginInFlight) return null;
+  try {
+    // Make sure plugin registry/settings media files include the latest local
+    // edits before SyncCollection/SyncMedia run.
+    await flushMediaSync();
+  } catch {
+    /* plugin media sync is best-effort */
+  }
   refreshSyncAccount(profileId);
   const account = getSyncAccount(profileId);
   if (!account) {

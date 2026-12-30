@@ -7,7 +7,7 @@ import { useAppStore } from "./store";
 import type { DialogKind, MainView, WindowKind } from "./store";
 import { useAppHotkeys } from "./hotkeys";
 import { DialogLayer, ToastHost } from "./dialogs";
-import { SyncOverlayHost, triggerAutoSyncOnClose, useSyncAutoBridge, useSyncRefreshBridge } from "./syncBridge";
+import { SyncOverlayHost, triggerAutoSyncOnClose, triggerSync, useSyncAutoBridge, useSyncRefreshBridge } from "./syncBridge";
 import { isWindowKind } from "./backend";
 import { initPlugins } from "@/features/plugins";
 import { runAutoUpdateCheck } from "./CheckUpdatesDialog";
@@ -344,6 +344,19 @@ export function App() {
             },
             openWindow: (kind, params) => {
                 if (isWindowKind(kind)) useAppStore.getState().openWindow(kind, params ?? {});
+            },
+            // Programmatic sync trigger (used by the unofficial Auto Sync plugin; works even
+            // when the toolbar button is not in the DOM, e.g. under an in-page screen).
+            syncNow: () => {
+                triggerSync();
+            },
+            // Reviewer back-side toggle (used by the unofficial Toggle front/back plugin).
+            reviewerShowQuestion: () => {
+                try {
+                    window.dispatchEvent(new CustomEvent("ankiweb-ng:reviewer-show-question"));
+                } catch {
+                    /* ignore */
+                }
             },
         };
         return () => {

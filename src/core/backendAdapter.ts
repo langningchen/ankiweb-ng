@@ -178,6 +178,10 @@ export function createAnkiBackend(client: AnkiApi, options: AnkiBackendOptions =
       await client.rpc('DecksService', 'SetDeckCollapsed', { deckId, collapsed, scope: 'BROWSER' });
     },
 
+    async reparentDeck(deckId: number, newParentId: number): Promise<void> {
+      await client.rpc('DecksService', 'ReparentDecks', { deckIds: [deckId], newParent: newParentId });
+    },
+
     async getSyncState(): Promise<SyncState> {
       return { status: 'idle' };
     },

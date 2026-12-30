@@ -200,6 +200,25 @@ export function createMockBackend(): CollectionBackend {
             else collapsedIds.delete(deckId);
         },
 
+        async reparentDeck(deckId, newParentId) {
+            const deck = findDeck(deckId);
+            if (!deck) throw new Error("牌组不存在。");
+            const parent = newParentId ? findDeck(newParentId) : null;
+            if (newParentId && !parent) throw new Error("目标牌组不存在。");
+            if (parent && (parent.id === deck.id || parent.name.startsWith(`${deck.name}::`))) {
+                throw new Error("不能将牌组移动到自身或其子牌组下。");
+            }
+            const oldName = deck.name;
+            const base = oldName.split("::").pop() ?? oldName;
+            const newName = parent ? `${parent.name}::${base}` : base;
+            if (decks.some((d) => d.id !== deckId && d.name === newName)) throw new Error("名称已存在。");
+            decks = decks.map((d) => {
+                if (d.id === deckId) return { ...d, name: newName };
+                if (d.name.startsWith(`${oldName}::`)) return { ...d, name: `${newName}${d.name.slice(oldName.length)}` };
+                return d;
+            });
+        },
+
         async getSyncState(): Promise<SyncState> {
             return { status: "idle", account: "本地账户" };
         },

@@ -1,6 +1,7 @@
 import type { BrowseMode, ColumnKey, SortDir, SortState, RowModel } from "./types";
 import { __t, __tEn } from "@/i18n";
 import { retrievabilityRatio } from "./format";
+import { getPluginBrowserSortValue } from "@/features/plugins/runtime";
 
 export interface ColumnDef {
     key: ColumnKey;
@@ -269,6 +270,7 @@ export function isColumnKey(value: unknown): value is ColumnKey {
 }
 
 export function isColumnSortable(key: ColumnKey, mode: BrowseMode): boolean {
+    if (getPluginBrowserSortValue(key)) return true;
     const def = COLUMN_BY_KEY[key];
     if (!def) return false;
     if (mode === "notes") return def.notesSortable ?? def.sortable;
@@ -416,14 +418,25 @@ export function sortValue(row: RowModel, key: ColumnKey, mode: BrowseMode, daysE
             const r = primary ? retrievabilityRatio(primary, daysElapsed) : null;
             return r == null ? -1 : r;
         }
-        default:
+        default: {
+            const pluginValue = getPluginBrowserSortValue(key);
+            if (pluginValue) {
+                try {
+                    const value = pluginValue({ key, mode, daysElapsed, row });
+                    if (typeof value === "number" || typeof value === "string") return value;
+                } catch (err) {
+                    console.warn("[browse] plugin sort value failed", err);
+                }
+            }
             return "";
+        }
     }
 }
 
 export function sortRows(rows: RowModel[], sort: SortState, mode: BrowseMode, daysElapsed: number): RowModel[] {
     const def = COLUMN_BY_KEY[sort.key];
-    if (!def || !isColumnSortable(sort.key, mode)) return rows;
+    const pluginSort = getPluginBrowserSortValue(sort.key);
+    if (!pluginSort && (!def || !isColumnSortable(sort.key, mode))) return rows;
     const dir = sort.dir === "asc" ? 1 : -1;
     const decorated = rows.map((row) => ({ row, value: sortValue(row, sort.key, mode, daysElapsed) }));
     decorated.sort((a, b) => {

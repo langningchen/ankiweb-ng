@@ -145,3 +145,24 @@ test('directory fd readdir lists dot entries and children', () => {
   assert.deepEqual(names, ['.:dir', '..:dir', 'a.apkg:file', 'b.csv:file', 'dir:dir']);
   assert.deepEqual(vfs.readdirFd(dirFd, 2).map((e) => e.name), ['a.apkg', 'b.csv', 'dir']);
 });
+
+test('directory mtime bumps when children are written or removed (media sync change tracking)', () => {
+  let clock = 1000;
+  const vfs = new Vfs({ now: () => clock });
+  const dir = '/anki/profiles/default/collection.media';
+  vfs.ensureDir(dir);
+  const dirMtime = () => vfs.stat(dir).mtimeMs;
+  const m0 = dirMtime();
+  clock = 2000;
+  vfs.writeHostFile(`${dir}/_settings.json`, enc.encode('{}'));
+  const m1 = dirMtime();
+  assert.ok(m1 > m0, 'creating a child must bump the directory mtime');
+  clock = 3000;
+  vfs.writeHostFile(`${dir}/_settings.json`, enc.encode('{"a":1}'));
+  const m2 = dirMtime();
+  assert.ok(m2 > m1, 'updating a child must bump the directory mtime');
+  clock = 4000;
+  vfs.unlink(`${dir}/_settings.json`);
+  const m3 = dirMtime();
+  assert.ok(m3 > m2, 'removing a child must bump the directory mtime');
+});

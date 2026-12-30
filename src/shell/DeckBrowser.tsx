@@ -1,4 +1,5 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useRef, useState } from "react";
+import type { DragEvent, MouseEvent, ReactNode } from "react";
 import type { DeckTreeNode } from "@/app/backend";
 import { __tEn } from "@/i18n";
 import { zhCN } from "@/locales";
@@ -18,6 +19,8 @@ export interface DeckBrowserProps {
     onToggleCollapse: (deckId: number) => void;
     /** Shift+click on a deck name. */
     onSelectDeck?: (deckId: number) => void;
+    /** Drag a deck onto another deck (or the top-level drop row) to reparent it. */
+    onReparentDeck?: (deckId: number, newParentId: number) => void;
     /** Gear button or right-click on a row; coordinates are viewport-relative. */
     onDeckMenu: (deckId: number, position: { x: number; y: number }) => void;
     /** Bottom bar actions. */
@@ -61,6 +64,7 @@ export function DeckBrowser({
     onOpenDeck,
     onToggleCollapse,
     onSelectDeck,
+    onReparentDeck,
     onDeckMenu,
     onGetShared,
     onCreateDeck,
@@ -68,6 +72,31 @@ export function DeckBrowser({
     statusSlot,
 }: DeckBrowserProps) {
     const rows = flatten(decks);
+    const [draggingDeckId, setDraggingDeckId] = useState<number | null>(null);
+    const [dragOverDeckId, setDragOverDeckId] = useState<number | null>(null);
+    const [dragOverTop, setDragOverTop] = useState(false);
+    const draggingDeckIdRef = useRef<number | null>(null);
+
+    const clearDeckDrag = (): void => {
+        draggingDeckIdRef.current = null;
+        setDraggingDeckId(null);
+        setDragOverDeckId(null);
+        setDragOverTop(false);
+    };
+
+    const readDraggedDeckId = (event: DragEvent<HTMLElement>): number | null => {
+        try {
+            const raw =
+                event.dataTransfer?.getData("application/x-anki-deck-id") ||
+                event.dataTransfer?.getData("text/plain") ||
+                "";
+            const parsed = Number(raw);
+            if (Number.isFinite(parsed) && parsed > 0) return parsed;
+        } catch {
+            /* dataTransfer may be unavailable */
+        }
+        return draggingDeckIdRef.current;
+    };
 
     const openMenuFromEvent = (deckId: number, event: MouseEvent<HTMLElement>) => {
         event.preventDefault();
@@ -107,7 +136,26 @@ export function DeckBrowser({
                         </tr>
                     </thead>
                     <tbody>
-                        <tr className="deck-table__spacer" aria-hidden="true">
+                        <tr
+                            className={cn("deck-table__spacer", "top-level-drag-row", dragOverTop && "is-drag-over")}
+                            data-testid="deck-top-level-drop"
+                            onDragOver={(e) => {
+                                if (draggingDeckIdRef.current === null) return;
+                                e.preventDefault();
+                                if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                                if (!dragOverTop) {
+                                    setDragOverTop(true);
+                                    setDragOverDeckId(null);
+                                }
+                            }}
+                            onDragLeave={() => setDragOverTop(false)}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                const sourceId = readDraggedDeckId(e);
+                                if (sourceId !== null && sourceId !== 0) onReparentDeck?.(sourceId, 0);
+                                clearDeckDrag();
+                            }}
+                        >
                             <td colSpan={5} />
                         </tr>
                         {rows.map(({ node }) => {
@@ -116,9 +164,51 @@ export function DeckBrowser({
                             return (
                                 <tr
                                     key={node.id}
-                                    className={cn("deck-row", isCurrent && "is-current")}
+                                    className={cn(
+                                        "deck-row",
+                                        isCurrent && "is-current",
+                                        draggingDeckId === node.id && "is-dragging",
+                                        dragOverDeckId === node.id && "drag-hover is-drag-over",
+                                    )}
                                     data-deck-id={node.id}
                                     data-testid={`deck-row-${node.id}`}
+                                    draggable={onReparentDeck !== undefined}
+                                    onDragStart={(e) => {
+                                        if (onReparentDeck === undefined) return;
+                                        draggingDeckIdRef.current = node.id;
+                                        setDraggingDeckId(node.id);
+                                        setDragOverDeckId(null);
+                                        setDragOverTop(false);
+                                        try {
+                                            e.dataTransfer?.setData("application/x-anki-deck-id", String(node.id));
+                                            e.dataTransfer?.setData("text/plain", String(node.id));
+                                            if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+                                        } catch {
+                                            /* ignore */
+                                        }
+                                    }}
+                                    onDragEnd={() => clearDeckDrag()}
+                                    onDragOver={(e) => {
+                                        const draggedId = draggingDeckIdRef.current;
+                                        if (draggedId === null || draggedId === node.id) return;
+                                        e.preventDefault();
+                                        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+                                        if (dragOverDeckId !== node.id) {
+                                            setDragOverDeckId(node.id);
+                                            setDragOverTop(false);
+                                        }
+                                    }}
+                                    onDragLeave={(e) => {
+                                        const related = e.relatedTarget as Node | null;
+                                        if (related && e.currentTarget.contains(related)) return;
+                                        if (dragOverDeckId === node.id) setDragOverDeckId(null);
+                                    }}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        const sourceId = readDraggedDeckId(e);
+                                        if (sourceId !== null && sourceId !== node.id) onReparentDeck?.(sourceId, node.id);
+                                        clearDeckDrag();
+                                    }}
                                     onContextMenu={(e) => openMenuFromEvent(node.id, e)}
                                 >
                                     <td className="deck-row__deck">

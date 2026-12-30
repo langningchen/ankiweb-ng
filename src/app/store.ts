@@ -6,6 +6,10 @@ import type { CollectionBackend, DeckTreeNode, OverviewData, SyncState } from ".
 // Registers the built-in mock backend factory (used until the real adapter attaches).
 import "./mockBackend";
 
+/** Popup windows opened by this main window, keyed by window name (for reusing
+ *  an already-open popup and forwarding new parameters to it). */
+const popupWindows = new Map<string, Window>();
+
 /* ==========================================================================
  * Public types (stable interface for feature modules)
  * ========================================================================== */
@@ -120,6 +124,8 @@ export interface AppState {
     createDeck: (name: string) => Promise<number>;
     renameDeck: (deckId: number, name: string) => Promise<void>;
     deleteDeck: (deckId: number) => Promise<void>;
+    /** Move a deck under another deck (0 = top level). */
+    reparentDeck: (deckId: number, newParentId: number) => Promise<void>;
     syncNow: () => Promise<void>;
     /**
      * Opens a separate screen. By default a browser window (popup) is opened
@@ -376,6 +382,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
         if (get().view === "overview" && get().activeDeckId) await get().refreshOverview();
     },
 
+    reparentDeck: async (deckId, newParentId) => {
+        const backend = get().backend;
+        if (typeof backend.reparentDeck !== "function") {
+            throw new Error("当前后端不支持移动牌组。");
+        }
+        await backend.reparentDeck(deckId, newParentId);
+        await get().refreshDecks();
+        if (get().view === "overview" && get().activeDeckId) await get().refreshOverview();
+    },
+
     syncNow: async () => {
         const state = get();
         if (state.sync.status === "syncing") return;
@@ -426,6 +442,19 @@ export const useAppStore = create<AppState>()((set, get) => ({
             }
             const name = windowName(kind, effectiveParams);
             const features = popupFeatures(kind);
+            // Reuse an already-open popup for the same screen and forward the new
+            // parameters (e.g. clicking another heatmap day re-searches an open
+            // Browse popup) instead of leaving it on the old search.
+            const existingPopup = popupWindows.get(name);
+            if (existingPopup && !existingPopup.closed) {
+                try {
+                    existingPopup.focus();
+                    existingPopup.postMessage({ type: "ankiweb-ng:open-window", kind, params: effectiveParams }, window.location.origin);
+                } catch {
+                    /* popup may be cross-origin or closed */
+                }
+                return id;
+            }
             let popup: Window | null = null;
             try {
                 popup = window.open(url, name, features);
@@ -433,6 +462,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
                 popup = null;
             }
             if (popup) {
+                popupWindows.set(name, popup);
                 try {
                     popup.focus();
                 } catch {

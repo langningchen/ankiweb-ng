@@ -14,6 +14,12 @@
  */
 import { __t } from "@/i18n";
 import helloSource from "../../../examples/plugins/hello.js?raw";
+import {
+    __resetMediaSyncForTests,
+    configureMediaSync,
+    initMediaSync,
+    notifyPluginsChanged,
+} from "./mediaSync";
 import cardFrameSource from "../../../examples/plugins/card-frame.js?raw";
 
 /* ==========================================================================
@@ -91,6 +97,39 @@ export type PluginTone = "info" | "success" | "error";
 
 export type PluginEventHandler = (payload: unknown) => void;
 
+/** Context passed to plugin-registered card template field filters (e.g. fsrs-D). */
+export interface PluginFieldFilterContext {
+    /** Lower-cased filter name, e.g. "fsrs-d". */
+    filter: string;
+    /** Field name the filter was applied to (may be empty for filter-only expressions). */
+    fieldName: string;
+    /** Text produced so far by the core's built-in filters. */
+    currentText: string;
+    /** Card currently being rendered, when known. */
+    cardId?: number;
+    /** Which card side is being rendered. */
+    side?: "question" | "answer";
+}
+
+/** Handler for a plugin field filter; returns replacement text (null/undefined keeps currentText). */
+export type PluginFieldFilterHandler = (context: PluginFieldFilterContext) => string | null | undefined;
+
+/** Optional async hook run before a card is rendered, so filters can prefetch data for cardId. */
+export type PluginFieldFilterPreparer = (context: { cardId?: number }) => Promise<void> | void;
+
+/** Context for plugin-provided Browser column sort values (client-side sorting). */
+export interface PluginBrowserSortContext {
+    /** Sort key (lower-case/identity supplied by the plugin). */
+    key: string;
+    mode: "cards" | "notes";
+    daysElapsed: number;
+    /** Browse RowModel: { card?, cards, note, ... }. */
+    row: unknown;
+}
+
+/** Returns a comparable value for a plugin browser column sort key. */
+export type PluginBrowserSortValue = (context: PluginBrowserSortContext) => string | number;
+
 export interface AnkiCoreLike {
     rpc?: <T = unknown>(service: string, method: string, request?: unknown) => Promise<T>;
     getState?: () => unknown;
@@ -131,6 +170,12 @@ export interface AnkiPluginApi {
     addCardStyle(css: string): () => void;
     /** Register JS for card rendering (read via getPluginCardScripts()). */
     addCardScript(js: string): () => void;
+    /** Register a custom card-template filter (e.g. "fsrs-D") resolved at render time. */
+    registerFieldFilter(name: string, handler: PluginFieldFilterHandler): () => void;
+    /** Register an async preparer called before each card render (prefetch data for filters). */
+    registerFieldFilterPreparer(handler: PluginFieldFilterPreparer): () => void;
+    /** Register a client-side sort value for an extra Browser column key (see browse columns). */
+    registerBrowserSortValue(key: string, handler: PluginBrowserSortValue): () => void;
 }
 
 export type PluginSetupFn = (api: AnkiPluginApi) => unknown | Promise<unknown>;
@@ -168,6 +213,10 @@ declare global {
 
 interface PluginUiHooks {
     navigate?: (screen: string, params?: Record<string, unknown>) => void;
+    /** Dispatch the host reviewer "show question" action (answer -> question). */
+    reviewerShowQuestion?: () => void;
+    /** Trigger the host's normal sync flow (works without the toolbar button). */
+    syncNow?: () => void;
     openDialog?: (dialog: string, params?: Record<string, unknown>) => void;
     openWindow?: (kind: string, params?: Record<string, unknown>) => void;
     refresh?: () => void;
@@ -301,6 +350,8 @@ export function getPlugins(): PluginRecord[] {
     return out;
 }
 
+let suppressPluginsMediaPush = false;
+
 function writePlugins(plugins: PluginRecord[]): void {
     const storage = getStorage();
     if (!storage) throw new PluginError("storage", __t("无法访问本地存储，插件无法保存。"));
@@ -309,6 +360,68 @@ function writePlugins(plugins: PluginRecord[]): void {
     } catch (err) {
         throw new PluginError("storage", __t("无法保存插件到本地存储：{detail}", { detail: errorMessage(err) }));
     }
+    if (!suppressPluginsMediaPush) {
+        try {
+            notifyPluginsChanged(plugins);
+        } catch {
+            /* media sync is best-effort; never block plugin management */
+        }
+    }
+}
+
+/** Replace the local plugin registry with records pulled from media sync. */
+async function applySyncedPlugins(records: PluginRecord[]): Promise<void> {
+    const clean: PluginRecord[] = [];
+    const seen = new Set<string>();
+    for (const raw of records) {
+        const record = sanitizeRecord(raw);
+        if (record && !seen.has(record.id)) {
+            seen.add(record.id);
+            clean.push(record);
+        }
+    }
+    suppressPluginsMediaPush = true;
+    try {
+        if (!initialized) {
+            // Startup pull happens before initPlugins loads plugins.
+            writePlugins(clean);
+            notifyChange();
+            return;
+        }
+        const remoteById = new Map(clean.map((record) => [record.id, record]));
+        for (const [id, state] of [...loaded]) {
+            const record = remoteById.get(id);
+            if (!record || !record.enabled || record.code !== state.record.code) {
+                await unloadPlugin(id, { clearError: false });
+            }
+        }
+        for (const id of [...pluginErrors.keys()]) {
+            if (!remoteById.has(id)) pluginErrors.delete(id);
+        }
+        writePlugins(clean);
+        for (const record of clean) {
+            if (!record.enabled) continue;
+            if (loaded.has(record.id) || pendingLoads.has(record.id)) continue;
+            await loadPluginRecord(record);
+        }
+        notifyChange();
+    } finally {
+        suppressPluginsMediaPush = false;
+    }
+}
+
+/** Re-run loaded plugins so they re-read settings that arrived through sync. */
+async function reloadLoadedPluginsForSettings(): Promise<void> {
+    if (!initialized) return;
+    const ids = [...loaded.keys()];
+    if (ids.length === 0) return;
+    for (const id of ids) await unloadPlugin(id, { clearError: false });
+    const byId = new Map(getPlugins().map((plugin) => [plugin.id, plugin]));
+    for (const id of ids) {
+        const record = byId.get(id);
+        if (record && record.enabled) await loadPluginRecord(record);
+    }
+    notifyChange();
 }
 
 function generatePluginId(existing: PluginRecord[]): string {
@@ -428,6 +541,88 @@ interface CardEntry {
 
 const cardCssEntries: CardEntry[] = [];
 const cardScriptEntries: CardEntry[] = [];
+
+interface FieldFilterEntry {
+    pluginId: string;
+    name: string;
+    handler: PluginFieldFilterHandler;
+}
+
+const fieldFilterEntries: FieldFilterEntry[] = [];
+const fieldFilterPreparers: Array<{ pluginId: string; handler: PluginFieldFilterPreparer }> = [];
+const browserSortEntries: Array<{ pluginId: string; key: string; handler: PluginBrowserSortValue }> = [];
+
+function registerPluginBrowserSortValue(pluginId: string, rawKey: string, handler: PluginBrowserSortValue): () => void {
+    const key = rawKey.trim();
+    const entry = { pluginId, key, handler };
+    browserSortEntries.push(entry);
+    return () => {
+        const index = browserSortEntries.lastIndexOf(entry);
+        if (index >= 0) browserSortEntries.splice(index, 1);
+    };
+}
+
+/** Look up the most recently registered plugin sort value handler for a key. */
+export function getPluginBrowserSortValue(key: string): PluginBrowserSortValue | null {
+    for (let i = browserSortEntries.length - 1; i >= 0; i -= 1) {
+        if (browserSortEntries[i].key === key) return browserSortEntries[i].handler;
+    }
+    return null;
+}
+
+/** Register a plugin-provided template field filter (internal; use api.registerFieldFilter). */
+function registerPluginFieldFilter(pluginId: string, rawName: string, handler: PluginFieldFilterHandler): () => void {
+    const name = rawName.trim().toLowerCase();
+    const entry: FieldFilterEntry = { pluginId, name, handler };
+    fieldFilterEntries.push(entry);
+    return () => {
+        const index = fieldFilterEntries.lastIndexOf(entry);
+        if (index >= 0) fieldFilterEntries.splice(index, 1);
+    };
+}
+
+/** Run all registered field-filter preparers (best effort, never throws). */
+export async function preparePluginFieldFilters(context: { cardId?: number } = {}): Promise<void> {
+    if (fieldFilterPreparers.length === 0) return;
+    await Promise.all(
+        fieldFilterPreparers.map(async (entry) => {
+            try {
+                await entry.handler(context);
+            } catch (err) {
+                console.warn("[plugins] field filter preparer failed:", err);
+            }
+        }),
+    );
+}
+
+/** Apply plugin-registered filters (in template order) to a partial replacement. */
+export function applyPluginFieldFilters(
+    filters: string[],
+    currentText: string,
+    fieldName: string,
+    context: { cardId?: number; side?: "question" | "answer" } = {},
+): string {
+    let text = currentText;
+    for (const raw of filters) {
+        const name = String(raw ?? "").trim().toLowerCase();
+        if (!name) continue;
+        const entry = [...fieldFilterEntries].reverse().find((item) => item.name === name);
+        if (!entry) continue;
+        try {
+            const out = entry.handler({
+                filter: name,
+                fieldName,
+                currentText: text,
+                ...(context.cardId !== undefined ? { cardId: context.cardId } : {}),
+                ...(context.side !== undefined ? { side: context.side } : {}),
+            });
+            if (typeof out === "string") text = out;
+        } catch (err) {
+            console.error(`[plugins] field filter "${name}" failed:`, err);
+        }
+    }
+    return text;
+}
 
 /** Combined CSS registered by all loaded plugins via api.addCardStyle(css). */
 export function getPluginCardCss(): string {
@@ -763,6 +958,29 @@ function createPluginApi(record: PluginRecord, state: LoadedPlugin): AnkiPluginA
                 if (index >= 0) cardScriptEntries.splice(index, 1);
             });
         },
+        registerFieldFilter(name: string, handler: PluginFieldFilterHandler): () => void {
+            if (typeof name !== "string" || !name.trim() || typeof handler !== "function") {
+                throw new PluginError("invalid", __t("registerFieldFilter 需要非空的过滤器名称与函数。"));
+            }
+            return registerDisposer(registerPluginFieldFilter(record.id, name, handler));
+        },
+        registerFieldFilterPreparer(handler: PluginFieldFilterPreparer): () => void {
+            if (typeof handler !== "function") {
+                throw new PluginError("invalid", __t("registerFieldFilterPreparer 需要一个函数。"));
+            }
+            const entry = { pluginId: record.id, handler };
+            fieldFilterPreparers.push(entry);
+            return registerDisposer(() => {
+                const index = fieldFilterPreparers.lastIndexOf(entry);
+                if (index >= 0) fieldFilterPreparers.splice(index, 1);
+            });
+        },
+        registerBrowserSortValue(key: string, handler: PluginBrowserSortValue): () => void {
+            if (typeof key !== "string" || !key.trim() || typeof handler !== "function") {
+                throw new PluginError("invalid", __t("registerBrowserSortValue 需要非空的排序键与函数。"));
+            }
+            return registerDisposer(registerPluginBrowserSortValue(record.id, key, handler));
+        },
     };
     return api;
 }
@@ -1078,6 +1296,16 @@ export function initPlugins(): Promise<void> {
     installGlobalBridge();
     if (!initPromise) {
         initPromise = (async () => {
+            configureMediaSync({
+                getPlugins: () => getPlugins(),
+                applyRemotePlugins: (records) => applySyncedPlugins(records),
+                onSettingsApplied: () => reloadLoadedPluginsForSettings(),
+            });
+            try {
+                await initMediaSync();
+            } catch (err) {
+                console.warn("[plugins] media sync init failed:", err);
+            }
             initialized = true;
             const plugins = getPlugins().filter((plugin) => plugin.enabled);
             await Promise.all(plugins.map((plugin) => loadPluginRecord(plugin)));
@@ -1102,8 +1330,13 @@ export async function __resetPluginRuntimeForTests(): Promise<void> {
     eventListeners.clear();
     cardCssEntries.length = 0;
     cardScriptEntries.length = 0;
+    fieldFilterEntries.length = 0;
+    fieldFilterPreparers.length = 0;
+    browserSortEntries.length = 0;
     initPromise = null;
     initialized = false;
+    suppressPluginsMediaPush = false;
+    __resetMediaSyncForTests();
     moduleLoader = defaultPluginModuleLoader;
     apiConfig.rpcReadyTimeoutMs = DEFAULT_RPC_READY_TIMEOUT_MS;
     const w = getWindow();

@@ -192,6 +192,17 @@ export class Vfs {
     if (this.tracking && this.onChange) this.onChange({ type: 'write', path });
   }
 
+  /** Bump the parent directory mtime after a child is added/updated/removed.
+   * Media sync (core ChangeTracker) keys off the media folder mtime before it
+   * rescans file mtimes, so children changes must update the directory too. */
+  private touchParentDir(path: string): void {
+    const parent = this.nodes.get(parentPath(path));
+    if (parent && !parent.deleted && parent.type === 'dir') {
+      parent.mtimeMs = this.now();
+      parent.ctimeMs = parent.mtimeMs;
+    }
+  }
+
   private emitDelete(path: string): void {
     if (this.tracking && this.onChange) this.onChange({ type: 'delete', path });
   }
@@ -306,6 +317,7 @@ export class Vfs {
     if (node.type === 'dir') throw new VfsError(ERRNO.ISDIR, 'EISDIR: ' + p);
     this.nodes.delete(p);
     node.deleted = true;
+    this.touchParentDir(p);
     this.emitDelete(p);
   }
 
@@ -342,6 +354,8 @@ export class Vfs {
       this.nodes.delete(oldPath);
       this.nodes.set(newPath, oldNode);
       oldNode.ctimeMs = this.now();
+      this.touchParentDir(oldPath);
+      this.touchParentDir(newPath);
       this.emitDelete(oldPath);
       this.emitWrite(newPath);
       for (const fd of this.fds.values()) {
@@ -371,6 +385,8 @@ export class Vfs {
       if (fd.path === oldPath) fd.path = newPath;
       else if (fd.path.startsWith(prefix)) fd.path = newPath + fd.path.slice(oldPath.length);
     }
+    this.touchParentDir(oldPath);
+    this.touchParentDir(newPath);
   }
 
   private resizeNode(node: FsNode, size: number): void {
@@ -421,6 +437,7 @@ export class Vfs {
       }
       this.nodes.set(p, node);
     }
+    this.touchParentDir(p);
     this.emitWrite(p);
   }
 
@@ -588,6 +605,7 @@ export class Vfs {
     };
     this.fds.set(fd, entry);
     if (options.create || (options.truncate && write)) {
+      this.touchParentDir(path);
       entry.dirty = true;
       this.emitWrite(path);
     }
@@ -650,6 +668,7 @@ export class Vfs {
     node.ctimeMs = node.mtimeMs;
     if (updatePos) entry.pos = end;
     if (!node.deleted) {
+      this.touchParentDir(entry.path);
       entry.dirty = true;
       this.emitWrite(entry.path);
     }

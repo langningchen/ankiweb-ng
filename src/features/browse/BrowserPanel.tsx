@@ -412,6 +412,32 @@ export function BrowserPanel({
         [rows, sort, mode, timing.daysElapsed],
     );
     sortedRowsRef.current = sortedRows;
+    // Plugin-defined Browser columns can request client-side sorting through the
+    // host event bus (e.g. FSRS Helper's Target R column).
+    useEffect(() => {
+        const onPluginSort = (event: Event) => {
+            const detail = (event as CustomEvent<{ key?: unknown; dir?: unknown; mode?: unknown }>).detail;
+            if (!detail || typeof detail.key !== "string" || !detail.key) return;
+            const targetMode: BrowseMode = detail.mode === "notes" || detail.mode === "cards" ? detail.mode : modeRef.current;
+            const dir: SortState["dir"] = detail.dir === "asc" || detail.dir === "desc" ? detail.dir : "desc";
+            setSortByMode((prev) => {
+                const next: Record<BrowseMode, SortState> = { ...prev, [targetMode]: { key: detail.key as ColumnKey, dir } };
+                lsWrite(LS.sort, next);
+                return next;
+            });
+        };
+        window.addEventListener("ankiweb-ng:browse-sort", onPluginSort);
+        return () => window.removeEventListener("ankiweb-ng:browse-sort", onPluginSort);
+    }, []);
+    useEffect(() => {
+        try {
+            window.dispatchEvent(
+                new CustomEvent("ankiweb-ng:browse-sort-changed", { detail: { mode, sort: sortByMode[mode] } }),
+            );
+        } catch {
+            /* ignore */
+        }
+    }, [mode, sortByMode]);
     const allRowNoteIds = useMemo(() => {
         const set = new Set<number>();
         for (const row of sortedRows) set.add(row.note.id);

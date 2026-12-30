@@ -846,3 +846,31 @@
     width: max-content;
     padding: 3px;
 }
+
+/* Deck drag-and-drop reparenting (desktop Anki deckbrowser drag/drop parity). */
+.deck-row[draggable="true"] {
+    cursor: grab;
+}
+
+.deck-row[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.deck-row.is-dragging {
+    opacity: 0.55;
+}
+
+.deck-row.drag-hover > td,
+.deck-row.is-drag-over > td {
+    background: var(--accent-soft, rgba(47, 115, 229, 0.12));
+}
+
+.deck-row.drag-hover > td:first-child,
+.deck-row.is-drag-over > td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent, #2f73e5);
+}
+
+.deck-table__spacer.is-drag-over td {
+    background: var(--accent-soft, rgba(47, 115, 229, 0.12));
+    box-shadow: inset 0 0 0 1px var(--accent, #2f73e5);
+}

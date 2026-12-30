@@ -12,6 +12,7 @@ import { anki } from "@/core";
 import { getBackend } from "@/app/backend";
 import { createMockBrowseSource } from "./mock";
 import { stripHtmlLocally } from "./format";
+import { applyPluginFieldFilters, preparePluginFieldFilters } from "@/features/plugins/runtime";
 import type {
     BrowseCard,
     BrowseDataSource,
@@ -187,7 +188,7 @@ function mapTagNode(raw: unknown, parentPath: string): TagTreeNodeData {
     };
 }
 
-function nodesToHtml(nodes: unknown): string {
+function nodesToHtml(nodes: unknown, context: { cardId?: number; side?: "question" | "answer" } = {}): string {
     if (!Array.isArray(nodes)) return "";
     const out: string[] = [];
     for (const raw of nodes) {
@@ -198,7 +199,21 @@ function nodesToHtml(nodes: unknown): string {
         }
         const replacement = node.replacement ? asWire(node.replacement) : null;
         if (replacement && typeof replacement.currentText === "string") {
-            out.push(replacement.currentText);
+            const filters = Array.isArray(replacement.filters)
+                ? replacement.filters.filter((item): item is string => typeof item === "string")
+                : [];
+            if (filters.length > 0) {
+                out.push(
+                    applyPluginFieldFilters(
+                        filters,
+                        replacement.currentText,
+                        typeof replacement.fieldName === "string" ? replacement.fieldName : "",
+                        context,
+                    ),
+                );
+            } else {
+                out.push(replacement.currentText);
+            }
         }
     }
     return out.join("");
@@ -339,9 +354,10 @@ export function createCoreBrowseSource(): BrowseDataSource {
                 browser: true,
                 partialRender: false,
             });
+            await preparePluginFieldFilters({ cardId });
             return {
-                questionHtml: nodesToHtml(res?.questionNodes),
-                answerHtml: nodesToHtml(res?.answerNodes),
+                questionHtml: nodesToHtml(res?.questionNodes, { cardId, side: "question" }),
+                answerHtml: nodesToHtml(res?.answerNodes, { cardId, side: "answer" }),
                 css: str(res?.css),
                 isEmpty: Boolean(res?.isEmpty),
             };

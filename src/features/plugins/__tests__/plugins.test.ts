@@ -855,3 +855,61 @@ test("notify falls back to an in-page toast when the host has no notify hook", a
     assert.equal(toast?.attributes["data-anki-plugin-toast"], "error");
     assert.equal(toast?.attributes.role, "alert");
 });
+
+test("field filter API applies custom template filters and preparers, and cleans up on unload", async () => {
+    const server = (globalThis as any).__viteServer;
+    const cardHtml = await server.ssrLoadModule("/src/features/study/cardHtml.ts");
+    const record = await runtime.installPluginSource(
+        makePluginSource(
+            "Filter Plugin",
+            [
+                "let cached = '';",
+                "api.registerFieldFilterPreparer(async ({ cardId }) => { cached = 'prep:' + cardId; });",
+                "api.registerFieldFilter('my-X', (ctx) => (cached ? cached + '|' + ctx.fieldName + '|' + ctx.side + '|' : '') + ctx.currentText.toUpperCase());",
+            ].join("\n"),
+        ),
+        { filename: "filter.js" },
+    );
+    assert.equal(runtime.applyPluginFieldFilters(["my-x"], "abc", "Front", { cardId: 7, side: "answer" }), "ABC");
+    await runtime.preparePluginFieldFilters({ cardId: 7 });
+    assert.equal(runtime.applyPluginFieldFilters(["my-x"], "abc", "Front", { cardId: 7, side: "answer" }), "prep:7|Front|answer|ABC");
+    const html = cardHtml.flattenNodes(
+        [
+            { text: "A" },
+            { replacement: { fieldName: "Front", currentText: "abc", filters: ["my-x"] } },
+        ],
+        { cardId: 7, side: "answer" },
+    );
+    assert.equal(html, "Aprep:7|Front|answer|ABC");
+
+    await runtime.installPluginSource(
+        makePluginSource("Filter Plugin 2", "api.registerFieldFilter('my-x', () => 'override');"),
+        { filename: "filter2.js" },
+    );
+    assert.equal(runtime.applyPluginFieldFilters(["my-x"], "abc", "Front", {}), "override");
+    await runtime.setPluginEnabled(record.id, false);
+    assert.equal(runtime.applyPluginFieldFilters(["my-x"], "abc", "Front", {}), "override");
+    await runtime.__resetPluginRuntimeForTests();
+    assert.equal(runtime.applyPluginFieldFilters(["my-x"], "abc", "Front", {}), "abc");
+});
+
+test("browser sort value API sorts plugin columns and cleans up", async () => {
+    const server = (globalThis as any).__viteServer;
+    const columns = await server.ssrLoadModule("/src/features/browse/columns.ts");
+    const rows = [
+        { key: 1, card: { interval: 3 }, cards: [{ interval: 3 }], note: { id: 1, fields: [], tags: [] } },
+        { key: 2, card: { interval: 1 }, cards: [{ interval: 1 }], note: { id: 2, fields: [], tags: [] } },
+        { key: 3, card: { interval: 2 }, cards: [{ interval: 2 }], note: { id: 3, fields: [], tags: [] } },
+    ];
+    const record = await runtime.installPluginSource(
+        makePluginSource("Sort Plugin", "api.registerBrowserSortValue('mySort', ({ row }) => row.card.interval);"),
+        { filename: "sort.js" },
+    );
+    assert.equal(columns.isColumnSortable("mySort", "cards"), true);
+    const sorted = columns.sortRows(rows, { key: "mySort", dir: "desc" }, "cards", 0);
+    assert.deepEqual(sorted.map((r: any) => r.key), [1, 3, 2]);
+    await runtime.setPluginEnabled(record.id, false);
+    assert.equal(columns.isColumnSortable("mySort", "cards"), false);
+    const unsorted = columns.sortRows(rows, { key: "mySort", dir: "desc" }, "cards", 0);
+    assert.deepEqual(unsorted.map((r: any) => r.key), [1, 2, 3]);
+});

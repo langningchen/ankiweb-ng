@@ -74,6 +74,8 @@ export interface CollectionBackend {
     deleteDeck(deckId: number): Promise<void>;
     /** Optional: persist collapsed state of the deck tree. */
     setDeckCollapsed?(deckId: number, collapsed: boolean): Promise<void>;
+    /** Move a deck under a new parent deck (0 = top level). */
+    reparentDeck?(deckId: number, newParentId: number): Promise<void>;
     getSyncState(): Promise<SyncState>;
     /** Run a sync; resolves with the new sync state. */
     sync(): Promise<SyncState>;
