@@ -53,6 +53,8 @@ test.describe("deck management", () => {
         // Deck names are full "::"-joined paths: keep the parent prefix so the
         // renamed deck stays nested under 测试牌组.
         await page.getByTestId("rename-deck-input").fill("测试牌组::改名子牌组");
+        // Editing the name must clear any prior error instead of showing a bogus "null" error.
+        await expect(page.getByTestId("dialog-rename-deck").locator(".dialog-error")).toHaveCount(0);
         await page.getByTestId("rename-deck-ok").click();
         await expect(page.getByTestId("dialog-rename-deck")).toHaveCount(0, { timeout: 15_000 });
         await expect(page.locator('[data-testid^="deck-link-"]').filter({ hasText: "改名子牌组" })).toBeVisible();

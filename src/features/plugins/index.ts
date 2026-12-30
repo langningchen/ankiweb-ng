@@ -11,6 +11,8 @@
  */
 export { AddonsDialog } from "./AddonsDialog";
 export type { AddonsDialogProps } from "./AddonsDialog";
+export { BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled } from "./catalog";
+export type { BuiltinPluginEntry } from "./catalog";
 export {
     MAX_PLUGIN_BYTES,
     PLUGIN_API_VERSION,
@@ -32,7 +34,6 @@ export {
     installPluginFromFile,
     installPluginFromUrl,
     installPluginSource,
-    installSample,
     isPluginLoaded,
     isPluginsInitialized,
     onPluginEvent,

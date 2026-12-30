@@ -697,44 +697,39 @@ test("installPluginFromUrl fetches scripts and reports CORS/HTTP/HTML failures c
     }
 });
 
-test("installSample installs both example plugins, loads them and skips duplicates", async () => {
-    const installed = await runtime.installSample();
-    assert.equal(installed.length, 2);
-    assert.deepEqual(
-        installed.map((p: any) => p.name).sort(),
-        ["Sample: Hello", "Sample: Card Border"].sort(),
+test("built-in plugin catalog lists the 8 unofficial plugins and matches shipped manifests", async () => {
+    const server = (globalThis as any).__viteServer;
+    const catalog = await server.ssrLoadModule("/src/features/plugins/catalog.ts");
+    const fs = await import("node:fs");
+    const entries = catalog.BUILTIN_PLUGINS as Array<{
+        slug: string;
+        file: string;
+        name: string;
+        description: string;
+        original: string;
+    }>;
+    assert.equal(entries.length, 8);
+    assert.equal(new Set(entries.map((entry) => entry.slug)).size, 8);
+    assert.equal(new Set(entries.map((entry) => entry.file)).size, 8);
+    assert.equal(new Set(entries.map((entry) => entry.name)).size, 8);
+    for (const entry of entries) {
+        assert.match(entry.file, /^[a-z0-9-]+\.js$/);
+        assert.ok(entry.description.trim().length > 0, entry.slug);
+        assert.ok(entry.original.trim().length > 0, entry.slug);
+        const source = fs.readFileSync(path.join(ROOT, "public/plugins", entry.file), "utf8");
+        assert.ok(source.includes("export const manifest = {"), entry.file);
+        assert.ok(source.includes(`name: ${JSON.stringify(entry.name)}`), `${entry.file} manifest name matches catalog`);
+        assert.ok(source.includes("非官方"), `${entry.file} carries the unofficial disclaimer`);
+        assert.equal(typeof source, "string");
+    }
+    const first = entries[0];
+    assert.equal(catalog.builtinPluginUrl(first, "https://example.test", "/"), "https://example.test/plugins/auto-sync.js");
+    assert.equal(
+        catalog.builtinPluginUrl(first, "https://example.test", "/app/"),
+        "https://example.test/app/plugins/auto-sync.js",
     );
-    assert.equal(runtime.getPlugins().length, 2);
-    assert.equal(runtime.getPlugins().every((p: any) => p.enabled && runtime.isPluginLoaded(p.id)), true);
-
-    // hello.js: notify + global style + main:ready listener.
-    assert.deepEqual(notified, [["Hello from Sample: Hello!", "success"]]);
-    const helloStyle = doc.head.children.find((el) => el.tagName === "STYLE");
-    assert.ok(helloStyle);
-    assert.equal(helloStyle?.attributes["data-anki-plugin"], installed.find((p: any) => p.name === "Sample: Hello").id);
-    assert.match(helloStyle?.textContent ?? "", /anki-plugin-hello-banner/);
-
-    // card-frame.js: card CSS registry only (no card scripts).
-    assert.match(runtime.getPluginCardCss(), /border: 2px solid #306bec/);
-    assert.deepEqual(runtime.getPluginCardScripts(), []);
-
-    // Host emits main:ready through the bridge → hello's listener notifies.
-    win.ankiWebPlugins.emit("main:ready", { view: "decks" });
-    assert.deepEqual(notified[1], ["Plugin ready: Hello is running.", "info"]);
-
-    // Disabling card-frame removes its CSS but keeps hello's style and listeners.
-    const cardFrame = installed.find((p: any) => p.name === "Sample: Card Border");
-    await runtime.setPluginEnabled(cardFrame.id, false);
-    assert.equal(runtime.getPluginCardCss(), "");
-    assert.ok(doc.head.children.some((el) => el.tagName === "STYLE"));
-    win.ankiWebPlugins.emit("main:ready", {});
-    assert.equal(notified.length, 3);
-
-    // Installing samples again adds nothing and does not re-run setup.
-    const again = await runtime.installSample();
-    assert.equal(again.length, 2);
-    assert.equal(runtime.getPlugins().length, 2);
-    assert.equal(notified.length, 3);
+    assert.equal(catalog.isBuiltinPluginInstalled(first, [{ name: "Other plugin" }]), false);
+    assert.equal(catalog.isBuiltinPluginInstalled(first, [{ name: first.name }]), true);
 });
 
 /* ==========================================================================

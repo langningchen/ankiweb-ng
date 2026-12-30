@@ -74,7 +74,13 @@ function useDialogCloser() {
 function useErrorMessage(): [string | null, (err: unknown) => void, () => void] {
     const [error, setError] = useState<string | null>(null);
     const set = useCallback((err: unknown) => {
-        setError(err instanceof Error ? err.message : String(err));
+        if (err instanceof Error && err.message) setError(err.message);
+        else if (err instanceof Error) setError("操作失败，请重试。");
+        else if (err == null) setError("操作失败，请重试。");
+        else {
+            const text = String(err);
+            setError(text && text !== "null" && text !== "undefined" ? text : "操作失败，请重试。");
+        }
     }, []);
     const clear = useCallback(() => setError(null), []);
     return [error, set, clear];
@@ -92,7 +98,7 @@ function CreateDeckDialog({ params }: { params: Record<string, unknown> }) {
     // study-deck filter text when opened from the chooser).
     const initialName = typeof params.initialName === "string" && params.initialName ? params.initialName : currentDeckName;
     const [name, setName] = useState(initialName);
-    const [error, setError] = useErrorMessage();
+    const [error, setError, clearError] = useErrorMessage();
     const [busy, setBusy] = useState(false);
 
     const submit = async () => {
@@ -154,7 +160,7 @@ function CreateDeckDialog({ params }: { params: Record<string, unknown> }) {
                     invalid={!!error}
                     onChange={(e) => {
                         setName(e.target.value);
-                        setError(null);
+                        clearError();
                     }}
                     onFocus={(e) => e.currentTarget.select()}
                 />
@@ -174,7 +180,7 @@ function RenameDeckDialog({ params }: { params: Record<string, unknown> }) {
     const deck = useAppStore((s) => findDeck(s.decks, deckId));
     const renameDeck = useAppStore((s) => s.renameDeck);
     const [name, setName] = useState(deck?.name ?? "");
-    const [error, setError] = useErrorMessage();
+    const [error, setError, clearError] = useErrorMessage();
     const [busy, setBusy] = useState(false);
 
     const submit = async () => {
@@ -232,7 +238,7 @@ function RenameDeckDialog({ params }: { params: Record<string, unknown> }) {
                     invalid={!!error}
                     onChange={(e) => {
                         setName(e.target.value);
-                        setError(null);
+                        clearError();
                     }}
                     onFocus={(e) => e.currentTarget.select()}
                 />

@@ -10,9 +10,9 @@ Related files:
 | `src/features/plugins/AddonsDialog.tsx` | "Tools → Plugins" dialog (`data-testid=dialog-addons`) |
 | `src/features/plugins/plugins.css` | Dialog styles (reuses the `Dialog` primitive; no Windows title bar/close ×) |
 | `src/features/plugins/index.ts` | Public exports (`AddonsDialog`, `initPlugins`, etc.) |
-| `src/features/plugins/__tests__/plugins.test.ts` | Node unit tests (15 items) |
+| `src/features/plugins/__tests__/plugins.test.ts` | Node unit tests (17 items) |
 | `src/features/plugins/__harness.html` / `__harness.tsx` | Standalone browser verification page (no wasm core / App shell needed) |
-| `examples/plugins/hello.js`, `examples/plugins/card-frame.js` | Sample plugins ("Install sample plugins" built in) |
+| `src/features/plugins/catalog.ts` | Built-in plugin catalog: the 8 unofficial Anki Web NG plugins shown in the Add-ons dialog (not Anki official) |
 | `src/i18n/dict/en-US/common.json` | English plugin UI (`node scripts/i18n-extract.mjs --area common` → missing 0) |
 
 ---
@@ -181,7 +181,8 @@ Additional conventions:
 import {
     // lifecycle / storage
     initPlugins, getPlugins, setPluginEnabled, deletePlugin, reloadPlugin,
-    installPluginSource, installPluginFromFile, installPluginFromUrl, installSample,
+    installPluginSource, installPluginFromFile, installPluginFromUrl,
+    BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled,
     getPluginError, getPluginErrors, isPluginLoaded, isPluginsInitialized, subscribePlugins,
     // events
     emitPluginEvent, onPluginEvent, PLUGIN_EVENTS,
@@ -197,7 +198,7 @@ import {
 - **`installPluginSource(code, { filename?, sourceUrl? })`**: validate → persist (default `enabled: true`) → load immediately. Returns the record; if `setup` throws, the plugin is still installed but the error is recorded (use `getPluginError(id)` with the return value to check).
 - **`installPluginFromFile(file)`**: accepts `.js` / `.mjs`; explicitly rejects `.ankiaddon` / `.zip` / `.py` with the reason; rejects other extensions; read failure or validation failure throws `PluginError`.
 - **`installPluginFromUrl(url)`**: http/https only; GET fetches text (`credentials: "omit", cache: "no-store"`). Rejects `.ankiaddon/.zip/.py` paths before the request; network/CORS failure (`fetch` TypeError) shows hint "may be a cross-origin CORS restriction or network error"; HTTP non-2xx reports "HTTP {status}"; an HTML page response reports "not a JavaScript plugin file".
-- **`installSample()`**: installs the built-in `examples/plugins/hello.js` and `card-frame.js` (skips plugins whose identical source is already installed; if installed but not loaded and enabled, loads it); returns the two sample records.
+- **`BUILTIN_PLUGINS` / `builtinPluginUrl(entry, origin, baseUrl?)` / `isBuiltinPluginInstalled(entry, installed)`** (`catalog.ts`): static catalog of the 8 unofficial Anki Web NG plugins shipped under `public/plugins/` (Auto Sync, Enhance main window, FSRS Helper, Hide Mouse Cursor, Progress Bar, Review Heatmap, SwiftAnki, Toggle front and back). `entry.name` matches the module's `manifest.name`, so the dialog detects already-installed copies; `builtinPluginUrl` resolves `plugins/<file>` under the app base URL. The old bundled sample plugins (`examples/plugins/hello.js` and `card-frame.js`) and `installSample()` were removed.
 - **`setPluginEnabled(id, enabled)`**: writes storage → enable loads, disable disposes and removes styles/listeners/card injection; disabling clears that plugin's error. If `setup` fails on enable: the record remains `enabled: true` and the error stays visible (can click "Reload" to retry or disable); disabling can recover at any time.
 - **`deletePlugin(id)`**: delete from storage → dispose/unload → clear errors. `setPluginEnabled` / `deletePlugin` / `reloadPlugin` throw `PluginError("not_found")` for nonexistent ids.
 - **`reloadPlugin(id)`**: after dispose, if the record is still enabled, import + setup again.
@@ -213,7 +214,7 @@ Entry: **Tools → Plugins** (menu `menu-addons`, shortcut `Ctrl+Shift+A`) opens
 - **Info bar**: explicitly states that desktop Python/Qt add-ons cannot run in the browser and why, and links to `/docs/PLUGINS.md` (`data-testid=plugin-docs-link`). Also includes a security notice (plugins = full JS privileges).
 - **Install local plugin...**: `<input type="file" accept=".js,.mjs">`, `data-testid=plugin-install-file` (transparently overlaid on the button; can be clicked directly or via Playwright `setInputFiles`).
 - **Install from URL**: `data-testid=plugin-url-input` + `data-testid=plugin-install-url` (button disabled when input is empty; Enter triggers). The target server must allow cross-origin (`Access-Control-Allow-Origin`); otherwise a CORS hint is shown without crashing.
-- **Install sample plugins**: `data-testid=plugin-install-sample`.
+- **Built-in Anki Web NG plugin catalog (非 Anki 官方)**: `data-testid=plugin-catalog` lists the 8 unofficial plugins with name/description/desktop-add-on reference and an install button per entry (`data-testid=plugin-catalog-item-<slug>` / `data-testid=plugin-catalog-install-<slug>`; installed entries show disabled "已安装"). Installing one fetches `<base>/plugins/<file>` and calls `installPluginFromUrl`.
 - **Installed list**: each item `data-testid=plugin-item-<id>`, showing name, version, author, description, enabled state/error (`data-testid=plugin-error-<id>`);
   - Enable toggle: native checkbox `data-testid=plugin-toggle-<id>` (`role` is checkbox; supports `isChecked()`/`click()`; takes effect immediately; disabling disposes);
   - Reload: `data-testid=plugin-reload-<id>` (not clickable when disabled; used to retry failures/re-import);
@@ -247,7 +248,7 @@ getPluginCardScripts(): string[] // JS source snippets registered via api.addCar
    - `card:rendered` event: in the same render effect, `window.ankiWebPlugins?.emit("card:rendered", { cardId, side })`.
 2. **Editor/template preview (`src/features/editor/preview.ts`, `CardPreviewDialog.tsx`)**
    - The preview iframe is a sandboxed `srcdoc`: when assembling the HTML, include `<style>${getPluginCardCss()}</style>`; if scripts are needed, append `<script>${getPluginCardScripts().join("\n")}</script>` at the end of `srcdoc`, and ensure the iframe `sandbox` includes `allow-scripts` (the current preview may not enable it; styles can still be injected without scripts). Note that plugin CSS uses `.card` selectors, and the card in the preview document is usually also `.card`, so it applies directly (or use `scopeCardCss` as well).
-3. **Sample plugin `examples/plugins/card-frame.js`** only uses `addCardStyle`; before wiring, installing it will not change card appearance, but you can verify in the dialog that enabling/disabling toggles `getPluginCardCss()` between including/excluding the border CSS.
+3. **Plugins using `addCardStyle`**: before the host wiring in §7, installing one will not change card appearance, but you can verify in the dialog that enabling/disabling toggles `getPluginCardCss()` between including/excluding its CSS.
 
 Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/plugins` or `./runtime`).
 
@@ -268,7 +269,7 @@ Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/pl
   - **Plugin Browser sort keys**: `api.registerBrowserSortValue(key, handler)` plus `window` events `ankiweb-ng:browse-sort` / `ankiweb-ng:browse-sort-changed`, wired in `browse/columns.ts` and `BrowserPanel.tsx` (used by FSRS Helper's Target R column).
 - Popup window reuse: `store.ts` remembers popup windows by name and forwards new parameters via `postMessage` (`ankiweb-ng:open-window`); `BrowseWindow.tsx` listens and re-runs the new `initialSearch` (e.g. Review Heatmap clicking another day while Browse is already open in popup mode).
 - **Media-synced plugin registry & settings** (`src/features/plugins/mediaSync.ts`, wired in `runtime.ts`): the installed plugin list and a settings snapshot (all `ankiweb-ng.plugin.*` keys + app UI preference allow-list) are mirrored to `collection.media/_ankiweb_ng_plugins.json` and `collection.media/_ankiweb_ng_settings.json`, pulled before plugins load and again after sync (`sync:finished`/`sync:media-finished`), pushed on local changes (debounced), and flushed at the start of `syncAction()` before collection/media sync. `src/runtime/vfs.ts` bumps parent-directory mtimes on child writes/removals so the core media change tracker detects the files. See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the user-facing description.
-- Card injection: `getPluginCardCss()`/`getPluginCardScripts()` are wired into review (`ReviewerView`/`study/cardHtml.ts`) and the add/browse preview documents (`editor/data.ts`, `browse/format.ts`); `examples/plugins/card-frame.js` takes effect once installed.
+- Card injection: `getPluginCardCss()`/`getPluginCardScripts()` are wired into review (`ReviewerView`/`study/cardHtml.ts`) and the add/browse preview documents (`editor/data.ts`, `browse/format.ts`); plugins using `addCardStyle`/`addCardScript` take effect once installed.
 - Documentation link: `scripts/copy-public-docs.mjs` copies `docs/PLUGINS.md`, `docs/WEB-PLUGINS.md` and `docs/audit/reuse.md` to `public/docs/` during `pnpm build` (in-app `/docs/PLUGINS.md` works).
 - `src/app/dialogs.tsx`: imports `AddonsDialog as RealAddonsDialog` (line 31); `case "addons"` renders `<RealAddonsDialog key="addons" open onClose={closeDialog} />` (around lines 467-468).
 - `src/app/store.ts`: `DialogKind` includes `"addons"` (line 42).
@@ -316,20 +317,11 @@ Exported: `getPluginCardCss`, `getPluginCardScripts` (import from `@/features/pl
 
 ---
 
-## 11. Sample Plugins
+## 11. Built-in Plugin Catalog (Anki Web NG, not Anki official)
 
-- `examples/plugins/hello.js`
-  - `manifest`: `Sample: Hello` 1.0.0;
-  - `setup`: `api.notify("Hello from Sample: Hello!", "success")`, `api.addGlobalStyle(...)` adds `.anki-plugin-hello-banner` styles, and listens for `main:ready` (shows "Plugin ready: Hello is running." when the host emits it); returns dispose to cancel the listener and style.
-- `examples/plugins/card-frame.js`
-  - `manifest`: `Sample: Card Border` 1.0.0;
-  - `setup`: `api.addCardStyle(...)` adds a blue border to `.card` (including night mode); returns dispose. After installation `getPluginCardCss()` immediately includes this CSS; actual display requires the host to wire card rendering per §7.
+`public/plugins/` ships 8 **unofficial, user-made browser ports** of well-known desktop add-ons (Auto Sync, Enhance main window, FSRS Helper, Hide Mouse Cursor, Progress Bar, Review Heatmap, SwiftAnki, Toggle front and back). They are **not** official Anki add-ons and are not affiliated with or endorsed by Anki or the original authors. The old bundled sample plugins were removed.
 
-Click "Install sample plugins" in the dialog to install both at once (already-installed ones are skipped), or use "Install local plugin..." to select these two files directly.
-
-### Unofficial web ports of desktop add-ons (user-made, not affiliated)
-
-`public/plugins/` also contains 8 **unofficial, user-made browser ports** of well-known desktop add-ons (Auto Sync, Enhance main window, FSRS Helper, Hide Mouse Cursor, Progress Bar, Review Heatmap, SwiftAnki, Toggle front and back). They are **not** official Anki add-ons and are not affiliated with or endorsed by Anki or the original authors. See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the list, disclaimers and install instructions.
+The Plugins dialog lists them in the **Anki Web NG 自制插件（非 Anki 官方）** catalog (`src/features/plugins/catalog.ts`), with one-click install buttons. Installing fetches `<base>/plugins/<file>` from the same origin and installs it as a normal browser JS plugin (the manifest name identifies an installed copy). See [WEB-PLUGINS.md](./WEB-PLUGINS.md) for the per-plugin list, disclaimers and implementation notes.
 
 ---
 
@@ -358,7 +350,7 @@ Click "Install sample plugins" in the dialog to install both at once (already-in
 node --experimental-strip-types --test src/features/plugins/__tests__/plugins.test.ts
 ```
 
-Coverage (15 items, all pass):
+Coverage (17 items, all pass):
 
 - Install/persist/load + full API delegation (`version/manifest/anki/rpc/notify/openDialog/openWindow/refresh/getState/getProfileId/on/emit/addGlobalStyle/addCardStyle/addCardScript`);
 - Named `setup`, `export default { setup, manifest }`, manifest omitted falling back to file name/version;
@@ -370,7 +362,7 @@ Coverage (15 items, all pass):
 - Desktop plugin rejection (`.ankiaddon/.zip/.py` files, `from aqt`, `import PyQt6`, code containing the `python` marker, `.js` with Python content);
 - File install (`.js/.mjs`, fallback file name, extension/read/syntax errors);
 - URL install success, CORS failure, HTTP 404, HTML response, empty/invalid/non-http/desktop-extension validation (mock fetch);
-- `installSample()` installs the two samples, notifications, global style, card CSS, `main:ready` event, repeated install does not re-execute;
+- `BUILTIN_PLUGINS` catalog lists 8 unique unofficial plugins whose descriptions/original references are present and whose names match the `manifest.name` of the shipped `public/plugins/*.js` files; `builtinPluginUrl` resolves under base URLs; `isBuiltinPluginInstalled` matches by manifest name;
 - `rpc` rejects on timeout with no core, waits and succeeds when the core appears later; event bus isolates throwing handlers and supports unsubscribe;
 - localStorage corruption tolerance, write failure reports storage error; DOM toast fallback when notify has no host.
 
@@ -409,4 +401,4 @@ node scripts/i18n-extract.mjs --area common   # → "# common — missing en-US:
 ```
 
 - typecheck passes; 61 new plugin-related UI/runtime strings (including 58 new English strings + reuse of existing `Plugins/Close/Delete`, etc.) all go through `__t`, `common.json` is complete, missing 0.
-- No files were modified outside `src/features/plugins/**`, `examples/plugins/**`, `docs/PLUGINS.md`, `src/i18n/dict/en-US/common.json` (App/menu/dialog wiring was done by lead in parallel).
+- No files were modified outside `src/features/plugins/**`, `docs/PLUGINS.md`, `src/i18n/dict/en-US/common.json` (App/menu/dialog wiring was done by lead in parallel).

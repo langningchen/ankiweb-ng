@@ -13,14 +13,12 @@
  * host wiring instructions.
  */
 import { __t } from "@/i18n";
-import helloSource from "../../../examples/plugins/hello.js?raw";
 import {
     __resetMediaSyncForTests,
     configureMediaSync,
     initMediaSync,
     notifyPluginsChanged,
 } from "./mediaSync";
-import cardFrameSource from "../../../examples/plugins/card-frame.js?raw";
 
 /* ==========================================================================
  * Constants & public types
@@ -1211,25 +1209,6 @@ export async function installPluginFromUrl(input: string): Promise<PluginRecord>
         throw new PluginError("unsupported", __t("该地址返回的是网页而不是 JavaScript 插件文件。请确认 URL 指向 .js/.mjs 源文件。"));
     }
     return await installPluginSource(code, { filename, sourceUrl: parsed.toString() });
-}
-
-/** Install the bundled sample plugins (examples/plugins/hello.js and card-frame.js); already-installed samples are skipped. */
-export async function installSample(): Promise<PluginRecord[]> {
-    const samples: Array<{ code: string; filename: string }> = [
-        { code: helloSource, filename: "hello.js" },
-        { code: cardFrameSource, filename: "card-frame.js" },
-    ];
-    const results: PluginRecord[] = [];
-    for (const sample of samples) {
-        const existing = getPlugins().find((plugin) => plugin.code === sample.code);
-        if (existing) {
-            if (existing.enabled && !loaded.has(existing.id)) await loadPluginRecord(existing);
-            results.push({ ...existing });
-            continue;
-        }
-        results.push(await installPluginSource(sample.code, { filename: sample.filename }));
-    }
-    return results;
 }
 
 /** Enable or disable a plugin. Disabling disposes the running plugin and removes its styles/listeners. */

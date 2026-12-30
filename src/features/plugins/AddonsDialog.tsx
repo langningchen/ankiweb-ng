@@ -8,12 +8,13 @@ import {
     initPlugins,
     installPluginFromFile,
     installPluginFromUrl,
-    installSample,
     reloadPlugin,
     setPluginEnabled,
     subscribePlugins,
 } from "./runtime";
 import type { PluginRecord } from "./runtime";
+import { BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled } from "./catalog";
+import type { BuiltinPluginEntry } from "./catalog";
 import "./plugins.css";
 
 export interface AddonsDialogProps {
@@ -100,25 +101,12 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
             reportInstalled(record);
         });
 
-    const handleSample = () =>
-        run("install-sample", async () => {
-            const before = getPlugins().length;
-            const installed = await installSample();
-            const added = getPlugins().length - before;
-            const failed = installed.filter((plugin) => getPluginError(plugin.id));
-            if (failed.length > 0) {
-                const detail = failed
-                    .map((plugin) => `${plugin.name}: ${getPluginError(plugin.id) ?? ""}`)
-                    .join("; ");
-                setStatus({
-                    tone: "error",
-                    text: __t("示例插件已安装，但部分加载失败：{detail}", { detail }),
-                });
-            } else if (added > 0) {
-                setStatus({ tone: "success", text: __t("已安装示例插件（{count} 个）。", { count: added }) });
-            } else {
-                setStatus({ tone: "info", text: __t("示例插件已安装，无需重复安装。") });
-            }
+    const handleBuiltin = (entry: BuiltinPluginEntry) =>
+        run(`builtin-${entry.slug}`, async () => {
+            const record = await installPluginFromUrl(
+                builtinPluginUrl(entry, window.location.origin, import.meta.env.BASE_URL || "/"),
+            );
+            reportInstalled(record);
         });
 
     const handleToggle = (plugin: PluginRecord, enabled: boolean) =>
@@ -174,7 +162,7 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
             title={__t("插件")}
             onClose={onClose}
             width={640}
-            height={600}
+            height={680}
             className="plugins-dialog"
             bodyClassName="plugins-dialog__body"
             footer={footer}
@@ -259,14 +247,6 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                         >
                             {__t("从 URL 安装")}
                         </Button>
-                        <Button
-                            size="sm"
-                            onClick={() => void handleSample()}
-                            disabled={busy !== null}
-                            data-testid="plugin-install-sample"
-                        >
-                            {__t("安装示例插件")}
-                        </Button>
                     </div>
                     <div className="plugins-install__warn">
                         {__t("安全提示：插件拥有与页面相同的完整 JavaScript 权限，可读取本页数据；请只安装你信任的代码。")}
@@ -283,12 +263,51 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                     </div>
                 ) : null}
 
+                <div className="plugins-catalog" data-testid="plugin-catalog">
+                    <div className="plugins-catalog__head">
+                        <h3 className="plugins-catalog__title">{__t("Anki Web NG 自制插件（非 Anki 官方）")}</h3>
+                        <p className="plugins-catalog__note">
+                            {__t("以下插件由 Anki Web NG 项目自制，是桌面插件的非官方网页版复刻，与 Anki 官方及原作者无关；点击即可安装。")}
+                        </p>
+                    </div>
+                    <div className="plugins-catalog__list">
+                        {BUILTIN_PLUGINS.map((entry) => {
+                            const installed = isBuiltinPluginInstalled(entry, plugins);
+                            const key = `builtin-${entry.slug}`;
+                            return (
+                                <div
+                                    className="plugins-catalog__item"
+                                    data-testid={`plugin-catalog-item-${entry.slug}`}
+                                    key={entry.slug}
+                                >
+                                    <div className="plugins-catalog__info">
+                                        <div className="plugins-catalog__name">{entry.name}</div>
+                                        <div className="plugins-catalog__desc">{__t(entry.description)}</div>
+                                        <div className="plugins-catalog__meta">
+                                            {__t("对应桌面原插件：{original}", { original: entry.original })}
+                                        </div>
+                                    </div>
+                                    <Button
+                                        size="sm"
+                                        variant={installed ? undefined : "primary"}
+                                        disabled={busy !== null || installed}
+                                        onClick={() => void handleBuiltin(entry)}
+                                        data-testid={`plugin-catalog-install-${entry.slug}`}
+                                    >
+                                        {installed ? __t("已安装") : busy === key ? __t("安装中…") : __t("安装")}
+                                    </Button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
                 <div className="plugins-list" data-testid="plugin-list">
                     {plugins.length === 0 ? (
                         <div className="plugins-empty" data-testid="plugin-empty">
                             <div className="plugins-empty__title">{__t("尚未安装任何插件")}</div>
                             <div className="plugins-empty__text">
-                                {__t("点击「安装本地插件…」选择 .js/.mjs 文件，或从 URL 安装；也可以先安装示例插件体验。")}
+                                {__t("点击「安装本地插件…」选择 .js/.mjs 文件、从 URL 安装，或从上方 Anki Web NG 自制插件列表安装。")}
                             </div>
                         </div>
                     ) : (
