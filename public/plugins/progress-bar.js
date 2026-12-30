@@ -15,7 +15,7 @@
 
 export const manifest = {
     name: "Progress Bar",
-    version: "2.3.0",
+    version: "2.4.0",
     author: "Unofficial web port by the Anki Web NG project",
     description: "Unofficial web port of the desktop add-on Progress Bar for Anki (1708250053). Not affiliated with Anki or the original authors. Review, deck-browser and overview progress bar with V1/V2/V3 counting, time left, themes, native-style approximations, undo/redo and a settings panel.",
 };
@@ -32,7 +32,7 @@ const RPC_STALE_MS = 15000;
 const DEFAULT_CONFIG = {
     // Display and position (maps to original hide_Progressbar / show_progress_bar_on_bottom etc.)
     visible: true,
-    position: "top",
+    position: "bottom",
     progressbarType: "type_A",
     showNumber: false,
     showPercent: false,
@@ -471,6 +471,9 @@ color: var(--fg, #1f2328);
     flex: 0 0 auto;
     margin: 0;
 }
+.awp-pb-root[data-dock="true"][data-dock-view="overview"] {
+    margin-bottom: 56px;
+}
 .awp-pb-root[data-waiting="true"] .awp-pb-fill {
     left: -34%;
     right: auto !important;
@@ -800,6 +803,7 @@ export default function setup(ankiApi) {
     function attachRoot(reviewer) {
         const root = ensureRoot();
         root.setAttribute("data-dock", "false");
+        root.removeAttribute("data-dock-view");
         if (root.parentNode !== reviewer) {
             if (root.parentNode) root.parentNode.removeChild(root);
             reviewer.appendChild(root);
@@ -1691,12 +1695,22 @@ export default function setup(ankiApi) {
         return null;
     }
 
-    function attachDock(container) {
+    function attachDock(view, container) {
         if (!container) return;
         const root = ensureRoot();
         root.setAttribute("data-dock", "true");
+        root.setAttribute("data-dock-view", view || "");
         if (cfg.position === "bottom") {
-            if (container.lastElementChild !== root) container.appendChild(root);
+            if (view === "decks") {
+                const bottomBar = container.querySelector('[data-testid="deck-browser-bottom"]');
+                if (bottomBar && bottomBar.parentNode === container) {
+                    if (bottomBar.previousElementSibling !== root) container.insertBefore(root, bottomBar);
+                } else if (container.lastElementChild !== root) {
+                    container.appendChild(root);
+                }
+            } else if (container.lastElementChild !== root) {
+                container.appendChild(root);
+            }
         } else if (container.firstElementChild !== root) {
             container.insertBefore(root, container.firstElementChild);
         }
@@ -2897,7 +2911,7 @@ export default function setup(ankiApi) {
                 if (session.reviewerEl) newSession(null);
                 const dockContainer = (view === "decks" || view === "overview") ? getDockContainer(view) : null;
                 if (dockContainer && cfg.visible) {
-                    attachDock(dockContainer);
+                    attachDock(view, dockContainer);
                 } else if (rootEl && rootEl.parentNode) {
                     detachRoot();
                 }

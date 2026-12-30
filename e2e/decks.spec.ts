@@ -89,4 +89,46 @@ test.describe("deck management", () => {
 
         tracker.expectClean();
     });
+
+    test("filtered deck Options opens the filtered-deck options form instead of failing with deck not normal", async ({ page }) => {
+        test.setTimeout(150_000);
+        const tracker = trackErrors(page);
+        await gotoApp(page);
+        const deckId = await page.evaluate(async () => {
+            const anki = (window as unknown as { __anki: { rpc: (s: string, m: string, r?: unknown) => Promise<any> } }).__anki;
+            const base = await anki.rpc("DecksService", "GetOrCreateFilteredDeck", { did: 0 });
+            const payload = {
+                ...base,
+                id: base?.id ?? 0,
+                name: "FilteredOptionsDeck",
+                allowEmpty: true,
+                config: {
+                    ...(base?.config || {}),
+                    reschedule: false,
+                    searchTerms: [{ search: "is:new", limit: 1, order: 1 }],
+                },
+            };
+            const res = await anki.rpc("DecksService", "AddOrUpdateFilteredDeck", payload);
+            return Number(res?.id ?? 0);
+        });
+        expect(deckId).toBeGreaterThan(0);
+        await reloadApp(page);
+        await expect(page.getByTestId(`deck-link-${deckId}`)).toBeVisible({ timeout: 15_000 });
+        await openDeckMenu(page, deckId, "deck-menu-options");
+        await expect(page.getByTestId("window-deckOptions")).toBeVisible({ timeout: 15_000 });
+        const panel = page.getByTestId("filtered-deck-options-panel");
+        await expect(panel).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByTestId("deck-options-error")).toHaveCount(0);
+        await expect(page.getByTestId("fdopts-name")).toHaveValue("FilteredOptionsDeck");
+        await expect(page.getByTestId("fdopts-1-search")).toBeVisible();
+        // Saving a renamed filtered deck updates the deck list and closes the options window.
+        await page.getByTestId("fdopts-name").fill("FilteredOptionsDeck2");
+        // The deck has no matching cards yet; allow saving an empty filtered deck.
+        await page.getByTestId("fdopts-allow-empty").check();
+        await page.getByTestId("fdopts-save").click();
+        await expect(panel).toHaveCount(0, { timeout: 15_000 });
+        await expect(page.getByTestId("window-deckOptions")).toHaveCount(0, { timeout: 15_000 });
+        await expect(page.locator('[data-testid^="deck-link-"]').filter({ hasText: "FilteredOptionsDeck2" }).first()).toBeVisible({ timeout: 15_000 });
+        tracker.expectClean();
+    });
 });

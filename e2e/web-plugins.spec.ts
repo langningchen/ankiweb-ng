@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addNote, gotoApp, openMenuItem, startReviewOfDefaultDeck, trackErrors } from "./helpers";
+import { addNote, gotoApp, openMenuItem, reloadApp as reloadStartup, startReviewOfDefaultDeck, trackErrors } from "./helpers";
 
 const PLUGIN_FILES = [
     "auto-sync.js",
@@ -250,4 +250,69 @@ test.describe("unofficial web-plugin ports", () => {
 
         tracker.expectClean();
     });
+});
+
+test("plugin UI placement: heatmap below deck list, progress bar docked at bottom and no startup layout shift", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.context().addInitScript(() => {
+        (window as any).__shifts = [];
+        try {
+            new PerformanceObserver((list) => {
+                for (const entry of list.getEntries() as any[]) {
+                    if (!entry.hadRecentInput) (window as any).__shifts.push({ value: Number(entry.value), sources: (entry.sources || []).map((s: any) => (s.node && s.node.className) || "") });
+                }
+            }).observe({ type: "layout-shift", buffered: true });
+        } catch {
+            /* layout-shift unsupported */
+        }
+    });
+    const tracker = trackErrors(page);
+    await gotoApp(page);
+    const origin = new URL(page.url()).origin;
+    await openMenuItem(page, "menubar-tools", "menu-addons");
+    const addonsDialog = page.getByTestId("dialog-addons");
+    await expect(addonsDialog).toBeVisible();
+    for (const file of ["progress-bar.js", "review-heatmap.js"]) {
+        await addonsDialog.getByTestId("plugin-url-open").click();
+        const urlDialog = page.getByTestId("dialog-plugin-url");
+        await expect(urlDialog).toBeVisible();
+        await urlDialog.getByTestId("plugin-url-input").fill(`${origin}/plugins/${file}`);
+        await expect(urlDialog.getByTestId("plugin-install-url")).toBeEnabled({ timeout: 30_000 });
+        await urlDialog.getByTestId("plugin-install-url").click();
+        await expect(urlDialog).toHaveCount(0, { timeout: 30_000 });
+    }
+    await addonsDialog.getByTestId("plugin-close").click();
+    await expect(addonsDialog).toHaveCount(0);
+    await reloadStartup(page);
+    await expect(page.getByTestId("deck-browser")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("#awp-rh-root")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-testid="deck-browser"] > [data-awp="progress-bar"]')).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(1200);
+    const info = await page.evaluate(() => {
+        const rect = (sel: string) => {
+            const el = document.querySelector(sel);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom, height: r.height };
+        };
+        return {
+            table: rect("table.deck-table"),
+            today: rect('[data-testid="studied-today"]'),
+            heatmap: rect("#awp-rh-root"),
+            progress: rect('[data-awp="progress-bar"]'),
+            bottom: rect('[data-testid="deck-browser-bottom"]'),
+            shifts: (window as any).__shifts || [],
+        };
+    });
+    expect(info.table).not.toBeNull();
+    expect(info.heatmap).not.toBeNull();
+    expect(info.progress).not.toBeNull();
+    // Heatmap sits below the deck list / studied-today line (original stats section position).
+    expect(info.heatmap!.top).toBeGreaterThan(info.today!.bottom);
+    // Progress bar is docked at the bottom, above the deck action bar (never above the deck list).
+    expect(info.progress!.top).toBeGreaterThan(info.table!.bottom);
+    expect(info.progress!.top).toBeGreaterThan(info.bottom!.top - 24);
+    // Startup injection caused no layout shift after the placement fix.
+    expect(info.shifts.length).toBe(0);
+    tracker.expectClean();
 });

@@ -133,5 +133,14 @@
   "Anki Web NG 插件": "Anki Web NG Plugins",
   "由 Anki Web NG 项目制作的非官方插件，与 Anki 官方及原作者无关。": "Unofficial plugins by the Anki Web NG project; not affiliated with Anki or the original authors.",
   "非官方 · 与 Anki 无关": "Unofficial · not affiliated with Anki",
-  "仅支持浏览器 JS 插件；桌面插件（Python/Qt）无法运行。": "Browser JS plugins only; desktop add-ons (Python/Qt) cannot run here."
+  "仅支持浏览器 JS 插件；桌面插件（Python/Qt）无法运行。": "Browser JS plugins only; desktop add-ons (Python/Qt) cannot run here.",
+  "不能将牌组移动到自身或其子牌组下。": "Cannot move a deck under itself or one of its subdecks.",
+  "当前后端不支持移动牌组。": "The current backend does not support moving decks.",
+  "目标牌组不存在。": "The target deck does not exist.",
+  "registerBrowserSortValue 需要非空的排序键与函数。": "registerBrowserSortValue requires a non-empty sort key and a function.",
+  "registerFieldFilter 需要非空的过滤器名称与函数。": "registerFieldFilter requires a non-empty filter name and a function.",
+  "registerFieldFilterPreparer 需要一个函数。": "registerFieldFilterPreparer requires a function.",
+  "registerSettingsOpener 需要一个函数。": "registerSettingsOpener requires a function.",
+  "registerSettingsPanel 需要一个函数。": "registerSettingsPanel requires a function.",
+  "registerToolsMenu 需要一个数组。": "registerToolsMenu requires an array."
 }

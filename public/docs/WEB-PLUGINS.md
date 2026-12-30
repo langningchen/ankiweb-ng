@@ -104,7 +104,7 @@
 
 ### Progress Bar for Anki（1708250053）
 
-- 进度条显示在**复习页、牌组浏览页与概览页**（单实例节点在 `[data-testid="reviewer"]`、`[data-testid="deck-browser"]`、`[data-testid="overview-view"]` 之间按视图移动；顶部/底部停靠对应 `show_progress_bar_on_bottom`，不遮挡牌组表/概览/评分栏）；牌组浏览显示全部牌组，概览/复习按原版 `del_deck_id`/`set_deck_id`/`update_all_decks` 语义显示当前牌组或全部牌组；Statistics/Browse 等子窗口不显示。默认显示原版默认项：剩余卡片数、预计剩余时间（`剩余 N 张 | 预计剩余 …`）；计数/百分比默认关闭可开启。隐藏后保留齿轮入口。
+- 进度条显示在**复习页、牌组浏览页与概览页**（单实例节点在 `[data-testid="reviewer"]`、`[data-testid="deck-browser"]`、`[data-testid="overview-view"]` 之间按视图移动；默认底部停靠（网页版默认 `position=bottom`，可在设置切换顶部，对应 `show_progress_bar_on_bottom`）：牌组浏览页插在牌组操作栏上方、概览页在底部按钮上方、复习页覆盖在顶部/底部，不遮挡牌组表/概览/评分栏；注入不影响牌组列表/操作栏位置，不产生 layout shift）；牌组浏览显示全部牌组，概览/复习按原版 `del_deck_id`/`set_deck_id`/`update_all_decks` 语义显示当前牌组或全部牌组；Statistics/Browse 等子窗口不显示。默认显示原版默认项：剩余卡片数、预计剩余时间（`Left N cards | Est. … min left`）；计数/百分比默认关闭可开启。
 - **Waiting...** 状态：数据加载/初始化/重置/手动刷新期间显示 `Waiting...`（`data-waiting="true"`），就绪或兜底超时后恢复。
 - 计数方式：`type_A` / `type_B` / `type_V3` / `type_V3_all_deck`。优先使用只读 `AnkidroidService.RunDbCommand` SQL 获取今日复习数（V2 `ease>=1`、V3 `ease>0 AND time>=1`、V3 单牌组 `JOIN cards` 范围、筛选牌组含 `revlog.type=3`）与近 N 天平均耗时；SQL 不可用/失败回退 `StatsService.Graphs`，再回退页面 DOM 计数/本次会话统计，并提示降级；`DecksService.DeckTree/GetCurrentDeck` 为牌组计数主来源。权重 `weight_new=2 / review=1 / learn=1`、`includeNew/include_review/include_learn/include_new_after_revs`、耗时参数 `sec_min_per_card=3`/`max=60`/`days_to_consider=4` 与原版一致。
 - 外观与选项：原版 21 套渐变主题与自定义三色渐变、前景/背景色与透明度、文字内外双色（`text_color_light/dark` 自动明暗）、反向进度、圆角 0–9、厚度 4–50、整体不透明度、显示项开关、重置会话/牌组累计、恢复默认等；`style_name` 提供原版风格名（Default/Fusion/Windows/WindowsVista/macOS）的 CSS 近似（非 Qt 原生控件，面板注明）。面板分为 `1 显示`/`2 外观/时间`/`3 计数方式`/`日志`/`链接` 五个标签页：日志页显示数据源（SQL/Graphs/DOM/会话）、最近错误、更新记录、致谢与许可；链接页提供 RateThis/Patreon/Report/Shige Add-ons 按钮（仅点击时 `window.open(..., "noopener,noreferrer")`，不自动联网/弹窗）。配置存 `localStorage["ankiweb-ng.plugin.progress-bar"]`（兼容旧字段）。
@@ -114,7 +114,7 @@
 
 ### Review Heatmap（1771074083）
 
-- 三个注入位置：牌组浏览页（全库，应用排除牌组等设置）、概览页（当前牌组 `deck:"<名称>"`，标题未就绪回退 `deck:current`）、统计页面（跟随统计窗口的牌组/集合/搜索与近一年/全部范围）；可在设置中分别开关显示。
+- 三个注入位置：牌组浏览页（全库，应用排除牌组等设置；热力图插入在**牌组列表与 studied-today 下方**，与原版 `content.stats += heatmap_html` 一致，不占用列表上方空间）、概览页（当前牌组 `deck:"<名称>"`，标题未就绪回退 `deck:current`）、统计页面（跟随统计窗口的牌组/集合/搜索与近一年/全部范围）；可在设置中分别开关显示。
 - 显示模式对齐原版：**年历概览**（按日历年以周为列、星期为行，可跨年翻页）与**连续时间线**（9 个月块），配合导航按钮 `[data-awp-rh="nav-prev|nav-home|nav-next"]` 与 Shift 行为（翻页最早/最晚、切换模式、循环配色）。
 - 数据：优先通过只读 `AnkidroidService.RunDbCommand` 按原版 `activity.py` 语义查询 `revlog`（**`limcdel` 排除已删除卡片**、**`limresched` 排除手动改期 `ease>=1`**、牌组/排除牌组/历史起点等真正生效；针对 wasm 核心 SQLite 的 `localtime` 恒为 UTC 问题，用 JS 计算用户时区（含 DST）偏移区间并以 `UNION ALL` SQL 分桶，已用真实核心验证 Asia/Shanghai 与 America/New_York）；SQL 不可用/无核心/失败时回退 `StatsService.Graphs { search, days: 0 }` 并提示过滤开关不生效。支持历史限制 `limhist`、忽略此前日期、排除牌组（`DecksService.DeckTree` 含子牌组展开）；**未来到期预测**仍来自 `futureDue`（灰阶 q1–q10，受 `limfcst` 限制，点击 `prop:due=N`）。
 - 配色/视觉贴近原版 cal-heatmap：格子 10px + padding 2px（步长 12）、方形、10px 标签、今天红描边、悬停描边 1px、深色 tooltip；保留原版 5 主题 10 色阶与暗色反转、动态阈值、空格色、预测灰阶；统计条按原版阈值着色（日均/学习天数/最长连续/当前连续/总复习）；点击复习日打开 Browse 查询（`prop:rated=0/-N`）。浏览器已打开时：in-app 窗口宿主合并 params 触发搜索，弹窗模式宿主通过 `postMessage` 转发新搜索并重新查询。

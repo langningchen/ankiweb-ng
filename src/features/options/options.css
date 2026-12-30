@@ -3435,3 +3435,50 @@
     min-height: 0;
     overflow: hidden;
 }
+
+/* Filtered deck options (desktop FilteredDeckConfigDialog parity) */
+.fdopts-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--dialog-content-bg, var(--canvas));
+}
+
+.fdopts-header {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.fdopts-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--fg);
+}
+
+.fdopts-scroll {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 14px;
+    overflow: auto;
+}
+
+.fdopts-delays .cfd-input {
+    width: 56px;
+    flex: 0 0 auto;
+}
+
+.fdopts-footer {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--border-subtle);
+}

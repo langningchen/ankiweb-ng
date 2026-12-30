@@ -6,7 +6,7 @@
 
 export const manifest = {
     name: "Review Heatmap",
-    version: "3.1.0",
+    version: "3.2.0",
     author: "Unofficial web port by the Anki Web NG project",
     description:
         "Unofficial web port of the desktop add-on Review Heatmap (1771074083). Not affiliated with Anki or the original authors. GitHub-style heatmap with streaks, due forecast and the original options.",
@@ -1575,7 +1575,16 @@ export default function setup(api) {
             const browser = doc.querySelector('[data-testid="deck-browser"]');
             if (!browser) return null;
             const host = browser.querySelector(".deck-browser__scroll") || browser;
-            const before = host.querySelector("table.deck-table") || host.querySelector("table") || host.querySelector('[data-testid="studied-today"]') || host.firstChild || null;
+            // Desktop parity: content.stats += heatmap_html, i.e. the heatmap sits
+            // below the deck list / studied-today line (not above the deck table).
+            const today = host.querySelector('[data-testid="studied-today"]');
+            let before = null;
+            if (today) {
+                before = today.nextElementSibling;
+            } else {
+                const table = host.querySelector("table.deck-table") || host.querySelector("table");
+                before = table ? table.nextElementSibling : host.firstChild || null;
+            }
             return { host: host, before: before };
         }
         if (view === "overview") {

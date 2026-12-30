@@ -1,5 +1,7 @@
 export { DeckOptionsDialog, DeckOptionsPanel } from "./DeckOptionsDialog";
 export type { DeckOptionsDialogProps, DeckOptionsPanelProps } from "./DeckOptionsDialog";
+export { FilteredDeckOptionsPanel } from "./FilteredDeckOptionsPanel";
+export type { FilteredDeckOptionsPanelProps } from "./FilteredDeckOptionsPanel";
 export { CHECK_UPDATES_STORAGE_KEY, getCheckUpdatesPref, setCheckUpdatesPref } from "./localPrefs";
 export { PreferencesDialog } from "./PreferencesDialog";
 export type { PreferencesDialogProps } from "./PreferencesDialog";

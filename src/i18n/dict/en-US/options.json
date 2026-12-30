@@ -319,5 +319,7 @@
   "关闭后只同步卡片与笔记（集合），不同步媒体文件；手动与自动同步都会遵循此设置。": "When off, only cards and notes (collection) are synced, not media files; both manual and automatic sync follow this setting.",
   "查看最近一次媒体同步的日志（需要同步媒体）。": "View the log of the most recent media sync (requires media sync).",
   "复习界面中用于评分对应按钮的按键；设置在刷新后生效，仅保存在当前浏览器中，不随账户同步。": "The key used to rate the corresponding button on the review screen; the setting takes effect after refresh and is stored only in this browser, not synced with your account.",
-  "在复习界面按空格键（或回车键）评估卡片；设置在刷新后生效，仅保存在当前浏览器中，不随账户同步。": "Use Space (or Enter) to rate cards on the review screen; the setting takes effect after refresh and is stored only in this browser, not synced with your account."
+  "在复习界面按空格键（或回车键）评估卡片；设置在刷新后生效，仅保存在当前浏览器中，不随账户同步。": "Use Space (or Enter) to rate cards on the review screen; the setting takes effect after refresh and is stored only in this browser, not synced with your account.",
+  "筛选牌组选项": "Filtered deck options",
+  "再次": "Again"
 }

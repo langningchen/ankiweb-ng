@@ -256,7 +256,10 @@ export function analyzeI18n(code, fileName, options = {}) {
             if (state.cmp) return;
             const text = node.text;
             if (containsHan(text)) {
-                wrap(node);
+                // Explicit __t("key", vars) first argument: collect it for the
+                // dictionaries, but never wrap it a second time (double __t
+                // strips placeholders before vars can be interpolated).
+                if (!state.inExplicitT) wrap(node);
                 strings.push({ kind: "string", text });
             }
             return;
@@ -266,7 +269,7 @@ export function analyzeI18n(code, fileName, options = {}) {
             if (state.cmp) return;
             const raw = code.slice(node.getStart(sf), node.end);
             if (containsHan(raw)) {
-                wrapTemplate(node);
+                if (!state.inExplicitT) wrapTemplate(node);
                 let pattern = node.head.text;
                 for (let i = 0; i < node.templateSpans.length; i++) {
                     pattern += "{" + i + "}" + node.templateSpans[i].literal.text;
@@ -371,7 +374,12 @@ export function analyzeI18n(code, fileName, options = {}) {
             if (!isRequire && !isDynamicImport) visit(callee, state);
             if (isConsole || isRequire || isDynamicImport || isImportMetaGlob || isStyleOrRegistryCall) return;
             const argState = state.cmp ? { ...state, cmp: false } : state;
-            for (const arg of node.arguments ?? []) visit(arg, argState);
+            const simpleCallee = ts.isIdentifier(callee) ? callee.text : "";
+            const isExplicitT = simpleCallee === "__t" || simpleCallee === "__i18nT" || simpleCallee === fn;
+            const args = node.arguments ?? [];
+            for (let argIndex = 0; argIndex < args.length; argIndex += 1) {
+                visit(args[argIndex], argIndex === 0 && isExplicitT ? { ...argState, inExplicitT: true } : argState);
+            }
             return;
         }
 

@@ -42,10 +42,12 @@ test.describe("plugins and backup restore", () => {
         // Install two built-ins from the catalog window.
         await catalogPopup.getByTestId("plugin-catalog-install-toggle-front-back").click();
         await expect(catalogPopup.getByTestId("plugin-catalog-status")).toContainText("已安装并加载插件", { timeout: 20_000 });
+        await expect(catalogPopup.getByTestId("plugin-catalog-status")).toContainText("Toggle front and back card");
         await expect(catalogPopup.getByTestId("plugin-catalog-install-toggle-front-back")).toBeDisabled();
         await expect(catalogPopup.getByTestId("plugin-catalog-install-toggle-front-back")).toContainText("已安装");
         await catalogPopup.getByTestId("plugin-catalog-install-hide-mouse-cursor").click();
         await expect(catalogPopup.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeDisabled({ timeout: 20_000 });
+        await expect(catalogPopup.getByTestId("plugin-catalog-status")).toContainText("Hide Mouse Cursor");
         // The main window Add-ons list updates across windows (storage sync).
         const items = dialog.locator('[data-testid^="plugin-item-"]');
         await expect(items).toHaveCount(2, { timeout: 20_000 });
@@ -137,6 +139,7 @@ test.describe("plugins and backup restore", () => {
         await dialog.getByTestId("plugin-delete").click();
         await expect(dialog.locator('[data-testid^="plugin-item-"]')).toHaveCount(1, { timeout: 20_000 });
         await expect(dialog.getByTestId("plugin-status")).toContainText("已删除插件", { timeout: 10_000 });
+        await expect(dialog.getByTestId("plugin-status")).toContainText("Hide Mouse Cursor");
         await dialog.getByTestId("plugin-close").click();
         await expect(dialog).toHaveCount(0, { timeout: 10_000 });
         await reloadApp(page);
@@ -236,6 +239,8 @@ test.describe("plugins and backup restore", () => {
         expect(await popup.getByTestId("plugin-catalog-window").innerText()).not.toMatch(/[\u4e00-\u9fff]/);
         await popup.getByTestId("plugin-catalog-install-hide-mouse-cursor").click();
         await expect(popup.getByTestId("plugin-catalog-install-hide-mouse-cursor")).toBeDisabled({ timeout: 20_000 });
+        await expect(popup.getByTestId("plugin-catalog-status")).toContainText("Hide Mouse Cursor");
+        await expect(popup.getByTestId("plugin-catalog-status")).not.toContainText('plugin ""');
         expect(await popup.getByTestId("plugin-catalog-window").innerText()).not.toMatch(/[\u4e00-\u9fff]/);
         await popup.getByTestId("plugin-catalog-close").click();
         await expect.poll(() => popup.isClosed(), { timeout: 15_000 }).toBe(true);
