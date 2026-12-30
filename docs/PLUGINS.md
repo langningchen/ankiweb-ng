@@ -187,6 +187,7 @@ import {
     initPlugins, getPlugins, setPluginEnabled, deletePlugin, reloadPlugin,
     installPluginSource, installPluginFromFile, installPluginFromUrl,
     BUILTIN_PLUGINS, builtinPluginUrl, isBuiltinPluginInstalled,
+    checkForPluginUpdates,
     hasPluginSettings, openPluginSettings,
     getPluginError, getPluginErrors, isPluginLoaded, isPluginsInitialized, subscribePlugins,
     // events
@@ -220,6 +221,7 @@ Entry: **Tools → Plugins** (menu `menu-addons`, shortcut `Ctrl+Shift+A`) opens
 - **Right action column**:
   - **Get Add-ons…** (`data-testid=plugin-get-addons`): opens a **separate real browser window** at `/plugin-catalog?popup=1` (`openWindow("pluginCatalog")`, forced popup even in in-page mode; falls back to in-page only if popups are blocked). The window renders `PluginCatalogPanel` (`data-testid=plugin-catalog-window`), **not** an in-app dialog. Catalog status: `data-testid=plugin-catalog-status`; list `data-testid=plugin-catalog`; entries `data-testid=plugin-catalog-item-<slug>`; install buttons `data-testid=plugin-catalog-install-<slug>` (installed entries show disabled "Installed"/"已安装"); close window with `data-testid=plugin-catalog-close`. Installing fetches `<base>/plugins/<file>` and calls `installPluginFromUrl`; other same-origin windows sync their loaded plugins via the `storage` event.
   - **Install from file…** (`data-testid=plugin-install-file`, transparently overlaid on the button; accepts `.js/.mjs`).
+  - **Check for Updates** (`data-testid=plugin-check-updates`; label 检查更新): calls `checkForPluginUpdates()` — fetches the shipped `/plugins/<file>` for installed built-in plugins and the saved `sourceUrl` for URL-installed plugins, compares code, validates/updates records (preserving id/enabled/settings), reloads changed plugins and reports updated/failed counts (or "No updates available.").
   - **Install from URL…** (`data-testid=plugin-url-open`): opens the small `Install Plugin from URL` dialog (`data-testid=dialog-plugin-url`) with `data-testid=plugin-url-input`, `data-testid=plugin-install-url`, `data-testid=plugin-url-error` and `data-testid=plugin-url-cancel`; success closes the dialog and installs, errors stay in the dialog. The target server must allow cross-origin (`Access-Control-Allow-Origin`).
   - **Config** (`data-testid=plugin-settings`; label 插件设置): enabled for the selected plugin only when it registered `api.registerSettingsPanel` (or legacy opener); opens the unified host settings dialog (`dialog-plugin-settings`, title = plugin name, host close button `plugin-settings-close`, Esc/backdrop host-owned) and closes the Add-ons dialog. Plugins render only into `[data-testid="plugin-settings-content"]`; they cannot change the outer window. Plugins without settings (e.g. Toggle front and back card) keep it disabled.
   - **Reload** (`data-testid=plugin-reload`), **Toggle Enabled** (`data-testid=plugin-toggle`) and **Delete** (`data-testid=plugin-delete`): operate on the selected plugin; disabled until a row is selected. Toggle/Reload/Delete labels keep the original English names ("Toggle Enabled") with localized strings via `__t`.

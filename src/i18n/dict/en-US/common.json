@@ -142,5 +142,9 @@
   "registerFieldFilterPreparer 需要一个函数。": "registerFieldFilterPreparer requires a function.",
   "registerSettingsOpener 需要一个函数。": "registerSettingsOpener requires a function.",
   "registerSettingsPanel 需要一个函数。": "registerSettingsPanel requires a function.",
-  "registerToolsMenu 需要一个数组。": "registerToolsMenu requires an array."
+  "registerToolsMenu 需要一个数组。": "registerToolsMenu requires an array.",
+  "检查更新": "Check for Updates",
+  "没有可用更新。": "No updates available.",
+  "已更新 {count} 个插件。": "Updated {count} plugin(s).",
+  "检查更新失败：{count} 个插件无法更新。": "Update check failed: {count} plugin(s) could not be updated."
 }

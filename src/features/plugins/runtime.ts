@@ -83,6 +83,8 @@ export interface PluginRecord {
     code: string;
     enabled: boolean;
     installedAt: number;
+    /** Original http(s) URL for URL-installed plugins (used by Check for Updates). */
+    sourceUrl?: string;
 }
 
 export interface PluginErrorInfo {
@@ -357,6 +359,7 @@ function sanitizeRecord(raw: unknown): PluginRecord | null {
         code: r.code,
         enabled: r.enabled !== false,
         installedAt: typeof r.installedAt === "number" && Number.isFinite(r.installedAt) ? r.installedAt : 0,
+        ...(typeof r.sourceUrl === "string" && r.sourceUrl.trim() ? { sourceUrl: r.sourceUrl.trim() } : {}),
     };
 }
 
@@ -509,6 +512,116 @@ async function migrateBuiltinPluginRecords(records: PluginRecord[]): Promise<boo
         }
     }
     return changed;
+}
+
+export interface PluginUpdateResult {
+    /** Installed plugins with a known update source that were checked. */
+    checked: number;
+    /** Plugins updated to a newer/different source. */
+    updated: number;
+    /** Plugins whose update source failed to fetch or validate. */
+    failed: number;
+}
+
+/** Check built-in plugins (shipped under /plugins) and URL-installed plugins for updates. */
+export async function checkForPluginUpdates(): Promise<PluginUpdateResult> {
+    const result: PluginUpdateResult = { checked: 0, updated: 0, failed: 0 };
+    const records = getPlugins();
+    const w = getWindow();
+    const href = w?.location?.href;
+    if (!href) return result;
+    let origin: string;
+    try {
+        origin = new URL(href).origin;
+    } catch {
+        return result;
+    }
+    const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
+    const baseUrl = env?.BASE_URL || "/";
+    for (const record of records) {
+        const entry = findBuiltinPluginEntry(record.name);
+        let url: string | null = null;
+        let filename = "plugin.js";
+        if (entry) {
+            url = builtinPluginUrl(entry, origin, baseUrl);
+            filename = entry.file;
+        } else if (record.sourceUrl) {
+            try {
+                const parsed = new URL(record.sourceUrl, href);
+                if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                    url = parsed.toString();
+                    filename = decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || "plugin.js");
+                }
+            } catch {
+                url = null;
+            }
+        }
+        if (!url) continue;
+        result.checked += 1;
+        let code = "";
+        try {
+            const response = await fetch(url, {
+                method: "GET",
+                headers: { Accept: "text/javascript, application/javascript, text/plain, */*" },
+                credentials: "omit",
+                cache: "no-store",
+            });
+            if (!response.ok) {
+                result.failed += 1;
+                continue;
+            }
+            code = await response.text();
+        } catch {
+            result.failed += 1;
+            continue;
+        }
+        if (!code.trim() || code === record.code) continue;
+        try {
+            assertNotDesktopPlugin(code, filename);
+            if (utf8ByteLength(code) > MAX_PLUGIN_BYTES) {
+                result.failed += 1;
+                continue;
+            }
+            const mod = await moduleLoader(code, { pluginId: record.id });
+            if (!extractSetup(mod)) {
+                result.failed += 1;
+                continue;
+            }
+            const rawManifest = extractRawManifest(mod);
+            if (rawManifest !== undefined && (rawManifest === null || typeof rawManifest !== "object" || Array.isArray(rawManifest))) {
+                result.failed += 1;
+                continue;
+            }
+            const manifest = resolveManifest(rawManifest, { name: record.name });
+            record.name = manifest.name;
+            record.version = manifest.version;
+            record.author = manifest.author;
+            record.description = manifest.description;
+            record.code = code;
+            result.updated += 1;
+        } catch {
+            result.failed += 1;
+        }
+    }
+    if (result.updated > 0) {
+        writePlugins(records);
+        if (initialized) {
+            const byId = new Map(records.map((record) => [record.id, record]));
+            for (const [id, state] of [...loaded]) {
+                const record = byId.get(id);
+                if (!record || !record.enabled || record.code !== state.record.code) {
+                    await unloadPlugin(id, { clearError: false });
+                }
+            }
+            for (const record of records) {
+                if (!record.enabled) continue;
+                if (loaded.has(record.id) || pendingLoads.has(record.id)) continue;
+                await loadPluginRecord(record);
+            }
+        }
+        notifyChange();
+    }
+    return result;
 }
 
 /** Replace the local plugin registry with records pulled from media sync. */
@@ -1365,6 +1478,7 @@ export async function installPluginSource(code: string, options: InstallSourceOp
         code,
         enabled: true,
         installedAt: Date.now(),
+        ...(options.sourceUrl ? { sourceUrl: options.sourceUrl } : {}),
     };
     plugins.push(record);
     writePlugins(plugins);

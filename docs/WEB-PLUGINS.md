@@ -16,8 +16,9 @@
    - **获取插件…**：打开一个**新的独立浏览器窗口**（`/plugin-catalog?popup=1`，不是应用内弹窗），即「Anki Web NG 插件」窗口；由本项目维护的 `src/features/plugins/catalog.ts` 列出下列 8 个非官方自制网页版插件，点击「安装」即可；已安装的条目显示「已安装」。其他同源窗口通过 `storage` 事件自动同步插件列表。它们**不是** Anki 官方插件，与 Anki 官方及原作者无关。原「安装示例插件」及两个示例插件已被移除；
    - **从 URL 安装…**：在弹出的小窗口中填入 `<站点地址>/plugins/<文件名>.js`（例如 `http://127.0.0.1:5173/plugins/review-heatmap.js`）；
    - **本地安装…**：直接选择仓库里的 `public/plugins/<文件名>.js`。
-4. 安装后插件立即生效；刷新页面会自动恢复。在左侧列表选中插件后，可在右侧启用/禁用、重新加载、删除，或点击**插件设置**（仅对有设置界面的插件可用）打开**宿主统一的设置弹窗**（`dialog-plugin-settings`：标题=插件名、关闭/底部/外框由宿主控制；插件只能自定义弹窗内部内容）。有 Tools 菜单项的插件由宿主归类为 **工具 → <插件名> → 子项**；插件不再在主界面绘制自己的按钮/徽标/悬浮按钮（如 Auto Sync 徽标、FSRS/SwiftAnki FAB、Progress Bar 主窗口入口、Hide Mouse Cursor 左下按钮等均已移除，相关设置仍可从 Add-ons → 插件设置或 Tools 子菜单打开）。
-5. 插件 manifest 名称/作者/描述、插件内全部文案与注释均为**英文优先**（英文原名，如 `Auto Sync`、`Enhance main window`、`FSRS Helper`、`Hide Mouse Cursor`、`Progress Bar`、`Review Heatmap`、`SwiftAnki`、`Toggle front and back card`）；插件管理/自制插件列表的界面文字仍随应用语言本地化。已安装的旧版内置插件（旧中文名称/旧源码，或媒体同步带来的旧记录）会在启动/应用远端媒体后按 `public/plugins/*.js` 当前版本自动迁移更新（保留 id、启用状态与 `ankiweb-ng.plugin.*` 设置），不再残留旧中文界面。
+4. 右侧还提供**检查更新**（`data-testid="plugin-check-updates"`）：刷新已安装内置插件（`public/plugins/*.js` 当前版本）与从 URL 安装的插件（保存的源地址），更新后保留启用状态与设置，并提示更新数量或「没有可用更新。」。
+5. 安装后插件立即生效；刷新页面会自动恢复。在左侧列表选中插件后，可在右侧启用/禁用、重新加载、删除，或点击**插件设置**（仅对有设置界面的插件可用）打开**宿主统一的设置弹窗**（`dialog-plugin-settings`：标题=插件名、关闭/底部/外框由宿主控制；插件只能自定义弹窗内部内容）。有 Tools 菜单项的插件由宿主归类为 **工具 → <插件名> → 子项**；插件不再在主界面绘制自己的按钮/徽标/悬浮按钮（如 Auto Sync 徽标、FSRS/SwiftAnki FAB、Progress Bar 主窗口入口、Hide Mouse Cursor 左下按钮等均已移除，相关设置仍可从 Add-ons → 插件设置或 Tools 子菜单打开）。
+6. 插件 manifest 名称/作者/描述、插件内全部文案与注释均为**英文优先**（英文原名，如 `Auto Sync`、`Enhance main window`、`FSRS Helper`、`Hide Mouse Cursor`、`Progress Bar`、`Review Heatmap`、`SwiftAnki`、`Toggle front and back card`）；插件管理/自制插件列表的界面文字仍随应用语言本地化。已安装的旧版内置插件（旧中文名称/旧源码，或媒体同步带来的旧记录）会在启动/应用远端媒体后按 `public/plugins/*.js` 当前版本自动迁移更新（保留 id、启用状态与 `ankiweb-ng.plugin.*` 设置），不再残留旧中文界面。
 
 也可以运行静态校验：`node scripts/check-web-plugins.mjs`。
 
@@ -104,7 +105,7 @@
 
 ### Progress Bar for Anki（1708250053）
 
-- 进度条显示在**复习页、牌组浏览页与概览页**（单实例节点在 `[data-testid="reviewer"]`、`[data-testid="deck-browser"]`、`[data-testid="overview-view"]` 之间按视图移动；默认底部停靠（网页版默认 `position=bottom`，可在设置切换顶部，对应 `show_progress_bar_on_bottom`）：牌组浏览页插在牌组操作栏上方、概览页在底部按钮上方、复习页覆盖在顶部/底部，不遮挡牌组表/概览/评分栏；注入不影响牌组列表/操作栏位置，不产生 layout shift）；牌组浏览显示全部牌组，概览/复习按原版 `del_deck_id`/`set_deck_id`/`update_all_decks` 语义显示当前牌组或全部牌组；Statistics/Browse 等子窗口不显示。默认显示原版默认项：剩余卡片数、预计剩余时间（`Left N cards | Est. … min left`）；计数/百分比默认关闭可开启。
+- 进度条显示在**复习页、牌组浏览页与概览页**（单实例节点在 `[data-testid="reviewer"]`、`[data-testid="deck-browser"]`、`[data-testid="overview-view"]` 之间按视图移动；**默认顶部停靠**（`position=top`，与原版 `show_progress_bar_on_bottom=false` 一致），可在设置切换底部；顶部/底部均以绝对定位覆盖在顶部留白/底部按钮上方区域，不占用牌组列表流式布局，因此注入时不产生 layout shift，也不遮挡牌组表/概览/评分栏）；牌组浏览显示全部牌组，概览/复习按原版 `del_deck_id`/`set_deck_id`/`update_all_decks` 语义显示当前牌组或全部牌组；Statistics/Browse 等子窗口不显示。默认显示原版默认项：剩余卡片数、预计剩余时间（`Left N cards | Est. … min left`）；计数/百分比默认关闭可开启。
 - **Waiting...** 状态：数据加载/初始化/重置/手动刷新期间显示 `Waiting...`（`data-waiting="true"`），就绪或兜底超时后恢复。
 - 计数方式：`type_A` / `type_B` / `type_V3` / `type_V3_all_deck`。优先使用只读 `AnkidroidService.RunDbCommand` SQL 获取今日复习数（V2 `ease>=1`、V3 `ease>0 AND time>=1`、V3 单牌组 `JOIN cards` 范围、筛选牌组含 `revlog.type=3`）与近 N 天平均耗时；SQL 不可用/失败回退 `StatsService.Graphs`，再回退页面 DOM 计数/本次会话统计，并提示降级；`DecksService.DeckTree/GetCurrentDeck` 为牌组计数主来源。权重 `weight_new=2 / review=1 / learn=1`、`includeNew/include_review/include_learn/include_new_after_revs`、耗时参数 `sec_min_per_card=3`/`max=60`/`days_to_consider=4` 与原版一致。
 - 外观与选项：原版 21 套渐变主题与自定义三色渐变、前景/背景色与透明度、文字内外双色（`text_color_light/dark` 自动明暗）、反向进度、圆角 0–9、厚度 4–50、整体不透明度、显示项开关、重置会话/牌组累计、恢复默认等；`style_name` 提供原版风格名（Default/Fusion/Windows/WindowsVista/macOS）的 CSS 近似（非 Qt 原生控件，面板注明）。面板分为 `1 显示`/`2 外观/时间`/`3 计数方式`/`日志`/`链接` 五个标签页：日志页显示数据源（SQL/Graphs/DOM/会话）、最近错误、更新记录、致谢与许可；链接页提供 RateThis/Patreon/Report/Shige Add-ons 按钮（仅点击时 `window.open(..., "noopener,noreferrer")`，不自动联网/弹窗）。配置存 `localStorage["ankiweb-ng.plugin.progress-bar"]`（兼容旧字段）。

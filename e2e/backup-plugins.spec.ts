@@ -53,6 +53,10 @@ test.describe("plugins and backup restore", () => {
         await expect(items).toHaveCount(2, { timeout: 20_000 });
         await expect(dialog).toContainText("Toggle front and back card");
         await expect(dialog).toContainText("Hide Mouse Cursor");
+        // Check for Updates reports no updates when installed plugins are current.
+        await expect(dialog.getByTestId("plugin-check-updates")).toContainText("检查更新");
+        await dialog.getByTestId("plugin-check-updates").click();
+        await expect(dialog.getByTestId("plugin-status")).toContainText("没有可用更新。", { timeout: 15_000 });
         // The catalog Close button closes the browser window.
         await catalogPopup.getByTestId("plugin-catalog-close").click();
         await expect.poll(() => catalogPopup.isClosed(), { timeout: 15_000 }).toBe(true);
@@ -227,7 +231,10 @@ test.describe("plugins and backup restore", () => {
         await expect(dialog).toContainText("Add-ons");
         await expect(dialog).toContainText("Get Add-ons…");
         await expect(dialog).toContainText("Install from file…");
+        await expect(dialog.getByTestId("plugin-check-updates")).toContainText("Check for Updates");
         expect(await dialog.innerText()).not.toMatch(/[\u4e00-\u9fff]/);
+        await dialog.getByTestId("plugin-check-updates").click();
+        await expect(dialog.getByTestId("plugin-status")).toContainText("No updates available.", { timeout: 15_000 });
 
         const [popup] = await Promise.all([
             page.waitForEvent("popup"),

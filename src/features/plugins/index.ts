@@ -32,6 +32,7 @@ export {
     runPluginCardScripts,
     getPluginError,
     getPluginErrors,
+    checkForPluginUpdates,
     getPlugins,
     getPluginToolsMenuGroups,
     hasPluginSettings,
@@ -67,5 +68,6 @@ export type {
     PluginSettingsOpener,
     PluginSettingsRenderer,
     PluginSetupFn,
+    PluginUpdateResult,
     PluginTone,
 } from "./runtime";

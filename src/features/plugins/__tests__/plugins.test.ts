@@ -913,6 +913,73 @@ test("browser sort value API sorts plugin columns and cleans up", async () => {
     assert.deepEqual(unsorted.map((r: any) => r.key), [1, 2, 3]);
 });
 
+test("checkForPluginUpdates refreshes URL-installed and built-in plugins, preserving sourceUrl and settings", async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+        const oldUrlSource = makePluginSource("Updatable Plugin", "", {
+            name: "Updatable Plugin",
+            version: "1.0.0",
+            author: "Tester",
+            description: "old",
+        });
+        const urlRecord = await runtime.installPluginSource(oldUrlSource, {
+            filename: "updatable.js",
+            sourceUrl: "https://example.test/plugins/updatable.js",
+        });
+        assert.equal(urlRecord.sourceUrl, "https://example.test/plugins/updatable.js");
+        const oldBuiltinSource = makePluginSource("Hide Mouse Cursor", "", {
+            name: "Hide Mouse Cursor",
+            version: "1.0.0",
+            author: "Tester",
+            description: "old builtin",
+        });
+        const builtinRecord = await runtime.installPluginSource(oldBuiltinSource, { filename: "hide-mouse-cursor.js" });
+        const newUrlSource = makePluginSource("Updatable Plugin", "", {
+            name: "Updatable Plugin",
+            version: "2.0.0",
+            author: "Tester",
+            description: "new",
+        });
+        const newBuiltinSource = makePluginSource("Hide Mouse Cursor", "", {
+            name: "Hide Mouse Cursor",
+            version: "9.9.9",
+            author: "Tester",
+            description: "new builtin",
+        });
+        const calls: string[] = [];
+        globalThis.fetch = (async (input: any) => {
+            const url = String(input);
+            calls.push(url);
+            const body = url.endsWith("/plugins/hide-mouse-cursor.js") ? newBuiltinSource : newUrlSource;
+            return { ok: true, status: 200, text: async () => body };
+        }) as any;
+        const result = await runtime.checkForPluginUpdates();
+        assert.equal(result.checked, 2);
+        assert.equal(result.updated, 2);
+        assert.equal(result.failed, 0);
+        assert.equal(calls.some((url) => url === "https://example.test/plugins/updatable.js"), true);
+        assert.equal(calls.some((url) => url.endsWith("/plugins/hide-mouse-cursor.js")), true);
+        const records = runtime.getPlugins();
+        const updatedUrl = records.find((p: any) => p.id === urlRecord.id);
+        assert.equal(updatedUrl.version, "2.0.0");
+        assert.equal(updatedUrl.code, newUrlSource);
+        assert.equal(updatedUrl.sourceUrl, "https://example.test/plugins/updatable.js");
+        const updatedBuiltin = records.find((p: any) => p.id === builtinRecord.id);
+        assert.equal(updatedBuiltin.version, "9.9.9");
+        assert.equal(updatedBuiltin.code, newBuiltinSource);
+        // A second check fetches again but reports no changes.
+        const again = await runtime.checkForPluginUpdates();
+        assert.equal(again.updated, 0);
+        assert.equal(again.failed, 0);
+        // Failed downloads/validation are reported, not thrown.
+        globalThis.fetch = (async () => ({ ok: false, status: 500, text: async () => "" })) as any;
+        const failed = await runtime.checkForPluginUpdates();
+        assert.equal(failed.failed, 2);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
 test("settings panel and Tools menu APIs mount content and clean up on unload", async () => {
     (globalThis as any).__settingsMounted = 0;
     (globalThis as any).__settingsCleaned = 0;

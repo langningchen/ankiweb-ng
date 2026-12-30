@@ -62,7 +62,7 @@ export const BUILTIN_PLUGINS: BuiltinPluginEntry[] = [
         slug: "progress-bar",
         file: "progress-bar.js",
         name: "Progress Bar",
-        version: "2.4.0",
+        version: "2.4.1",
         description: "Shows review progress (passed/total, percentage, remaining time) with themes.",
         original: "Progress Bar for Anki (1708250053)",
     },

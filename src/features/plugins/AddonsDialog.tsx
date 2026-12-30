@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Input, cn } from "@/ui";
 import { __t } from "@/i18n";
 import {
+    checkForPluginUpdates,
     deletePlugin,
     getPluginError,
     getPlugins,
@@ -174,6 +175,23 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
             setStatus({ tone: "success", text: __t("已重新加载插件「{name}」。", { name: next.name }) });
         });
 
+    const handleCheckUpdates = () =>
+        run("check-updates", async () => {
+            const result = await checkForPluginUpdates();
+            if (result.failed > 0) {
+                setStatus({
+                    tone: "error",
+                    text: __t("检查更新失败：{count} 个插件无法更新。", { count: result.failed }),
+                });
+                return;
+            }
+            if (result.updated > 0) {
+                setStatus({ tone: "success", text: __t("已更新 {count} 个插件。", { count: result.updated }) });
+                return;
+            }
+            setStatus({ tone: "info", text: __t("没有可用更新。") });
+        });
+
     const handleOpenSettings = () => {
         if (!selected || busyRef.current) return;
         if (!hasPluginSettings(selected.id)) {
@@ -307,6 +325,14 @@ export function AddonsDialog({ open, onClose }: AddonsDialogProps) {
                                     }}
                                 />
                             </label>
+                            <Button
+                                fullWidth
+                                onClick={() => void handleCheckUpdates()}
+                                disabled={disabled}
+                                data-testid="plugin-check-updates"
+                            >
+                                {__t("检查更新")}
+                            </Button>
                             <Button
                                 fullWidth
                                 onClick={openUrlDialog}

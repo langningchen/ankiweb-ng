@@ -15,7 +15,7 @@
 
 export const manifest = {
     name: "Progress Bar",
-    version: "2.4.0",
+    version: "2.4.1",
     author: "Unofficial web port by the Anki Web NG project",
     description: "Unofficial web port of the desktop add-on Progress Bar for Anki (1708250053). Not affiliated with Anki or the original authors. Review, deck-browser and overview progress bar with V1/V2/V3 counting, time left, themes, native-style approximations, undo/redo and a settings panel.",
 };
@@ -32,7 +32,7 @@ const RPC_STALE_MS = 15000;
 const DEFAULT_CONFIG = {
     // Display and position (maps to original hide_Progressbar / show_progress_bar_on_bottom etc.)
     visible: true,
-    position: "bottom",
+    position: "top",
     progressbarType: "type_A",
     showNumber: false,
     showPercent: false,
@@ -461,18 +461,22 @@ color: var(--fg, #1f2328);
 .awp-pb-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .awp-pb-btn { flex: 1 1 auto; }
 .awp-pb-root[data-dock="true"] {
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto !important;
-    bottom: auto !important;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: auto;
     z-index: 4;
-    width: 100%;
-    flex: 0 0 auto;
+    width: auto;
+    flex: none;
     margin: 0;
+    pointer-events: none;
 }
-.awp-pb-root[data-dock="true"][data-dock-view="overview"] {
-    margin-bottom: 56px;
+.awp-pb-root[data-dock="true"][data-pos="top"] {
+    top: 0;
+}
+.awp-pb-root[data-dock="true"][data-pos="bottom"] {
+    bottom: 56px;
 }
 .awp-pb-root[data-waiting="true"] .awp-pb-fill {
     left: -34%;

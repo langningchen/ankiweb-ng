@@ -252,7 +252,7 @@ test.describe("unofficial web-plugin ports", () => {
     });
 });
 
-test("plugin UI placement: heatmap below deck list, progress bar docked at bottom and no startup layout shift", async ({ page }) => {
+test("plugin UI placement: heatmap below deck list, progress bar top overlay and no startup layout shift", async ({ page }) => {
     test.setTimeout(180_000);
     await page.context().addInitScript(() => {
         (window as any).__shifts = [];
@@ -309,9 +309,10 @@ test("plugin UI placement: heatmap below deck list, progress bar docked at botto
     expect(info.progress).not.toBeNull();
     // Heatmap sits below the deck list / studied-today line (original stats section position).
     expect(info.heatmap!.top).toBeGreaterThan(info.today!.bottom);
-    // Progress bar is docked at the bottom, above the deck action bar (never above the deck list).
-    expect(info.progress!.top).toBeGreaterThan(info.table!.bottom);
-    expect(info.progress!.top).toBeGreaterThan(info.bottom!.top - 24);
+    // Progress bar keeps the original top dock position (above the deck list) but overlays
+    // the top padding instead of taking flow space; the deck list must not move.
+    expect(info.progress!.top).toBeLessThan(info.table!.top);
+    expect(info.progress!.top).toBeGreaterThan(0);
     // Startup injection caused no layout shift after the placement fix.
     expect(info.shifts.length).toBe(0);
     tracker.expectClean();
